@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+.venv/
+.pio-venv/
+
+# Web build outputs
+web/dist/
+dist/
+coverage/
+*.tsbuildinfo
+
+# PlatformIO build & cache
+firmware/cores3/.pio/
+firmware/cores3/.vscode/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*

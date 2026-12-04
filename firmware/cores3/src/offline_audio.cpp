@@ -1,0 +1,92 @@
+#include "offline_audio.h"
+#include <M5Unified.h>
+#include <FS.h>
+#include <LittleFS.h>
+#include <SD.h>
+#include <esp_heap_caps.h>
+#include <stdio.h>
+
+MtOfflineAudio::MtOfflineAudio()
+    : sdMounted_(false),
+      littleFsMounted_(false),
+      wavBuffer_(nullptr),
+      wavBufferCap_(0) {}
+
+void MtOfflineAudio::begin() {
+  auto spkCfg = M5.Speaker.config();
+  spkCfg.sample_rate = 16000;
+  M5.Speaker.config(spkCfg);
+  M5.Speaker.begin();
+  M5.Speaker.setVolume(150);
+
+  // Non-blocking optional storage mounts for offline WAV voice packs
+  littleFsMounted_ = LittleFS.begin(false);
+  sdMounted_ = SD.begin(GPIO_NUM_4, SPI, 25000000);
+
+  // Reserve 96 KB buffer in CoreS3 8 MB PSRAM for zero-glitch WAV playback
+  wavBufferCap_ = 96 * 1024;
+  wavBuffer_ = static_cast<uint8_t*>(
+      heap_caps_malloc(wavBufferCap_, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+}
+
+void MtOfflineAudio::playEarcon(MtEarcon earcon) {
+  if (!M5.Speaker.isEnabled()) return;
+
+  switch (earcon) {
+    case EARCON_NEXT:
+      M5.Speaker.tone(520.0f, 35);
+      break;
+    case EARCON_SELECT:
+      M5.Speaker.tone(660.0f, 45);
+      break;
+    case EARCON_SPEAK:
+      M5.Speaker.tone(659.25f, 55, 0, true);
+      M5.Speaker.tone(783.99f, 75, 0, false);
+      break;
+    case EARCON_UNDO:
+      M5.Speaker.tone(392.0f, 60);
+      break;
+    case EARCON_REJECT:
+      M5.Speaker.tone(240.0f, 50);
+      break;
+  }
+}
+
+bool MtOfflineAudio::speakPhraseClip(const char* phraseId) {
+  if (!phraseId || !wavBuffer_) {
+    playEarcon(EARCON_SPEAK);
+    return false;
+  }
+
+  char path[64];
+  snprintf(path, sizeof(path), "/aac/audio/%s.wav", phraseId);
+
+  fs::File file;
+  if (sdMounted_ && SD.exists(path)) {
+    file = SD.open(path, FILE_READ);
+  } else if (littleFsMounted_ && LittleFS.exists(path)) {
+    file = LittleFS.open(path, FILE_READ);
+  }
+
+  if (!file) {
+    playEarcon(EARCON_SPEAK);
+    return false;
+  }
+
+  const size_t fileSize = file.size();
+  if (fileSize == 0 || fileSize > wavBufferCap_) {
+    file.close();
+    playEarcon(EARCON_SPEAK);
+    return false;
+  }
+
+  const size_t bytesRead = file.read(wavBuffer_, fileSize);
+  file.close();
+  if (bytesRead != fileSize) {
+    playEarcon(EARCON_SPEAK);
+    return false;
+  }
+
+  M5.Speaker.playWav(wavBuffer_, bytesRead, 1, 0, true);
+  return true;
+}

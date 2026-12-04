@@ -1,0 +1,44 @@
+[
+  {
+    "id": "emg-standard",
+    "name": "Forearm EMG — Standard",
+    "description": "Two-gesture surface EMG (OPEN -> NEXT, CLOSE -> SELECT, REST -> IDLE) with explicit phrase confirmation for spasticity protection.",
+    "inputMode": "EMG_TWO_ACTION",
+    "explicitConfirmation": true,
+    "minConfidence": 0.72,
+    "refractoryMs": 450,
+    "requireRestBetweenActions": true,
+    "scanIntervalMs": 1800,
+    "speechRate": 0.92,
+    "speechPitch": 1.0,
+    "audioEarcons": true
+  },
+  {
+    "id": "single-switch-scan",
+    "name": "Single-Switch Auto-Scan",
+    "description": "Automatic timed scanning with single muscle twitch or switch activation for severe hemiparesis or high fatigue.",
+    "inputMode": "SINGLE_SWITCH_SCAN",
+    "explicitConfirmation": true,
+    "minConfidence": 0.68,
+    "refractoryMs": 550,
+    "requireRestBetweenActions": true,
+    "scanIntervalMs": 2000,
+    "speechRate": 0.88,
+    "speechPitch": 1.0,
+    "audioEarcons": true
+  },
+  {
+    "id": "direct-fluent",
+    "name": "Fluent EMG / Touch",
+    "description": "Direct confirmation-free output with shorter refractory window for experienced EMG users or touch navigation.",
+    "inputMode": "EMG_TWO_ACTION",
+    "explicitConfirmation": false,
+    "minConfidence": 0.75,
+    "refractoryMs": 320,
+    "requireRestBetweenActions": false,
+    "scanIntervalMs": 1400,
+    "speechRate": 0.98,
+    "speechPitch": 1.0,
+    "audioEarcons": true
+  }
+]

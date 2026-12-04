@@ -1,0 +1,42 @@
+[
+  {
+    "id": "quick-talk",
+    "label": "Quick Talk",
+    "shortLabel": "Quick Talk",
+    "subtitle": "Immediate responses & turn-taking",
+    "accent": "terracotta",
+    "icon": "speech"
+  },
+  {
+    "id": "daily-life",
+    "label": "Daily Life",
+    "shortLabel": "Daily Life",
+    "subtitle": "Comfort, meals, rest & environment",
+    "accent": "sage",
+    "icon": "cup"
+  },
+  {
+    "id": "healthcare",
+    "label": "Healthcare",
+    "shortLabel": "Healthcare",
+    "subtitle": "Symptoms, medication & care team",
+    "accent": "mutedBlue",
+    "icon": "medical"
+  },
+  {
+    "id": "social-life",
+    "label": "Social Life",
+    "shortLabel": "Social Life",
+    "subtitle": "Conversation, visitors & connection",
+    "accent": "stone",
+    "icon": "wave"
+  },
+  {
+    "id": "my-world",
+    "label": "My World",
+    "shortLabel": "My World",
+    "subtitle": "Family, routines, rehab & interests",
+    "accent": "stone",
+    "icon": "compass"
+  }
+]

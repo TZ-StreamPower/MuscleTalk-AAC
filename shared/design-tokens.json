@@ -1,0 +1,62 @@
+{
+  "version": "0.1.0",
+  "reference": "Warm editorial surface inspired by Claude Console, adapted for high-legibility 320x240 M5Stack CoreS3 IPS display",
+  "colors": {
+    "canvas": "#FAF9F5",
+    "surface": "#FFFFFF",
+    "card": "#F3F1EA",
+    "cardHover": "#EAE6DC",
+    "border": "#DFDBD2",
+    "borderStrong": "#C5BFB3",
+    "ink": "#191816",
+    "inkSecondary": "#5C5852",
+    "inkMuted": "#858078",
+    "accents": {
+      "terracotta": {
+        "base": "#C96442",
+        "soft": "#F6E7E1",
+        "dark": "#9E482B",
+        "role": "Primary focus border, active EMG selection, Quick Talk"
+      },
+      "mutedBlue": {
+        "base": "#4A6B82",
+        "soft": "#E6EEF3",
+        "dark": "#334E61",
+        "role": "Healthcare scenario, OPEN -> NEXT navigation feedback"
+      },
+      "sage": {
+        "base": "#5B7B65",
+        "soft": "#E7EFE9",
+        "dark": "#3F5947",
+        "role": "Daily Life scenario, CLOSE -> SELECT confirmation, BLE connected"
+      },
+      "stone": {
+        "base": "#78736A",
+        "soft": "#ECEAE4",
+        "dark": "#545049",
+        "role": "Social Life & My World scenarios, REST -> IDLE state, utility dock"
+      }
+    },
+    "semantic": {
+      "warning": "#B87333",
+      "warningSoft": "#F7EDE0",
+      "danger": "#B54434",
+      "dangerSoft": "#F8E5E2"
+    }
+  },
+  "cores3": {
+    "width": 320,
+    "height": 240,
+    "headerHeight": 26,
+    "utteranceBarHeight": 34,
+    "dockHeight": 34,
+    "focusBorderWidth": 3,
+    "cardRadius": 7,
+    "iconStrokeWidth": 2
+  },
+  "motion": {
+    "transitionFastMs": 120,
+    "transitionBaseMs": 160,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)"
+  }
+}

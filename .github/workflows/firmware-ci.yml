@@ -1,0 +1,76 @@
+name: Firmware & Web Verification CI
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  web-and-shared-sync:
+    name: Shared Spec Sync, Vitest & Web Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify firmware header matches shared JSON
+        run: |
+          npm run sync:firmware
+          git diff --exit-code firmware/cores3/include/shared_aac_data.h
+
+      - name: Run deterministic AAC tests
+        run: npm test
+
+      - name: Build production web bundle
+        run: npm run build
+
+  cores3-firmware:
+    name: Compile M5Stack CoreS3 Firmware (PlatformIO)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache PlatformIO packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: ${{ runner.os }}-pio-${{ hashFiles('firmware/cores3/platformio.ini') }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PlatformIO CLI
+        run: pip install --upgrade platformio
+
+      - name: Build CoreS3 ESP32-S3 firmware
+        working-directory: firmware/cores3
+        run: pio run -e m5stack-cores3
+
+      - name: Upload compiled CoreS3 firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: muscletalk-cores3-firmware-${{ github.sha }}
+          path: |
+            firmware/cores3/.pio/build/m5stack-cores3/firmware.bin
+            firmware/cores3/.pio/build/m5stack-cores3/partitions.bin
+            firmware/cores3/.pio/build/m5stack-cores3/bootloader.bin

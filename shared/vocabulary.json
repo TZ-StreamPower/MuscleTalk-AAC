@@ -1,0 +1,424 @@
+{
+  "version": "0.1.0",
+  "format": "muscletalk-vocabulary-0.1",
+  "obfCompatible": "open-board-0.1",
+  "locale": "en-GB",
+  "repairPhrases": [
+    {
+      "id": "rep-time",
+      "label": "Give me time",
+      "speech": "Please give me a moment — I know what I want to say.",
+      "icon": "clock"
+    },
+    {
+      "id": "rep-scratch",
+      "label": "Not that one",
+      "speech": "Sorry, I selected the wrong option. Let me try again.",
+      "icon": "undo"
+    },
+    {
+      "id": "rep-yesno",
+      "label": "Ask Yes / No",
+      "speech": "Could you ask me a simple yes or no question?",
+      "icon": "question"
+    },
+    {
+      "id": "rep-slower",
+      "label": "Speak slower",
+      "speech": "I understand you, just please speak a little more slowly.",
+      "icon": "ear"
+    }
+  ],
+  "phrases": [
+    {
+      "id": "qt-yes",
+      "scenarioId": "quick-talk",
+      "label": "Yes, please",
+      "speech": "Yes, that sounds right.",
+      "icon": "check",
+      "favourite": true,
+      "followUps": [
+        { "id": "qt-yes-now", "label": "Let's do it now", "speech": "Let's go ahead with that now.", "icon": "check" },
+        { "id": "qt-yes-later", "label": "In a little bit", "speech": "Yes, let's do that in a few minutes.", "icon": "clock" },
+        { "id": "qt-yes-thanks", "label": "Thank you", "speech": "Thank you for checking with me.", "icon": "heart" }
+      ]
+    },
+    {
+      "id": "qt-no",
+      "scenarioId": "quick-talk",
+      "label": "No / Stop",
+      "speech": "No thank you, let's pause.",
+      "icon": "stop",
+      "favourite": true,
+      "followUps": [
+        { "id": "qt-no-notnow", "label": "Maybe later", "speech": "Not right now, maybe later today.", "icon": "clock" },
+        { "id": "qt-no-diff", "label": "Something else", "speech": "I have something else in mind.", "icon": "speech" },
+        { "id": "qt-no-break", "label": "Need a break", "speech": "I need a short break first.", "icon": "rest" }
+      ]
+    },
+    {
+      "id": "qt-wait",
+      "scenarioId": "quick-talk",
+      "label": "One moment",
+      "speech": "Hold on a moment while I select this.",
+      "icon": "clock",
+      "favourite": true,
+      "followUps": [
+        { "id": "qt-wait-think", "label": "Finding words", "speech": "Give me a second to find the right phrase.", "icon": "speech" },
+        { "id": "qt-wait-ready", "label": "Ready now", "speech": "Okay, I am ready to continue.", "icon": "check" },
+        { "id": "qt-wait-repeat", "label": "Say again?", "speech": "Could you repeat what you just asked?", "icon": "ear" }
+      ]
+    },
+    {
+      "id": "qt-help",
+      "scenarioId": "quick-talk",
+      "label": "Need a hand",
+      "speech": "Could you help me with something?",
+      "icon": "hand",
+      "favourite": true,
+      "followUps": [
+        { "id": "qt-help-pos", "label": "Adjust position", "speech": "Please help me adjust my arm or posture.", "icon": "chair" },
+        { "id": "qt-help-reach", "label": "Out of reach", "speech": "Something I need is just out of reach.", "icon": "hand" },
+        { "id": "qt-help-device", "label": "Check sensor", "speech": "Could you check my armband or screen?", "icon": "sensor" }
+      ]
+    },
+    {
+      "id": "qt-thanks",
+      "scenarioId": "quick-talk",
+      "label": "Thank you",
+      "speech": "Thank you, I appreciate your patience.",
+      "icon": "heart",
+      "favourite": false,
+      "followUps": [
+        { "id": "qt-thx-good", "label": "Much better", "speech": "That feels much better now.", "icon": "check" },
+        { "id": "qt-thx-all", "label": "That is all", "speech": "That is everything I needed right now.", "icon": "wave" },
+        { "id": "qt-thx-more", "label": "One more thing", "speech": "There is one more thing I wanted to mention.", "icon": "speech" }
+      ]
+    },
+    {
+      "id": "qt-repeat",
+      "scenarioId": "quick-talk",
+      "label": "Repeat that",
+      "speech": "Could you say that last part again?",
+      "icon": "ear",
+      "favourite": false,
+      "followUps": [
+        { "id": "qt-rep-write", "label": "Write key words", "speech": "Writing down the key words helps me follow.", "icon": "note" },
+        { "id": "qt-rep-gotit", "label": "I understand", "speech": "Got it now, thank you.", "icon": "check" },
+        { "id": "qt-rep-quiet", "label": "Too noisy here", "speech": "It is a bit noisy in the room to hear clearly.", "icon": "ear" }
+      ]
+    },
+    {
+      "id": "dl-water",
+      "scenarioId": "daily-life",
+      "label": "Drink / Water",
+      "speech": "Could I have some water, please?",
+      "icon": "cup",
+      "favourite": true,
+      "followUps": [
+        { "id": "dl-wat-warm", "label": "Warm tea/water", "speech": "Warm water or tea would be lovely.", "icon": "cup" },
+        { "id": "dl-wat-straw", "label": "With a straw", "speech": "Please bring a cup I can hold easily or a straw.", "icon": "cup" },
+        { "id": "dl-wat-sip", "label": "Just a small sip", "speech": "Just a small sip for now, thank you.", "icon": "check" }
+      ]
+    },
+    {
+      "id": "dl-meal",
+      "scenarioId": "daily-life",
+      "label": "Hungry / Meal",
+      "speech": "I am getting hungry — when is our next meal?",
+      "icon": "plate",
+      "favourite": false,
+      "followUps": [
+        { "id": "dl-meal-light", "label": "Light snack", "speech": "A light, easy-to-chew snack would be good.", "icon": "plate" },
+        { "id": "dl-meal-cut", "label": "Help cutting", "speech": "Could you help prepare or cut it up first?", "icon": "hand" },
+        { "id": "dl-meal-full", "label": "I'm full now", "speech": "I have had enough to eat, thank you.", "icon": "check" }
+      ]
+    },
+    {
+      "id": "dl-restroom",
+      "scenarioId": "daily-life",
+      "label": "Restroom",
+      "speech": "I need to use the restroom soon.",
+      "icon": "door",
+      "favourite": true,
+      "followUps": [
+        { "id": "dl-rest-now", "label": "Right away", "speech": "Please help me get there right away.", "icon": "clock" },
+        { "id": "dl-rest-walk", "label": "Steady my arm", "speech": "Please walk beside me and steady my side.", "icon": "hand" },
+        { "id": "dl-rest-wash", "label": "Wash hands/face", "speech": "I would also like to wash my hands and face.", "icon": "cup" }
+      ]
+    },
+    {
+      "id": "dl-tired",
+      "scenarioId": "daily-life",
+      "label": "Tired / Rest",
+      "speech": "I am feeling fatigued and need to rest.",
+      "icon": "rest",
+      "favourite": false,
+      "followUps": [
+        { "id": "dl-tir-lie", "label": "Lie down", "speech": "I would like to lie down for half an hour.", "icon": "rest" },
+        { "id": "dl-tir-light", "label": "Dim the lights", "speech": "Could you dim the lights or close the blinds?", "icon": "sun" },
+        { "id": "dl-tir-pillow", "label": "Fix pillow", "speech": "Please adjust the pillow under my shoulder.", "icon": "chair" }
+      ]
+    },
+    {
+      "id": "dl-temp",
+      "scenarioId": "daily-life",
+      "label": "Room comfort",
+      "speech": "Could we adjust the room temperature?",
+      "icon": "sun",
+      "favourite": false,
+      "followUps": [
+        { "id": "dl-tmp-cold", "label": "Too chilly", "speech": "I feel chilly — a blanket or sweater would help.", "icon": "sun" },
+        { "id": "dl-tmp-warm", "label": "Too warm", "speech": "It feels warm in here — fresh air would be nice.", "icon": "sun" },
+        { "id": "dl-tmp-chair", "label": "Sit upright", "speech": "Help me sit up a bit straighter in the chair.", "icon": "chair" }
+      ]
+    },
+    {
+      "id": "dl-items",
+      "scenarioId": "daily-life",
+      "label": "Glasses / Phone",
+      "speech": "Could you pass me my glasses or phone?",
+      "icon": "glasses",
+      "favourite": false,
+      "followUps": [
+        { "id": "dl-itm-glass", "label": "Clean glasses", "speech": "My glasses just need a quick wipe.", "icon": "glasses" },
+        { "id": "dl-itm-phone", "label": "Check messages", "speech": "I want to look at my messages with you.", "icon": "note" },
+        { "id": "dl-itm-charge", "label": "Plug in charger", "speech": "Please plug my device in to charge.", "icon": "sensor" }
+      ]
+    },
+    {
+      "id": "hc-pain",
+      "scenarioId": "healthcare",
+      "label": "I have pain",
+      "speech": "I am having pain or discomfort right now.",
+      "icon": "medical",
+      "favourite": true,
+      "followUps": [
+        { "id": "hc-pain-arm", "label": "Arm / Shoulder", "speech": "It is in my affected arm and shoulder.", "icon": "hand" },
+        { "id": "hc-pain-head", "label": "Head / Neck", "speech": "I have a headache or stiffness in my neck.", "icon": "medical" },
+        { "id": "hc-pain-high", "label": "Getting stronger", "speech": "The discomfort has gotten stronger over the last hour.", "icon": "clock" }
+      ]
+    },
+    {
+      "id": "hc-meds",
+      "scenarioId": "healthcare",
+      "label": "Medication",
+      "speech": "Can we check my medication schedule?",
+      "icon": "pill",
+      "favourite": false,
+      "followUps": [
+        { "id": "hc-med-due", "label": "Is it time?", "speech": "Is my next dose due soon?", "icon": "clock" },
+        { "id": "hc-med-water", "label": "Need water with", "speech": "Please give me plenty of water to swallow it.", "icon": "cup" },
+        { "id": "hc-med-side", "label": "Feels drowsy", "speech": "The medicine is making me feel quite drowsy.", "icon": "rest" }
+      ]
+    },
+    {
+      "id": "hc-dizzy",
+      "scenarioId": "healthcare",
+      "label": "Dizzy / Unwell",
+      "speech": "I feel dizzy or unsteady — please stay with me.",
+      "icon": "alert",
+      "favourite": true,
+      "followUps": [
+        { "id": "hc-diz-sit", "label": "Need to sit", "speech": "Let me sit still until my balance settles.", "icon": "chair" },
+        { "id": "hc-diz-bp", "label": "Check vitals", "speech": "Could we check my blood pressure?", "icon": "medical" },
+        { "id": "hc-diz-breath", "label": "Short of breath", "speech": "I feel a little short of breath.", "icon": "alert" }
+      ]
+    },
+    {
+      "id": "hc-nurse",
+      "scenarioId": "healthcare",
+      "label": "Call care team",
+      "speech": "Please call the nurse, therapist, or family member.",
+      "icon": "bell",
+      "favourite": false,
+      "followUps": [
+        { "id": "hc-nur-physio", "label": "Ask therapist", "speech": "I have a question for my speech or physical therapist.", "icon": "speech" },
+        { "id": "hc-nur-fam", "label": "Call my family", "speech": "Could you let my family know?", "icon": "heart" },
+        { "id": "hc-nur-urgent", "label": "Needs attention", "speech": "This feels important — please check now.", "icon": "bell" }
+      ]
+    },
+    {
+      "id": "hc-posture",
+      "scenarioId": "healthcare",
+      "label": "Reposition arm",
+      "speech": "My arm or leg feels tight — let's reposition it.",
+      "icon": "chair",
+      "favourite": false,
+      "followUps": [
+        { "id": "hc-pos-support", "label": "Support wrist", "speech": "Please support my forearm and wrist on the cushion.", "icon": "hand" },
+        { "id": "hc-pos-stretch", "label": "Gentle stretch", "speech": "A slow, gentle stretch helps release the tightness.", "icon": "check" },
+        { "id": "hc-pos-good", "label": "Position is good", "speech": "That angle feels comfortable now.", "icon": "check" }
+      ]
+    },
+    {
+      "id": "hc-plan",
+      "scenarioId": "healthcare",
+      "label": "Today's plan",
+      "speech": "What is on the schedule for therapy or appointments today?",
+      "icon": "note",
+      "favourite": false,
+      "followUps": [
+        { "id": "hc-pln-when", "label": "What time?", "speech": "What time are we starting?", "icon": "clock" },
+        { "id": "hc-pln-explain", "label": "Walk me through", "speech": "Please explain the next step plainly.", "icon": "speech" },
+        { "id": "hc-pln-ready", "label": "Ready to start", "speech": "I am ready to get started.", "icon": "check" }
+      ]
+    },
+    {
+      "id": "sl-hello",
+      "scenarioId": "social-life",
+      "label": "Good to see you",
+      "speech": "It is really good to see you today.",
+      "icon": "wave",
+      "favourite": false,
+      "followUps": [
+        { "id": "sl-hel-sit", "label": "Pull up a chair", "speech": "Come sit down so I can see you comfortably.", "icon": "chair" },
+        { "id": "sl-hel-how", "label": "How have you been?", "speech": "How have things been going for you this week?", "icon": "speech" },
+        { "id": "sl-hel-glad", "label": "Glad you came", "speech": "Thank you for coming by to visit.", "icon": "heart" }
+      ]
+    },
+    {
+      "id": "sl-yourday",
+      "scenarioId": "social-life",
+      "label": "Tell me news",
+      "speech": "Tell me about your day — I enjoy listening.",
+      "icon": "speech",
+      "favourite": false,
+      "followUps": [
+        { "id": "sl-day-fam", "label": "How is everyone?", "speech": "How is everyone at home doing?", "icon": "heart" },
+        { "id": "sl-day-more", "label": "Tell me more", "speech": "That is interesting — tell me more about it.", "icon": "speech" },
+        { "id": "sl-day-laugh", "label": "Made me smile", "speech": "That really made me smile.", "icon": "heart" }
+      ]
+    },
+    {
+      "id": "sl-agree",
+      "scenarioId": "social-life",
+      "label": "I agree",
+      "speech": "I completely agree with you on that.",
+      "icon": "check",
+      "favourite": false,
+      "followUps": [
+        { "id": "sl-agr-good", "label": "Good idea", "speech": "That sounds like a sensible plan.", "icon": "check" },
+        { "id": "sl-agr-unsure", "label": "Let me think", "speech": "Actually, let me think it over a bit longer.", "icon": "clock" },
+        { "id": "sl-agr-both", "label": "Let's decide", "speech": "Let's talk through both options together.", "icon": "speech" }
+      ]
+    },
+    {
+      "id": "sl-pause",
+      "scenarioId": "social-life",
+      "label": "Quiet company",
+      "speech": "I am getting tired of talking, but I'd love your quiet company.",
+      "icon": "rest",
+      "favourite": false,
+      "followUps": [
+        { "id": "sl-pau-stay", "label": "Stay a while", "speech": "Please stay — I just need to rest my concentration.", "icon": "heart" },
+        { "id": "sl-pau-one", "label": "One person talk", "speech": "It is much easier for me when one person speaks at a time.", "icon": "ear" },
+        { "id": "sl-pau-music", "label": "Put on music", "speech": "We could listen to some music together instead.", "icon": "music" }
+      ]
+    },
+    {
+      "id": "sl-photos",
+      "scenarioId": "social-life",
+      "label": "Look at photos",
+      "speech": "Let's look at recent photos together.",
+      "icon": "note",
+      "favourite": false,
+      "followUps": [
+        { "id": "sl-pho-who", "label": "Remind me when", "speech": "Remind me when this photo was taken.", "icon": "question" },
+        { "id": "sl-pho-next", "label": "Next picture", "speech": "Show me the next one.", "icon": "check" },
+        { "id": "sl-pho-love", "label": "Love this one", "speech": "I really love that memory.", "icon": "heart" }
+      ]
+    },
+    {
+      "id": "sl-goodbye",
+      "scenarioId": "social-life",
+      "label": "See you soon",
+      "speech": "Thank you for visiting — take care and see you soon.",
+      "icon": "wave",
+      "favourite": false,
+      "followUps": [
+        { "id": "sl-bye-text", "label": "Message later", "speech": "Send me a message when you get home.", "icon": "note" },
+        { "id": "sl-bye-tmrw", "label": "See you tomorrow", "speech": "Looking forward to seeing you tomorrow.", "icon": "clock" },
+        { "id": "sl-bye-love", "label": "Safe travels", "speech": "Safe journey home.", "icon": "heart" }
+      ]
+    },
+    {
+      "id": "mw-family",
+      "scenarioId": "my-world",
+      "label": "My family",
+      "speech": "I would like to talk about or check in with my family.",
+      "icon": "heart",
+      "favourite": false,
+      "followUps": [
+        { "id": "mw-fam-call", "label": "Video call", "speech": "Could we set up a short video call?", "icon": "glasses" },
+        { "id": "mw-fam-visit", "label": "Next visit", "speech": "When are they coming to visit next?", "icon": "clock" },
+        { "id": "mw-fam-note", "label": "Send an update", "speech": "Let's send them a quick update on how I am doing.", "icon": "note" }
+      ]
+    },
+    {
+      "id": "mw-music",
+      "scenarioId": "my-world",
+      "label": "Music / Radio",
+      "speech": "Could you put on my favourite music or radio station?",
+      "icon": "music",
+      "favourite": false,
+      "followUps": [
+        { "id": "mw-mus-vol", "label": "Softer volume", "speech": "A little softer on the volume, please.", "icon": "ear" },
+        { "id": "mw-mus-news", "label": "Radio news", "speech": "I would like to listen to the news summary.", "icon": "speech" },
+        { "id": "mw-mus-off", "label": "Turn audio off", "speech": "Let's turn the audio off for some quiet.", "icon": "stop" }
+      ]
+    },
+    {
+      "id": "mw-outdoors",
+      "scenarioId": "my-world",
+      "label": "Fresh air",
+      "speech": "I would love to get some fresh air or sit near the window.",
+      "icon": "compass",
+      "favourite": false,
+      "followUps": [
+        { "id": "mw-out-win", "label": "Open blinds", "speech": "Please open the curtains so I can see outside.", "icon": "sun" },
+        { "id": "mw-out-walk", "label": "Short walk", "speech": "Could we go outside or down the hall for ten minutes?", "icon": "compass" },
+        { "id": "mw-out-weather", "label": "How's weather?", "speech": "What is the weather like outside today?", "icon": "sun" }
+      ]
+    },
+    {
+      "id": "mw-rehab",
+      "scenarioId": "my-world",
+      "label": "Rehab practice",
+      "speech": "Let's work on my speech or hand exercises.",
+      "icon": "sensor",
+      "favourite": false,
+      "followUps": [
+        { "id": "mw-reh-emg", "label": "Practice EMG", "speech": "Let's calibrate my open and close muscle signals.", "icon": "sensor" },
+        { "id": "mw-reh-pace", "label": "Slow & steady", "speech": "Let's take the exercises one slow step at a time.", "icon": "clock" },
+        { "id": "mw-reh-proud", "label": "Good session", "speech": "That was a good practice session today.", "icon": "check" }
+      ]
+    },
+    {
+      "id": "mw-quiet",
+      "scenarioId": "my-world",
+      "label": "Quiet time",
+      "speech": "I would like twenty minutes of quiet time on my own.",
+      "icon": "rest",
+      "favourite": false,
+      "followUps": [
+        { "id": "mw-qui-check", "label": "Check back soon", "speech": "Please check back on me in twenty minutes.", "icon": "clock" },
+        { "id": "mw-qui-door", "label": "Half-close door", "speech": "Please leave the door slightly ajar.", "icon": "door" },
+        { "id": "mw-qui-keep", "label": "Keep device near", "speech": "Please leave MuscleTalk right where I can reach it.", "icon": "sensor" }
+      ]
+    },
+    {
+      "id": "mw-notes",
+      "scenarioId": "my-world",
+      "label": "Journal / Goals",
+      "speech": "Let's review my personal notes and recovery goals.",
+      "icon": "note",
+      "favourite": false,
+      "followUps": [
+        { "id": "mw-not-add", "label": "Add new phrase", "speech": "Let's add a custom phrase to my companion app.", "icon": "note" },
+        { "id": "mw-not-read", "label": "Read back list", "speech": "Could you read back what we noted earlier?", "icon": "speech" },
+        { "id": "mw-not-save", "label": "Save favourite", "speech": "Let's mark this topic as a favourite for tomorrow.", "icon": "heart" }
+      ]
+    }
+  ]
+}

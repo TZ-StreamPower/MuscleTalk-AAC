@@ -1,0 +1,39 @@
+{
+  "version": "0.1.0",
+  "name": "MuscleTalk-EMG-Input-Protocol",
+  "mapping": {
+    "OPEN": "NEXT",
+    "CLOSE": "SELECT",
+    "REST": "IDLE",
+    "SWITCH": "SCAN_SELECT"
+  },
+  "guardrails": {
+    "defaultMinConfidence": 0.72,
+    "minAllowedConfidence": 0.5,
+    "maxAllowedConfidence": 0.95,
+    "defaultRefractoryMs": 450,
+    "minRefractoryMs": 200,
+    "maxRefractoryMs": 1500,
+    "requireRestBetweenActions": true,
+    "disconnectTimeoutMs": 3000,
+    "rejectionReasons": [
+      "PAUSED_DISCONNECTED",
+      "DUPLICATE_SEQ",
+      "LOW_CONFIDENCE",
+      "NEEDS_REST_REARM",
+      "REFRACTORY_WINDOW"
+    ]
+  },
+  "ble": {
+    "deviceNamePrefix": "MuscleTalk-EMG",
+    "serviceUuid": "4d540001-8a42-4e7b-9c10-aac000100001",
+    "gestureNotifyCharUuid": "4d540002-8a42-4e7b-9c10-aac000100001",
+    "heartbeatCharUuid": "4d540003-8a42-4e7b-9c10-aac000100001",
+    "heartbeatIntervalMs": 1000,
+    "wireFormats": {
+      "asciiCsv": "SEQ,GESTURE,CONFIDENCE\\n (example: 104,OPEN,0.86\\n)",
+      "compactJson": "{\"seq\":104,\"g\":\"OPEN\",\"c\":0.86}",
+      "binary4Byte": "[seq_lo:u8, seq_hi:u8, gesture_code:u8 (0=REST,1=OPEN,2=CLOSE,3=SWITCH), confidence_pct:u8 (0..100)]"
+    }
+  }
+}
