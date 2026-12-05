@@ -22,7 +22,7 @@ void MtOfflineAudio::begin() {
   littleFsMounted_ = LittleFS.begin(false);
   sdMounted_ = SD.begin(GPIO_NUM_4, SPI, 25000000);
 
-  wavBufferCap_ = 96 * 1024;
+  wavBufferCap_ = MAX_WAV_BYTES;
   wavBuffer_ = static_cast<uint8_t*>(
       heap_caps_malloc(wavBufferCap_, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
 }
@@ -88,7 +88,7 @@ bool MtOfflineAudio::speakPhraseClip(const char* phraseId, MtLangLocale locale) 
   }
 
   const size_t fileSize = file.size();
-  if (fileSize == 0 || fileSize > wavBufferCap_) {
+  if (fileSize < 44 || fileSize > wavBufferCap_) {
     file.close();
     playEarcon(EARCON_SPEAK);
     return false;
@@ -96,7 +96,11 @@ bool MtOfflineAudio::speakPhraseClip(const char* phraseId, MtLangLocale locale) 
 
   const size_t bytesRead = file.read(wavBuffer_, fileSize);
   file.close();
-  if (bytesRead != fileSize) {
+  if (bytesRead != fileSize ||
+      wavBuffer_[0] != 'R' || wavBuffer_[1] != 'I' ||
+      wavBuffer_[2] != 'F' || wavBuffer_[3] != 'F' ||
+      wavBuffer_[8] != 'W' || wavBuffer_[9] != 'A' ||
+      wavBuffer_[10] != 'V' || wavBuffer_[11] != 'E') {
     playEarcon(EARCON_SPEAK);
     return false;
   }

@@ -3,9 +3,10 @@ node_modules/
 .venv/
 .pio-venv/
 
-# Web build outputs
+# Web & local TTS audio-pack outputs (OS-synthesized WAVs are local-only; not redistributed under MIT)
 web/dist/
 dist/
+firmware/cores3/data/aac/audio/**/*.wav
 coverage/
 *.tsbuildinfo
 

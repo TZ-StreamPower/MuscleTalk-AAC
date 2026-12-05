@@ -18,7 +18,10 @@ import {
   setArbiterConnection,
 } from './engine/inputFilter';
 import { OfflineStubLlmAdapter } from './engine/llmAdapter';
-import { getDataProvenance } from './engine/emgReplay';
+import {
+  deriveGroundTruthReplayAnomaly,
+  getDataProvenance,
+} from './engine/emgReplay';
 import {
   createTaskRun,
   isTaskCompletedByUtterance,
@@ -45,6 +48,7 @@ import {
   LocaleCode,
   MuscleSignal,
   MuscleTalkConfigBundle,
+  ResearchErrorAnnotation,
   TelemetryEvent,
   ThemeMode,
   UiLayout,
@@ -328,13 +332,14 @@ export const App: React.FC = () => {
   }, [aacState.mutationSeq, aacState.pendingSettingMutation]);
 
   // Speak committed utterances cleanly; silence TTS on Undo & log research task completion
+  // Undo logs INTENTIONAL_CANCEL only — never infers an EMG false activation or classification error.
   useEffect(() => {
     if (aacState.utteranceHistory.length < prevHistoryLenRef.current) {
       cancelSpeech();
       if (activeRun && !activeRun.completed) {
         const now = Date.now();
         setActiveRun((prev) =>
-          prev ? { ...prev, falseActivationCount: prev.falseActivationCount + 1 } : prev
+          prev ? { ...prev, intentionalCancelCount: prev.intentionalCancelCount + 1 } : prev
         );
         setResearchEvents((prev) => [
           ...prev,
@@ -345,15 +350,16 @@ export const App: React.FC = () => {
             elapsedMs: now - activeRun.startedAtMs,
             taskId: activeRun.taskId,
             participantId: activeRun.participantId,
+            datasetLabel: activeRun.datasetLabel,
             controlMode: activeProfile.controlMode,
             uiLayout: activeProfile.uiLayout,
             commLocale: config.languages.commLocale,
-            eventType: 'FALSE_ACTIVATION',
+            eventType: 'INTENTIONAL_CANCEL',
             source: lastInputSourceRef.current,
             provenance: getDataProvenance(lastInputSourceRef.current),
             signal: 'UNDO_UTTERANCE',
             screen: aacState.screen,
-            detail: 'Automatic false-activation recorded on Undo',
+            detail: 'Utterance undone (recorded as intentional cancel; not inferred as EMG error)',
           },
         ]);
       }
@@ -403,6 +409,7 @@ export const App: React.FC = () => {
             elapsedMs: now - activeRun.startedAtMs,
             taskId: activeRun.taskId,
             participantId: activeRun.participantId,
+            datasetLabel: activeRun.datasetLabel,
             controlMode: activeProfile.controlMode,
             uiLayout: activeProfile.uiLayout,
             commLocale: config.languages.commLocale,
@@ -422,6 +429,7 @@ export const App: React.FC = () => {
             elapsedMs: now - activeRun.startedAtMs,
             taskId: activeRun.taskId,
             participantId: activeRun.participantId,
+            datasetLabel: activeRun.datasetLabel,
             controlMode: activeProfile.controlMode,
             uiLayout: activeProfile.uiLayout,
             commLocale: config.languages.commLocale,
@@ -519,6 +527,8 @@ export const App: React.FC = () => {
       source: InputSource | 'SYSTEM';
       provenance?: DataProvenance;
       signal: string;
+      intendedSignal?: string;
+      datasetLabel?: string;
       confidence?: number;
       rmsMv?: number;
       detail: string;
@@ -528,6 +538,8 @@ export const App: React.FC = () => {
       const prov = params.provenance ?? getDataProvenance(params.source);
       const taskId = activeRun?.taskId ?? 'free-session';
       const elapsedMs = activeRun ? now - activeRun.startedAtMs : 0;
+      const datasetLabel =
+        params.datasetLabel ?? activeRun?.datasetLabel ?? 'INTERACTIVE_SIM';
 
       setResearchEvents((prev) =>
         [
@@ -539,6 +551,7 @@ export const App: React.FC = () => {
             elapsedMs,
             taskId,
             participantId: activeRun?.participantId ?? (participantId.trim() || 'P01'),
+            datasetLabel,
             controlMode: activeProfile.controlMode,
             uiLayout: activeProfile.uiLayout,
             commLocale: config.languages.commLocale,
@@ -546,6 +559,7 @@ export const App: React.FC = () => {
             source: params.source,
             provenance: prov,
             signal: params.signal,
+            intendedSignal: params.intendedSignal,
             confidence: params.confidence,
             rmsMv: params.rmsMv,
             screen: aacState.screen,
@@ -560,14 +574,28 @@ export const App: React.FC = () => {
           const isAct = params.eventType === 'INPUT_ACCEPTED' && params.signal !== 'REST';
           const isRej = params.eventType === 'INPUT_REJECTED';
           const isFalse = params.eventType === 'FALSE_ACTIVATION';
+          const isClassErr = params.eventType === 'CLASSIFICATION_ERROR';
+          const isSelErr = params.eventType === 'SELECTION_ERROR';
+          const isCancel = params.eventType === 'INTENTIONAL_CANCEL';
+          const countStream =
+            params.eventType === 'INPUT_ACCEPTED' || params.eventType === 'INPUT_REJECTED';
           return {
             ...prev,
+            datasetLabel: params.datasetLabel ?? prev.datasetLabel,
             activationCount: prev.activationCount + (isAct ? 1 : 0),
             rejectedInputCount: prev.rejectedInputCount + (isRej ? 1 : 0),
             falseActivationCount: prev.falseActivationCount + (isFalse ? 1 : 0),
-            simulatedCount: prev.simulatedCount + (prov === 'SIMULATED' ? 1 : 0),
-            measuredCount: prev.measuredCount + (prov === 'MEASURED' ? 1 : 0),
-            touchCount: prev.touchCount + (prov === 'TOUCH' ? 1 : 0),
+            classificationErrorCount:
+              prev.classificationErrorCount + (isClassErr ? 1 : 0),
+            selectionErrorCount: prev.selectionErrorCount + (isSelErr ? 1 : 0),
+            intentionalCancelCount:
+              prev.intentionalCancelCount + (isCancel ? 1 : 0),
+            simulatedCount:
+              prev.simulatedCount + (countStream && prov === 'SIMULATED' ? 1 : 0),
+            measuredCount:
+              prev.measuredCount + (countStream && prov === 'MEASURED' ? 1 : 0),
+            touchCount:
+              prev.touchCount + (countStream && prov === 'TOUCH' ? 1 : 0),
           };
         });
       }
@@ -591,6 +619,9 @@ export const App: React.FC = () => {
         autoRestAfterMs?: number;
         sourceOverride?: InputSource;
         rmsMv?: number;
+        intendedSignal?: MuscleSignal | 'NONE';
+        annotation?: ResearchErrorAnnotation;
+        datasetLabel?: string;
       }
     ) => {
       const now = Date.now();
@@ -632,6 +663,8 @@ export const App: React.FC = () => {
           source: pktSource,
           provenance: prov,
           signal,
+          intendedSignal: options?.intendedSignal,
+          datasetLabel: options?.datasetLabel,
           confidence,
           rmsMv: options?.rmsMv,
           detail: evalRes.accepted
@@ -639,6 +672,29 @@ export const App: React.FC = () => {
             : `Rejected: ${evalRes.reason}`,
           nowMs: now,
         });
+
+        const gtAnomaly = deriveGroundTruthReplayAnomaly(
+          {
+            signal,
+            intendedSignal: options?.intendedSignal,
+            annotation: options?.annotation,
+          },
+          evalRes.accepted
+        );
+        if (gtAnomaly) {
+          appendResearchEvent({
+            eventType: gtAnomaly,
+            source: pktSource,
+            provenance: prov,
+            signal,
+            intendedSignal: options?.intendedSignal,
+            datasetLabel: options?.datasetLabel,
+            confidence,
+            rmsMv: options?.rmsMv,
+            detail: `Ground-truth replay annotation: ${gtAnomaly} (intended=${options?.intendedSignal ?? 'n/a'}, actual=${signal})`,
+            nowMs: now,
+          });
+        }
 
         if (!evalRes.accepted) {
           hapticAdapter.trigger('REJECT', now);
@@ -657,6 +713,17 @@ export const App: React.FC = () => {
         } else if (evalRes.command === 'SELECT') {
           hapticAdapter.trigger('SELECT', now);
           if (activeProfile.audioEarcons) playEarcon('SELECT');
+          if (aacState.pendingConfirm?.modalFocusIndex === 1) {
+            appendResearchEvent({
+              eventType: 'INTENTIONAL_CANCEL',
+              source: pktSource,
+              provenance: prov,
+              signal: 'CANCEL_MODAL',
+              datasetLabel: options?.datasetLabel,
+              detail: 'Confirmation modal cancelled via SELECT on Cancel (not inferred as EMG error)',
+              nowMs: now,
+            });
+          }
           setAacState((prev) =>
             aacReducer(prev, { type: 'SELECT', timestampMs: now }, dataCtx)
           );
@@ -686,7 +753,7 @@ export const App: React.FC = () => {
         return evalRes.nextArbiter;
       });
     },
-    [activeProfile, appendTelemetry, appendResearchEvent, dataCtx, hapticAdapter]
+    [aacState.pendingConfirm, activeProfile, appendTelemetry, appendResearchEvent, dataCtx, hapticAdapter]
   );
 
   // Intuitive keyboard simulation: ArrowUp/ArrowLeft = PREVIOUS, ArrowDown/ArrowRight = NEXT, Enter/C = CLENCH, Esc = BACK, Space = REST
@@ -770,12 +837,13 @@ export const App: React.FC = () => {
     });
   };
 
-  const handleStartResearchTask = () => {
+  const handleStartResearchTask = (datasetLabel?: string) => {
     const task = RESEARCH_TASKS.find((t) => t.id === selectedTaskId) ?? RESEARCH_TASKS[0];
     const now = Date.now();
     const run = createTaskRun({
       task,
       participantId,
+      datasetLabel,
       controlMode: activeProfile.controlMode,
       uiLayout: activeProfile.uiLayout,
       commLocale: config.languages.commLocale,
@@ -792,6 +860,7 @@ export const App: React.FC = () => {
         elapsedMs: 0,
         taskId: run.taskId,
         participantId: run.participantId,
+        datasetLabel: run.datasetLabel,
         controlMode: run.controlMode,
         uiLayout: run.uiLayout,
         commLocale: run.commLocale,
@@ -826,12 +895,18 @@ export const App: React.FC = () => {
     });
   };
 
-  const handleMarkFalseActivation = () => {
+  const handleRecordResearchAnnotation = (kind: ResearchErrorAnnotation) => {
+    const detailMap: Record<ResearchErrorAnnotation, string> = {
+      FALSE_ACTIVATION: 'Researcher-tagged false activation (unintended trigger during rest)',
+      CLASSIFICATION_ERROR: 'Researcher-tagged classification error (wrong gesture decoded)',
+      SELECTION_ERROR: 'Researcher-tagged selection error (timing/UI target slip)',
+      INTENTIONAL_CANCEL: 'Researcher-tagged intentional cancellation',
+    };
     appendResearchEvent({
-      eventType: 'FALSE_ACTIVATION',
+      eventType: kind,
       source: lastInputSourceRef.current,
-      signal: 'MARKED_FALSE',
-      detail: 'Researcher-marked false activation',
+      signal: `TAG_${kind}`,
+      detail: detailMap[kind],
     });
   };
 
@@ -896,7 +971,7 @@ export const App: React.FC = () => {
           </div>
           <div>
             <h1 className="brand-title">
-              {tUi('app.title', uiLoc)} <span className="version-pill">v0.4.0</span>
+              {tUi('app.title', uiLoc)} <span className="version-pill">v0.4.1</span>
               <span
                 className={`status-tag ${
                   connectionState === 'DISCONNECTED' ? 'paused' : 'sim'
@@ -1056,11 +1131,11 @@ export const App: React.FC = () => {
                 lastInputSourceRef.current = 'TOUCH';
                 if (!confirm) {
                   appendResearchEvent({
-                    eventType: 'FALSE_ACTIVATION',
+                    eventType: 'INTENTIONAL_CANCEL',
                     source: 'TOUCH',
                     provenance: 'TOUCH',
                     signal: 'CANCEL_MODAL',
-                    detail: 'Confirmation modal cancelled (touch)',
+                    detail: 'Confirmation modal cancelled via touch (recorded as intentional cancel; not inferred as EMG error)',
                   });
                 }
                 setAacState((prev) =>
@@ -1154,7 +1229,7 @@ export const App: React.FC = () => {
               researchEvents={researchEvents}
               onStartTask={handleStartResearchTask}
               onCompleteTaskManually={handleCompleteTaskManually}
-              onMarkFalseActivation={handleMarkFalseActivation}
+              onRecordResearchAnnotation={handleRecordResearchAnnotation}
               onClearResearchLogs={() => {
                 setResearchEvents([]);
                 setCompletedRuns([]);

@@ -13,7 +13,13 @@ import {
   ResearchEventRecord,
   ResearchTaskRun,
 } from '../engine/researchSession';
-import { EmgCalibrationConfig, InputSource, MuscleSignal, UserProfile } from '../engine/types';
+import {
+  EmgCalibrationConfig,
+  InputSource,
+  MuscleSignal,
+  ResearchErrorAnnotation,
+  UserProfile,
+} from '../engine/types';
 
 interface ResearchSessionPanelProps {
   profile: UserProfile;
@@ -29,6 +35,9 @@ interface ResearchSessionPanelProps {
       autoRestAfterMs?: number;
       sourceOverride?: InputSource;
       rmsMv?: number;
+      intendedSignal?: MuscleSignal | 'NONE';
+      annotation?: ResearchErrorAnnotation;
+      datasetLabel?: string;
     }
   ) => void;
   participantId: string;
@@ -38,9 +47,9 @@ interface ResearchSessionPanelProps {
   activeRun: ResearchTaskRun | null;
   completedRuns: ResearchTaskRun[];
   researchEvents: ResearchEventRecord[];
-  onStartTask: () => void;
+  onStartTask: (datasetLabel?: string) => void;
   onCompleteTaskManually: () => void;
-  onMarkFalseActivation: () => void;
+  onRecordResearchAnnotation: (kind: ResearchErrorAnnotation) => void;
   onClearResearchLogs: () => void;
 }
 
@@ -67,7 +76,7 @@ export const ResearchSessionPanel: React.FC<ResearchSessionPanelProps> = ({
   researchEvents,
   onStartTask,
   onCompleteTaskManually,
-  onMarkFalseActivation,
+  onRecordResearchAnnotation,
   onClearResearchLogs,
 }) => {
   const activeCal = profile.emgCalibration ?? DEFAULT_EMG_CALIBRATION;
@@ -92,7 +101,9 @@ export const ResearchSessionPanel: React.FC<ResearchSessionPanelProps> = ({
   const [replayPlaying, setReplayPlaying] = useState<boolean>(false);
   const [replaySpeed, setReplaySpeed] = useState<number>(1);
   const [replayError, setReplayError] = useState<string>('');
-  const [replayLabel, setReplayLabel] = useState<string>('Sample Simulated Trace (9 frames)');
+  const [replayLabel, setReplayLabel] = useState<string>(
+    'SYNTHETIC_BENCHMARK_V041 (Synthetic Test Data — Not Measured EMG)'
+  );
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -120,6 +131,9 @@ export const ResearchSessionPanel: React.FC<ResearchSessionPanelProps> = ({
       onSendPacket(curr.signal, curr.confidence, {
         sourceOverride: curr.source,
         rmsMv: curr.rmsMv,
+        intendedSignal: curr.intendedSignal,
+        annotation: curr.annotation,
+        datasetLabel: curr.datasetLabel,
       });
       setReplayIndex((idx) => idx + 1);
     }, delayMs);
@@ -181,7 +195,9 @@ export const ResearchSessionPanel: React.FC<ResearchSessionPanelProps> = ({
       setReplayIndex(0);
       setReplayPlaying(false);
       setReplayError('');
-      setReplayLabel(`${file.name} (${parsed.length} frames)`);
+      setReplayLabel(
+        `${file.name} (${parsed.length} frames · ${parsed[0]?.datasetLabel ?? parsed[0]?.provenance})`
+      );
     } catch (err) {
       setReplayError(err instanceof Error ? err.message : 'Failed to parse CSV.');
     }
@@ -193,6 +209,9 @@ export const ResearchSessionPanel: React.FC<ResearchSessionPanelProps> = ({
     onSendPacket(f.signal, f.confidence, {
       sourceOverride: f.source,
       rmsMv: f.rmsMv,
+      intendedSignal: f.intendedSignal,
+      annotation: f.annotation,
+      datasetLabel: f.datasetLabel,
     });
     setReplayIndex((idx) => idx + 1);
   };
@@ -312,12 +331,12 @@ export const ResearchSessionPanel: React.FC<ResearchSessionPanelProps> = ({
         )}
       </div>
 
-      {/* 3. Research Tasks, Provenance Split & CSV Export */}
+      {/* 3. Research Tasks, 5-Way Error Taxonomy & CSV Export */}
       <div className="stack-col" style={{ gap: 8, borderTop: '1px solid var(--border)', paddingTop: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-          <strong style={{ fontSize: '0.82rem' }}>Research Tasks &amp; Event Telemetry</strong>
+          <strong style={{ fontSize: '0.82rem' }}>Research Tasks &amp; 5-Way Outcome Telemetry</strong>
           <span style={{ fontSize: '0.73rem', color: 'var(--ink-muted)' }}>
-            Simulated: <strong>{simCount}</strong> · Measured: <strong>{measCount}</strong> · Total Events: <strong>{researchEvents.length}</strong>
+            Simulated/Synthetic: <strong>{simCount}</strong> · Measured: <strong>{measCount}</strong> · Total: <strong>{researchEvents.length}</strong>
           </span>
         </div>
 
@@ -342,28 +361,67 @@ export const ResearchSessionPanel: React.FC<ResearchSessionPanelProps> = ({
               </option>
             ))}
           </select>
-          <button type="button" className="btn btn-primary" onClick={onStartTask}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => onStartTask(replayFrames[0]?.datasetLabel)}
+          >
             {activeRun && !activeRun.completed ? 'Restart Task' : 'Start Task'}
           </button>
           {activeRun && !activeRun.completed && (
-            <>
-              <button type="button" className="btn btn-sage" onClick={onCompleteTaskManually}>
-                Complete
-              </button>
-              <button type="button" className="btn btn-danger" onClick={onMarkFalseActivation}>
-                +False Activation
-              </button>
-            </>
+            <button type="button" className="btn btn-sage" onClick={onCompleteTaskManually}>
+              Complete
+            </button>
           )}
         </div>
+
+        {activeRun && !activeRun.completed && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+              Researcher Ground-Truth Tags (Undo/Cancel logs Intentional Cancel only):
+            </span>
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => onRecordResearchAnnotation('FALSE_ACTIVATION')}
+            >
+              +False Activation
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => onRecordResearchAnnotation('CLASSIFICATION_ERROR')}
+            >
+              +Classification Error
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => onRecordResearchAnnotation('SELECTION_ERROR')}
+            >
+              +Selection Error
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => onRecordResearchAnnotation('INTENTIONAL_CANCEL')}
+            >
+              +Intentional Cancel
+            </button>
+          </div>
+        )}
 
         <div style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)' }}>
           {currentTaskDef.instruction}
           {activeRun && (
             <span style={{ marginLeft: 8, color: activeRun.completed ? 'var(--success)' : 'var(--ink)' }}>
-              · Status: <strong>{activeRun.completed ? `Done (${activeRun.completionTimeMs} ms)` : 'Running'}</strong> · Activations:{' '}
-              <strong>{activeRun.activationCount}</strong> · False: <strong>{activeRun.falseActivationCount}</strong> · Rejected:{' '}
-              <strong>{activeRun.rejectedInputCount}</strong>
+              · Status: <strong>{activeRun.completed ? `Done (${activeRun.completionTimeMs} ms)` : 'Running'}</strong>
+              {' '}· Act: <strong>{activeRun.activationCount}</strong>
+              {' '}· FalseAct: <strong>{activeRun.falseActivationCount}</strong>
+              {' '}· ClassErr: <strong>{activeRun.classificationErrorCount}</strong>
+              {' '}· SelErr: <strong>{activeRun.selectionErrorCount}</strong>
+              {' '}· Rejected: <strong>{activeRun.rejectedInputCount}</strong>
+              {' '}· IntCancel: <strong>{activeRun.intentionalCancelCount}</strong>
             </span>
           )}
         </div>

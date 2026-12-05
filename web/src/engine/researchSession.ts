@@ -1,4 +1,18 @@
 import {
+  AacDataContext,
+  aacReducer,
+  createInitialAacState,
+} from './aacEngine';
+import {
+  deriveGroundTruthReplayAnomaly,
+  EmgReplayFrame,
+  getDataProvenance,
+} from './emgReplay';
+import {
+  createInitialArbiterState,
+  evaluateInputPacket,
+} from './inputFilter';
+import {
   ControlMode,
   DataProvenance,
   InputSource,
@@ -48,6 +62,14 @@ export const RESEARCH_TASKS: ResearchTaskDef[] = [
   },
 ];
 
+/**
+ * Distinct research event taxonomy (v0.4.1):
+ * - FALSE_ACTIVATION: Spurious muscle trigger when no gesture / REST was intended (ground-truth or researcher tag).
+ * - CLASSIFICATION_ERROR: Intentional gesture misclassified as a different gesture (ground-truth or researcher tag).
+ * - SELECTION_ERROR: Valid gesture classification that selected an unintended UI item / scan timing slip.
+ * - INPUT_REJECTED: Input blocked by safety arbiter (low confidence, missing confidence, refractory, needs rest, etc.).
+ * - INTENTIONAL_CANCEL: Participant or operator triggered Undo or cancelled confirmation modal — NEVER inferred as an EMG error.
+ */
 export type ResearchEventType =
   | 'TASK_START'
   | 'TASK_COMPLETE'
@@ -55,6 +77,9 @@ export type ResearchEventType =
   | 'INPUT_REJECTED'
   | 'UTTERANCE_SPOKEN'
   | 'FALSE_ACTIVATION'
+  | 'CLASSIFICATION_ERROR'
+  | 'SELECTION_ERROR'
+  | 'INTENTIONAL_CANCEL'
   | 'CALIBRATION_APPLIED'
   | 'CONNECTION_CHANGE';
 
@@ -65,6 +90,7 @@ export interface ResearchEventRecord {
   elapsedMs: number;
   taskId: string;
   participantId: string;
+  datasetLabel: string;
   controlMode: ControlMode;
   uiLayout: UiLayout;
   commLocale: LocaleCode;
@@ -72,6 +98,7 @@ export interface ResearchEventRecord {
   source: InputSource | 'SYSTEM';
   provenance: DataProvenance;
   signal: string;
+  intendedSignal?: string;
   confidence?: number;
   rmsMv?: number;
   screen: string;
@@ -83,6 +110,7 @@ export interface ResearchTaskRun {
   taskId: string;
   taskTitle: string;
   participantId: string;
+  datasetLabel: string;
   controlMode: ControlMode;
   uiLayout: UiLayout;
   commLocale: LocaleCode;
@@ -90,8 +118,11 @@ export interface ResearchTaskRun {
   completedAtMs: number | null;
   completionTimeMs: number | null;
   activationCount: number;
-  rejectedInputCount: number;
   falseActivationCount: number;
+  classificationErrorCount: number;
+  selectionErrorCount: number;
+  rejectedInputCount: number;
+  intentionalCancelCount: number;
   utteranceCount: number;
   simulatedCount: number;
   measuredCount: number;
@@ -102,6 +133,7 @@ export interface ResearchTaskRun {
 export function createTaskRun(params: {
   task: ResearchTaskDef;
   participantId: string;
+  datasetLabel?: string;
   controlMode: ControlMode;
   uiLayout: UiLayout;
   commLocale: LocaleCode;
@@ -112,6 +144,7 @@ export function createTaskRun(params: {
     taskId: params.task.id,
     taskTitle: params.task.title,
     participantId: params.participantId.trim() || 'P01',
+    datasetLabel: params.datasetLabel?.trim() || 'INTERACTIVE_SIM',
     controlMode: params.controlMode,
     uiLayout: params.uiLayout,
     commLocale: params.commLocale,
@@ -119,8 +152,11 @@ export function createTaskRun(params: {
     completedAtMs: null,
     completionTimeMs: null,
     activationCount: 0,
-    rejectedInputCount: 0,
     falseActivationCount: 0,
+    classificationErrorCount: 0,
+    selectionErrorCount: 0,
+    rejectedInputCount: 0,
+    intentionalCancelCount: 0,
     utteranceCount: 0,
     simulatedCount: 0,
     measuredCount: 0,
@@ -156,6 +192,7 @@ export function exportResearchEventsCsv(events: ResearchEventRecord[]): string {
     'timestamp_ms',
     'elapsed_ms',
     'participant_id',
+    'dataset_label',
     'task_id',
     'control_mode',
     'ui_layout',
@@ -164,6 +201,7 @@ export function exportResearchEventsCsv(events: ResearchEventRecord[]): string {
     'source',
     'provenance',
     'signal',
+    'intended_signal',
     'confidence',
     'rms_mv',
     'screen',
@@ -177,6 +215,7 @@ export function exportResearchEventsCsv(events: ResearchEventRecord[]): string {
       e.timestampMs,
       e.elapsedMs,
       e.participantId,
+      e.datasetLabel,
       e.taskId,
       e.controlMode,
       e.uiLayout,
@@ -185,6 +224,7 @@ export function exportResearchEventsCsv(events: ResearchEventRecord[]): string {
       e.source,
       e.provenance,
       e.signal,
+      e.intendedSignal ?? '',
       e.confidence ?? '',
       e.rmsMv ?? '',
       e.screen,
@@ -201,6 +241,7 @@ export function exportResearchSummaryCsv(runs: ResearchTaskRun[]): string {
   const header = [
     'run_id',
     'participant_id',
+    'dataset_label',
     'task_id',
     'task_title',
     'control_mode',
@@ -212,7 +253,10 @@ export function exportResearchSummaryCsv(runs: ResearchTaskRun[]): string {
     'completion_time_ms',
     'activation_count',
     'false_activation_count',
+    'classification_error_count',
+    'selection_error_count',
     'rejected_input_count',
+    'intentional_cancel_count',
     'utterance_count',
     'simulated_events',
     'measured_events',
@@ -223,6 +267,7 @@ export function exportResearchSummaryCsv(runs: ResearchTaskRun[]): string {
     [
       r.runId,
       r.participantId,
+      r.datasetLabel,
       r.taskId,
       r.taskTitle,
       r.controlMode,
@@ -234,7 +279,10 @@ export function exportResearchSummaryCsv(runs: ResearchTaskRun[]): string {
       r.completionTimeMs ?? '',
       r.activationCount,
       r.falseActivationCount,
+      r.classificationErrorCount,
+      r.selectionErrorCount,
       r.rejectedInputCount,
+      r.intentionalCancelCount,
       r.utteranceCount,
       r.simulatedCount,
       r.measuredCount,
@@ -245,4 +293,253 @@ export function exportResearchSummaryCsv(runs: ResearchTaskRun[]): string {
   );
 
   return [header, ...rows].join('\n');
+}
+
+/**
+ * Deterministic headless replay runner for validating labelled synthetic CSV traces
+ * through InputArbiter -> aacReducer -> ResearchEventRecord[] & ResearchTaskRun.
+ */
+export function runReplayTraceThroughResearchEngine(params: {
+  frames: EmgReplayFrame[];
+  ctx: AacDataContext;
+  task: ResearchTaskDef;
+  participantId: string;
+  triggerUndoAtEnd?: boolean;
+}): {
+  run: ResearchTaskRun;
+  events: ResearchEventRecord[];
+} {
+  const startMs = params.frames[0]?.timestampMs ?? 0;
+  const datasetLabel = params.frames[0]?.datasetLabel ?? 'SYNTHETIC_TEST_TRACE';
+  const commLocale = params.ctx.languages?.commLocale ?? 'en';
+  const run = createTaskRun({
+    task: params.task,
+    participantId: params.participantId,
+    datasetLabel,
+    controlMode: params.ctx.profile.controlMode,
+    uiLayout: params.ctx.profile.uiLayout,
+    commLocale,
+    nowMs: startMs,
+  });
+
+  const events: ResearchEventRecord[] = [];
+  let seq = 1;
+  const pushEv = (
+    tsMs: number,
+    eventType: ResearchEventType,
+    source: InputSource | 'SYSTEM',
+    signal: string,
+    screen: string,
+    detail: string,
+    extra?: { intendedSignal?: string; confidence?: number; rmsMv?: number }
+  ) => {
+    const provenance = getDataProvenance(source);
+    events.push({
+      seq: seq++,
+      timestampMs: tsMs,
+      timestampIso: new Date(1700000000000 + tsMs).toISOString(),
+      elapsedMs: tsMs - startMs,
+      taskId: run.taskId,
+      participantId: run.participantId,
+      datasetLabel,
+      controlMode: run.controlMode,
+      uiLayout: run.uiLayout,
+      commLocale,
+      eventType,
+      source,
+      provenance,
+      signal,
+      intendedSignal: extra?.intendedSignal,
+      confidence: extra?.confidence,
+      rmsMv: extra?.rmsMv,
+      screen,
+      detail,
+    });
+  };
+
+  let state = createInitialAacState();
+  let arbiter = createInitialArbiterState(true, params.ctx.profile.requireRestBetweenActions);
+  pushEv(startMs, 'TASK_START', 'SYSTEM', 'START', state.screen, run.taskTitle);
+
+  let pktSeq = 1;
+  for (const frame of params.frames) {
+    const evalRes = evaluateInputPacket(
+      arbiter,
+      {
+        signal: frame.signal,
+        confidence: frame.confidence,
+        seq: pktSeq++,
+        timestampMs: frame.timestampMs,
+        source: frame.source,
+      },
+      params.ctx.profile
+    );
+    arbiter = evalRes.nextArbiter;
+    const prov = frame.provenance;
+    if (prov === 'SIMULATED') run.simulatedCount++;
+    else if (prov === 'MEASURED') run.measuredCount++;
+    else run.touchCount++;
+
+    if (!evalRes.accepted) {
+      run.rejectedInputCount++;
+      pushEv(
+        frame.timestampMs,
+        'INPUT_REJECTED',
+        frame.source,
+        frame.signal,
+        state.screen,
+        `Rejected: ${evalRes.reason}`,
+        {
+          intendedSignal: frame.intendedSignal,
+          confidence: frame.confidence,
+          rmsMv: frame.rmsMv,
+        }
+      );
+      continue;
+    }
+
+    if (frame.signal !== 'REST') {
+      run.activationCount++;
+    }
+    pushEv(
+      frame.timestampMs,
+      'INPUT_ACCEPTED',
+      frame.source,
+      frame.signal,
+      state.screen,
+      `Mapped to ${evalRes.command}`,
+      {
+        intendedSignal: frame.intendedSignal,
+        confidence: frame.confidence,
+        rmsMv: frame.rmsMv,
+      }
+    );
+
+    const anomaly = deriveGroundTruthReplayAnomaly(frame, true);
+    if (anomaly === 'FALSE_ACTIVATION') {
+      run.falseActivationCount++;
+      pushEv(
+        frame.timestampMs,
+        'FALSE_ACTIVATION',
+        frame.source,
+        frame.signal,
+        state.screen,
+        `Ground-truth false activation (intended=${frame.intendedSignal ?? 'REST'}, actual=${frame.signal})`,
+        { intendedSignal: frame.intendedSignal, confidence: frame.confidence, rmsMv: frame.rmsMv }
+      );
+    } else if (anomaly === 'CLASSIFICATION_ERROR') {
+      run.classificationErrorCount++;
+      pushEv(
+        frame.timestampMs,
+        'CLASSIFICATION_ERROR',
+        frame.source,
+        frame.signal,
+        state.screen,
+        `Ground-truth classification error (intended=${frame.intendedSignal}, actual=${frame.signal})`,
+        { intendedSignal: frame.intendedSignal, confidence: frame.confidence, rmsMv: frame.rmsMv }
+      );
+    } else if (anomaly === 'SELECTION_ERROR') {
+      run.selectionErrorCount++;
+      pushEv(
+        frame.timestampMs,
+        'SELECTION_ERROR',
+        frame.source,
+        frame.signal,
+        state.screen,
+        'Ground-truth UI selection / timing slip',
+        { intendedSignal: frame.intendedSignal, confidence: frame.confidence, rmsMv: frame.rmsMv }
+      );
+    } else if (anomaly === 'INTENTIONAL_CANCEL') {
+      run.intentionalCancelCount++;
+      pushEv(
+        frame.timestampMs,
+        'INTENTIONAL_CANCEL',
+        frame.source,
+        frame.signal,
+        state.screen,
+        'Ground-truth intentional cancellation',
+        { intendedSignal: frame.intendedSignal, confidence: frame.confidence, rmsMv: frame.rmsMv }
+      );
+    }
+
+    const prevSpeechSeq = state.speechEventSeq;
+    const hadConfirm = state.pendingConfirm !== null;
+
+    if (evalRes.command === 'NEXT') {
+      state = aacReducer(state, { type: 'NEXT' }, params.ctx);
+    } else if (evalRes.command === 'PREVIOUS') {
+      state = aacReducer(state, { type: 'PREVIOUS' }, params.ctx);
+    } else if (evalRes.command === 'SELECT') {
+      state = aacReducer(state, { type: 'SELECT', timestampMs: frame.timestampMs }, params.ctx);
+    } else if (evalRes.command === 'IDLE') {
+      state = aacReducer(state, { type: 'IDLE' }, params.ctx);
+    }
+
+    // Modal cancelled via muscle SELECT on "Cancel" option -> INTENTIONAL_CANCEL (not EMG error!)
+    if (hadConfirm && state.pendingConfirm === null && state.speechEventSeq === prevSpeechSeq) {
+      run.intentionalCancelCount++;
+      pushEv(
+        frame.timestampMs,
+        'INTENTIONAL_CANCEL',
+        frame.source,
+        'CANCEL_MODAL',
+        state.screen,
+        'Confirmation modal cancelled (recorded as intentional cancel; not inferred as EMG error)'
+      );
+    }
+
+    if (state.speechEventSeq > prevSpeechSeq && state.lastSpoken) {
+      run.utteranceCount++;
+      const spoken = state.lastSpoken;
+      pushEv(
+        frame.timestampMs,
+        'UTTERANCE_SPOKEN',
+        frame.source,
+        spoken.phraseId,
+        state.screen,
+        spoken.speech
+      );
+      const matched = params.ctx.l3Phrases.find((p) => p.id === spoken.phraseId);
+      if (
+        !run.completed &&
+        isTaskCompletedByUtterance(
+          params.task,
+          spoken.phraseId,
+          matched?.l2Id,
+          Boolean(spoken.isRepair)
+        )
+      ) {
+        run.completed = true;
+        run.completedAtMs = frame.timestampMs;
+        run.completionTimeMs = frame.timestampMs - startMs;
+        pushEv(
+          frame.timestampMs,
+          'TASK_COMPLETE',
+          'SYSTEM',
+          'COMPLETE',
+          state.screen,
+          `Completed in ${run.completionTimeMs} ms`
+        );
+      }
+    }
+  }
+
+  if (params.triggerUndoAtEnd) {
+    const endTs = (params.frames[params.frames.length - 1]?.timestampMs ?? 0) + 300;
+    const prevLen = state.utteranceHistory.length;
+    state = aacReducer(state, { type: 'UNDO' }, params.ctx);
+    if (state.utteranceHistory.length < prevLen) {
+      run.intentionalCancelCount++;
+      pushEv(
+        endTs,
+        'INTENTIONAL_CANCEL',
+        'TOUCH',
+        'UNDO_UTTERANCE',
+        state.screen,
+        'Utterance undone (recorded as intentional cancel; not inferred as EMG error)'
+      );
+    }
+  }
+
+  return { run, events };
 }

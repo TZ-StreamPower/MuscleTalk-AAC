@@ -5,6 +5,7 @@ import {
   InputArbiterState,
   InputSource,
   MuscleSignal,
+  ResearchErrorAnnotation,
   TelemetryEvent,
   UserProfile,
 } from '../engine/types';
@@ -24,6 +25,9 @@ interface EmgSignalBenchProps {
       autoRestAfterMs?: number;
       sourceOverride?: InputSource;
       rmsMv?: number;
+      intendedSignal?: MuscleSignal | 'NONE';
+      annotation?: ResearchErrorAnnotation;
+      datasetLabel?: string;
     }
   ) => void;
   onToggleConnection: () => void;
@@ -40,9 +44,9 @@ interface EmgSignalBenchProps {
   activeRun: ResearchTaskRun | null;
   completedRuns: ResearchTaskRun[];
   researchEvents: ResearchEventRecord[];
-  onStartTask: () => void;
+  onStartTask: (datasetLabel?: string) => void;
   onCompleteTaskManually: () => void;
-  onMarkFalseActivation: () => void;
+  onRecordResearchAnnotation: (kind: ResearchErrorAnnotation) => void;
   onClearResearchLogs: () => void;
 }
 
@@ -64,7 +68,7 @@ export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
   researchEvents,
   onStartTask,
   onCompleteTaskManually,
-  onMarkFalseActivation,
+  onRecordResearchAnnotation,
   onClearResearchLogs,
 }) => {
   const [simConfidence, setSimConfidence] = useState<number>(0.88);
@@ -350,7 +354,7 @@ export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
         researchEvents={researchEvents}
         onStartTask={onStartTask}
         onCompleteTaskManually={onCompleteTaskManually}
-        onMarkFalseActivation={onMarkFalseActivation}
+        onRecordResearchAnnotation={onRecordResearchAnnotation}
         onClearResearchLogs={onClearResearchLogs}
       />
     </div>

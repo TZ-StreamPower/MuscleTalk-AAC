@@ -1,8 +1,10 @@
+import { normalizeSignal } from './inputFilter';
 import {
   DataProvenance,
   EmgCalibrationConfig,
   InputSource,
   MuscleSignal,
+  ResearchErrorAnnotation,
 } from './types';
 
 export const DEFAULT_EMG_CALIBRATION: EmgCalibrationConfig = {
@@ -21,10 +23,15 @@ export interface EmgReplayFrame {
   rmsMv?: number;
   source: InputSource;
   provenance: DataProvenance;
+  intendedSignal?: MuscleSignal | 'NONE';
+  annotation?: ResearchErrorAnnotation;
+  datasetLabel: string;
 }
 
 /**
  * Strictly separates simulated / synthetic inputs from measured EMG hardware or CSV recordings.
+ * SYNTHETIC_TEST is always classified under SIMULATED provenance so synthetic fixtures can
+ * never pollute measured participant data.
  */
 export function getDataProvenance(source: InputSource | 'SYSTEM'): DataProvenance {
   if (source === 'EMG_BLE' || source === 'MEASURED_CSV') {
@@ -78,7 +85,10 @@ export function classifyRmsEnvelope(
   const baseline = Math.max(0.001, calibration.baselineRestMv);
   if (rmsMv <= baseline * 2.2) {
     const restMargin = Math.max(0, 1 - rmsMv / (baseline * 3.0));
-    return { signal: 'REST', confidence: Number(Math.min(0.99, 0.75 + restMargin * 0.24).toFixed(2)) };
+    return {
+      signal: 'REST',
+      confidence: Number(Math.min(0.99, 0.75 + restMargin * 0.24).toFixed(2)),
+    };
   }
 
   const threshold =
@@ -92,7 +102,7 @@ export function classifyRmsEnvelope(
     };
   }
 
-  // Sub-threshold contraction: uncertain so InputArbiter rejects cleanly
+  // Sub-threshold contraction: uncertain so InputArbiter rejects cleanly as REJECTED_INPUT
   return {
     signal: channel === 'EXTENSOR' ? 'OPEN' : 'CLENCH',
     confidence: Number(Math.max(0.42, (rmsMv / Math.max(0.05, threshold)) * 0.72).toFixed(2)),
@@ -110,6 +120,9 @@ function normalizeSourceToken(raw: string | undefined): InputSource {
   if (up === 'SWITCH') {
     return 'SWITCH';
   }
+  if (up === 'SYNTHETIC_TEST' || up === 'SYNTHETIC') {
+    return 'SYNTHETIC_TEST';
+  }
   return 'SIMULATED';
 }
 
@@ -124,21 +137,77 @@ function parseSignalToken(raw: string | undefined): MuscleSignal | null {
   return null;
 }
 
+function parseIntendedToken(raw: string | undefined): MuscleSignal | 'NONE' | undefined {
+  if (!raw || !raw.trim()) return undefined;
+  const up = raw.trim().toUpperCase();
+  if (up === 'NONE') return 'NONE';
+  return parseSignalToken(up) ?? undefined;
+}
+
+function parseAnnotationToken(raw: string | undefined): ResearchErrorAnnotation | undefined {
+  const up = (raw ?? '').trim().toUpperCase();
+  if (
+    up === 'FALSE_ACTIVATION' ||
+    up === 'CLASSIFICATION_ERROR' ||
+    up === 'SELECTION_ERROR' ||
+    up === 'INTENTIONAL_CANCEL'
+  ) {
+    return up;
+  }
+  return undefined;
+}
+
+/**
+ * Derives ground-truth error category ONLY when explicit ground-truth columns
+ * (`intended_signal` or `annotation`) exist on a replay frame.
+ * Never infers EMG errors from Undo or Cancel actions alone.
+ */
+export function deriveGroundTruthReplayAnomaly(
+  frame: Pick<EmgReplayFrame, 'signal' | 'intendedSignal' | 'annotation'>,
+  acceptedByArbiter: boolean
+): ResearchErrorAnnotation | null {
+  if (frame.annotation === 'INTENTIONAL_CANCEL') {
+    return 'INTENTIONAL_CANCEL';
+  }
+  if (!acceptedByArbiter) {
+    // Blocked by safety arbiter -> logged as INPUT_REJECTED, not an accepted error
+    return null;
+  }
+  if (frame.annotation) {
+    return frame.annotation;
+  }
+  if (!frame.intendedSignal) {
+    return null;
+  }
+  const actual = normalizeSignal(frame.signal);
+  if (frame.intendedSignal === 'NONE' || frame.intendedSignal === 'REST') {
+    return actual !== 'REST' ? 'FALSE_ACTIVATION' : null;
+  }
+  const intended = normalizeSignal(frame.intendedSignal);
+  if (actual !== 'REST' && actual !== intended) {
+    return 'CLASSIFICATION_ERROR';
+  }
+  return null;
+}
+
 /**
  * Parses a CSV signal trace for deterministic replay.
  * Supports headers:
- *   timestamp_ms,signal,confidence,rms_mv,source
- *   timestamp_ms,rms_mv,channel,source
+ *   timestamp_ms,signal,confidence,rms_mv,source[,intended_signal,annotation,dataset]
+ *   timestamp_ms,rms_mv,channel,source[,intended_signal,annotation,dataset]
  */
 export function parseEmgCsv(
   csvText: string,
   calibration: EmgCalibrationConfig = DEFAULT_EMG_CALIBRATION
 ): EmgReplayFrame[] {
-  const lines = csvText
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith('#'));
+  const rawLines = csvText.split(/\r?\n/).map((l) => l.trim());
+  let headerDatasetLabel = '';
+  for (const l of rawLines) {
+    const m = l.match(/^#\s*dataset_label\s*:\s*(.+)$/i);
+    if (m) headerDatasetLabel = m[1].trim();
+  }
 
+  const lines = rawLines.filter((l) => l.length > 0 && !l.startsWith('#'));
   if (lines.length < 2) {
     throw new Error('CSV must include a header row and at least one signal sample.');
   }
@@ -150,6 +219,9 @@ export function parseEmgCsv(
   const idxRms = headers.indexOf('rms_mv');
   const idxChan = headers.indexOf('channel');
   const idxSrc = headers.indexOf('source');
+  const idxIntended = headers.indexOf('intended_signal');
+  const idxAnnot = headers.indexOf('annotation');
+  const idxDataset = headers.indexOf('dataset');
 
   if (idxTime < 0 || (idxSig < 0 && idxRms < 0)) {
     throw new Error('CSV header requires timestamp_ms and either signal or rms_mv.');
@@ -165,6 +237,17 @@ export function parseEmgCsv(
     const validRms = rmsMv !== undefined && Number.isFinite(rmsMv) ? rmsMv : undefined;
     const source = normalizeSourceToken(idxSrc >= 0 ? cols[idxSrc] : undefined);
     const provenance = getDataProvenance(source);
+    const intendedSignal = parseIntendedToken(idxIntended >= 0 ? cols[idxIntended] : undefined);
+    const annotation = parseAnnotationToken(idxAnnot >= 0 ? cols[idxAnnot] : undefined);
+    const rowDataset = idxDataset >= 0 && cols[idxDataset] ? cols[idxDataset] : '';
+    const datasetLabel =
+      rowDataset ||
+      headerDatasetLabel ||
+      (source === 'SYNTHETIC_TEST'
+        ? 'SYNTHETIC_TEST_TRACE'
+        : provenance === 'MEASURED'
+          ? 'MEASURED_EMG_TRACE'
+          : 'SIMULATED_TRACE');
 
     let signal = idxSig >= 0 ? parseSignalToken(cols[idxSig]) : null;
     let confidence =
@@ -189,6 +272,9 @@ export function parseEmgCsv(
       rmsMv: validRms,
       source,
       provenance,
+      intendedSignal,
+      annotation,
+      datasetLabel,
     });
   }
 
@@ -198,15 +284,27 @@ export function parseEmgCsv(
   return frames;
 }
 
+/**
+ * Clearly labelled synthetic benchmark CSV exercising all 5 v0.4.1 research taxonomy categories
+ * (FALSE_ACTIVATION, CLASSIFICATION_ERROR, SELECTION_ERROR, INPUT_REJECTED, INTENTIONAL_CANCEL)
+ * while completing Task 1 ("I have pain", l3-hc-pain) in TWO_COMMAND mode.
+ */
 export const SAMPLE_SIMULATED_REPLAY_CSV = [
-  'timestamp_ms,signal,confidence,rms_mv,source',
-  '0,REST,0.98,0.021,SIMULATED',
-  '500,OPEN,0.91,0.440,SIMULATED',
-  '900,REST,0.97,0.024,SIMULATED',
-  '1400,CLENCH,0.93,0.680,SIMULATED',
-  '1800,REST,0.98,0.022,SIMULATED',
-  '2300,CLENCH,0.52,0.180,SIMULATED',
-  '2700,REST,0.97,0.020,SIMULATED',
-  '3200,CLENCH,0.92,0.710,SIMULATED',
-  '3600,REST,0.98,0.023,SIMULATED',
+  '# dataset_label: SYNTHETIC_BENCHMARK_V041 (NOT_MEASURED_EMG)',
+  'timestamp_ms,signal,confidence,rms_mv,source,intended_signal,annotation',
+  '0,REST,0.99,0.021,SYNTHETIC_TEST,REST,',
+  '450,OPEN,0.92,0.440,SYNTHETIC_TEST,OPEN,',
+  '850,REST,0.98,0.023,SYNTHETIC_TEST,REST,',
+  '1350,CLENCH,0.94,0.690,SYNTHETIC_TEST,CLENCH,',
+  '1750,REST,0.98,0.022,SYNTHETIC_TEST,REST,',
+  '2200,CLENCH,0.51,0.175,SYNTHETIC_TEST,REST,',
+  '2600,REST,0.98,0.020,SYNTHETIC_TEST,REST,',
+  '3100,CLENCH,0.91,0.660,SYNTHETIC_TEST,CLENCH,',
+  '3500,REST,0.98,0.022,SYNTHETIC_TEST,REST,',
+  '4000,OPEN,0.89,0.410,SYNTHETIC_TEST,REST,FALSE_ACTIVATION',
+  '4400,REST,0.98,0.021,SYNTHETIC_TEST,REST,',
+  '4900,OPEN,0.88,0.405,SYNTHETIC_TEST,CLENCH,CLASSIFICATION_ERROR',
+  '5300,REST,0.98,0.021,SYNTHETIC_TEST,REST,',
+  '5800,OPEN,0.90,0.420,SYNTHETIC_TEST,OPEN,SELECTION_ERROR',
+  '6200,REST,0.98,0.022,SYNTHETIC_TEST,REST,',
 ].join('\n');

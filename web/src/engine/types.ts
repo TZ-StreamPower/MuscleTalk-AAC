@@ -55,9 +55,21 @@ export type WorkspaceMode = 'COMMUNICATION' | 'ENGINEERING_BENCH';
 
 export type ConnectionState = 'SIMULATED' | 'BLE_CONNECTED' | 'DISCONNECTED';
 
-export type InputSource = 'EMG_BLE' | 'MEASURED_CSV' | 'SIMULATED' | 'SWITCH' | 'TOUCH';
+export type InputSource =
+  | 'EMG_BLE'
+  | 'MEASURED_CSV'
+  | 'SIMULATED'
+  | 'SYNTHETIC_TEST'
+  | 'SWITCH'
+  | 'TOUCH';
 
 export type DataProvenance = 'SIMULATED' | 'MEASURED' | 'TOUCH';
+
+export type ResearchErrorAnnotation =
+  | 'FALSE_ACTIVATION'
+  | 'CLASSIFICATION_ERROR'
+  | 'SELECTION_ERROR'
+  | 'INTENTIONAL_CANCEL';
 
 export interface EmgCalibrationConfig {
   baselineRestMv: number;

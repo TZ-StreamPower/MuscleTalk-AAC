@@ -3,12 +3,13 @@ import {
   classifyRmsEnvelope,
   computeCalibrationFromSamples,
   DEFAULT_EMG_CALIBRATION,
+  deriveGroundTruthReplayAnomaly,
   getDataProvenance,
   parseEmgCsv,
   SAMPLE_SIMULATED_REPLAY_CSV,
 } from '../src/engine/emgReplay';
 
-describe('v0.4.0 EMG Calibration, CSV Signal Replay & Simulated/Measured Provenance', () => {
+describe('v0.4.1 EMG Calibration, Synthetic CSV Replay & Ground-Truth Provenance', () => {
   it('computes calibration thresholds from rest & clench samples and classifies RMS envelopes', () => {
     const cal = computeCalibrationFromSamples({
       restSamplesMv: [0.02, 0.03, 0.025],
@@ -26,16 +27,31 @@ describe('v0.4.0 EMG Calibration, CSV Signal Replay & Simulated/Measured Provena
     expect(clench.signal).toBe('CLENCH');
     expect(clench.confidence).toBeGreaterThanOrEqual(0.8);
 
-    // Sub-threshold contraction returns low confidence for safe rejection
     const weak = classifyRmsEnvelope(0.16, cal);
     expect(weak.confidence).toBeLessThan(0.75);
   });
 
-  it('parses both classified and raw RMS CSVs while strictly separating SIMULATED vs MEASURED provenance', () => {
-    const simFrames = parseEmgCsv(SAMPLE_SIMULATED_REPLAY_CSV, DEFAULT_EMG_CALIBRATION);
-    expect(simFrames.length).toBe(9);
-    expect(simFrames.every((f) => f.provenance === 'SIMULATED')).toBe(true);
-    expect(simFrames.every((f) => f.source === 'SIMULATED')).toBe(true);
+  it('parses clearly labelled SYNTHETIC_TEST and MEASURED_CSV traces and derives ground-truth anomalies only when labelled', () => {
+    const synFrames = parseEmgCsv(SAMPLE_SIMULATED_REPLAY_CSV, DEFAULT_EMG_CALIBRATION);
+    expect(synFrames.length).toBe(15);
+    expect(synFrames.every((f) => f.source === 'SYNTHETIC_TEST')).toBe(true);
+    expect(synFrames.every((f) => f.provenance === 'SIMULATED')).toBe(true);
+    expect(synFrames[0].datasetLabel).toBe('SYNTHETIC_BENCHMARK_V041 (NOT_MEASURED_EMG)');
+
+    // Spurious activation during intended REST -> FALSE_ACTIVATION
+    expect(
+      deriveGroundTruthReplayAnomaly({ signal: 'CLENCH', intendedSignal: 'REST' }, true)
+    ).toBe('FALSE_ACTIVATION');
+
+    // Misclassified active gesture -> CLASSIFICATION_ERROR
+    expect(
+      deriveGroundTruthReplayAnomaly({ signal: 'OPEN', intendedSignal: 'CLENCH' }, true)
+    ).toBe('CLASSIFICATION_ERROR');
+
+    // Rejected packet -> null (logged as INPUT_REJECTED, not accepted EMG error)
+    expect(
+      deriveGroundTruthReplayAnomaly({ signal: 'CLENCH', intendedSignal: 'REST' }, false)
+    ).toBeNull();
 
     const measuredRawCsv = [
       'timestamp_ms,rms_mv,channel,source',
@@ -50,6 +66,6 @@ describe('v0.4.0 EMG Calibration, CSV Signal Replay & Simulated/Measured Provena
     expect(measuredFrames[1].signal).toBe('CLENCH');
     expect(measuredFrames.every((f) => f.provenance === 'MEASURED')).toBe(true);
     expect(getDataProvenance('EMG_BLE')).toBe('MEASURED');
-    expect(getDataProvenance('SIMULATED')).toBe('SIMULATED');
+    expect(getDataProvenance('SYNTHETIC_TEST')).toBe('SIMULATED');
   });
 });

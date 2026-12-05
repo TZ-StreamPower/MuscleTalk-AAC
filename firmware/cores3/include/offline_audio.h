@@ -13,6 +13,8 @@ enum MtEarcon : uint8_t {
 
 class MtOfflineAudio {
 public:
+  static constexpr uint32_t MAX_WAV_BYTES = 320 * 1024; // 10.24s @ 16kHz 16-bit mono in 8MB PSRAM
+
   MtOfflineAudio();
 
   void begin();

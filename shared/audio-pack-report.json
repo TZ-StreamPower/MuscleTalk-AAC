@@ -1,0 +1,77 @@
+{
+  "version": "0.4.1",
+  "generatedBy": "scripts/build-audio-pack.mjs (offline local OS TTS, zero tone stubs)",
+  "redistributionPolicy": "NOT_REDISTRIBUTED_IN_GIT: Synthesized WAV binaries from proprietary Windows SAPI Desktop voices (Microsoft Zira Desktop / Microsoft Huihui Desktop) are governed by the Microsoft Windows EULA and excluded from public MIT repository commits via .gitignore. Researchers generate clips locally via scripts/build-audio-pack.mjs or use open-source espeak-ng on Linux.",
+  "wavSpec": {
+    "headerBytes": 44,
+    "fmtChunkBytes": 16,
+    "audioFormat": "PCM_S16LE",
+    "sampleRateHz": 16000,
+    "channels": 1,
+    "bitsPerSample": 16,
+    "maxPsramBufferBytes": 327680
+  },
+  "voices": {
+    "enCulture": "en-US",
+    "zhVoice": "Microsoft Huihui Desktop",
+    "zhCulture": "zh-CN",
+    "enVoice": "Microsoft Zira Desktop"
+  },
+  "entryCountPerLocale": 284,
+  "totalClips": 568,
+  "verifiedClips": 568,
+  "failedClips": 0,
+  "storageSummary": {
+    "en": {
+      "count": 284,
+      "totalBytes": 24148970,
+      "totalMiB": 23.03,
+      "fat32Bytes4k": 24735744,
+      "fat32MiB": 23.59,
+      "minDurationMs": 1294,
+      "meanDurationMs": 2656,
+      "maxDurationMs": 4263,
+      "maxBytes": 136468
+    },
+    "zhHans": {
+      "count": 284,
+      "totalBytes": 31579596,
+      "totalMiB": 30.12,
+      "fat32Bytes4k": 32153600,
+      "fat32MiB": 30.66,
+      "minDurationMs": 1663,
+      "meanDurationMs": 3474,
+      "maxDurationMs": 5600,
+      "maxBytes": 179236
+    },
+    "combinedMicroSd": {
+      "count": 568,
+      "totalBytes": 55728566,
+      "totalMiB": 53.15,
+      "fat32Bytes4k": 56889344,
+      "fat32MiB": 54.25,
+      "minDurationMs": 1294,
+      "meanDurationMs": 3065,
+      "maxDurationMs": 5600,
+      "maxBytes": 179236
+    },
+    "littleFsCoreTier": {
+      "count": 22,
+      "totalBytes": 2007116,
+      "totalMiB": 1.91,
+      "fat32Bytes4k": 2052096,
+      "fat32MiB": 1.96,
+      "minDurationMs": 1878,
+      "meanDurationMs": 2850,
+      "maxDurationMs": 4472,
+      "maxBytes": 143144,
+      "budgetBytes": 2621440,
+      "fitsInternalFlashLittleFs": true
+    },
+    "psramClipCapBytes": 327680
+  },
+  "deploymentGuidance": {
+    "microSdFullPack": "Copy dist/audio-pack/aac/ to microSD root (/aac/audio/en/*.wav and /aac/audio/zh-Hans/*.wav) for 100% offline speech across all 568 bilingual clips (~53.15 MiB).",
+    "internalLittleFsCorePack": "firmware/cores3/data/aac/audio/ bundles the 22-clip bilingual Quick Talk, Urgent Needs & Repair survival tier (< 2.5 MiB) for internal 16 MB Flash fallback when no microSD card is inserted."
+  }
+}
