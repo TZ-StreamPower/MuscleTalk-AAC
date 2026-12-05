@@ -7,29 +7,32 @@ import {
 } from '../engine/obfAdapter';
 import {
   FollowUpItem,
+  L1Category,
+  L2Subcategory,
+  L3Phrase,
   MuscleTalkConfigBundle,
-  PhraseItem,
-  ScenarioMeta,
   UserProfile,
 } from '../engine/types';
 
 interface ConfigManagerProps {
   activeProfileId: string;
   profiles: UserProfile[];
-  phrases: PhraseItem[];
+  l1Categories: L1Category[];
+  l2Subcategories: L2Subcategory[];
+  phrases: L3Phrase[];
   repairPhrases: FollowUpItem[];
-  scenarios: ScenarioMeta[];
   onApplyBundle: (bundle: MuscleTalkConfigBundle) => void;
-  onMergeObfPhrases: (imported: PhraseItem[]) => void;
+  onMergeObfPhrases: (imported: L3Phrase[]) => void;
   onResetDefaults: () => void;
 }
 
 export const ConfigManager: React.FC<ConfigManagerProps> = ({
   activeProfileId,
   profiles,
+  l1Categories,
+  l2Subcategories,
   phrases,
   repairPhrases,
-  scenarios,
   onApplyBundle,
   onMergeObfPhrases,
   onResetDefaults,
@@ -54,17 +57,19 @@ export const ConfigManager: React.FC<ConfigManagerProps> = ({
     const bundle = exportMuscleTalkBundle({
       activeProfileId,
       profiles,
-      phrases,
+      l1Categories,
+      l2Subcategories,
+      l3Phrases: phrases,
       repairPhrases,
     });
-    downloadJson('muscletalk-config-v0.1.0.json', bundle);
+    downloadJson('muscletalk-config-v0.2.0.json', bundle);
     setIsError(false);
-    setStatusMsg('Exported MuscleTalk v0.1.0 configuration bundle.');
+    setStatusMsg('Exported MuscleTalk v0.2.0 hierarchical configuration bundle.');
   };
 
   const handleExportObf = () => {
-    const obf = exportToOpenBoardFormat(phrases, scenarios);
-    downloadJson('muscletalk-board.obf', obf);
+    const obf = exportToOpenBoardFormat(phrases, l1Categories);
+    downloadJson('muscletalk-hierarchy.obf', obf);
     setIsError(false);
     setStatusMsg('Exported Open Board Format (.obf) compatible with Cboard & AsTeRICS Grid.');
   };
@@ -79,13 +84,16 @@ export const ConfigManager: React.FC<ConfigManagerProps> = ({
         const imported = importFromOpenBoardFormat(text);
         onMergeObfPhrases(imported);
         setIsError(false);
-        setStatusMsg(`Imported ${imported.length} phrases from Open Board Format (.obf).`);
+        setStatusMsg(`Imported ${imported.length} L3 phrases from Open Board Format (.obf).`);
       } else {
-        const bundle = parseMuscleTalkBundle(text);
+        const bundle = parseMuscleTalkBundle(text, {
+          l1Categories,
+          l2Subcategories,
+        });
         onApplyBundle(bundle);
         setIsError(false);
         setStatusMsg(
-          `Restored MuscleTalk bundle (${bundle.phrases.length} phrases, ${bundle.profiles.length} profiles).`
+          `Restored v0.2.0 bundle (${bundle.l3Phrases.length} L3 phrases, ${bundle.profiles.length} profiles).`
         );
       }
     } catch (err) {
@@ -99,15 +107,15 @@ export const ConfigManager: React.FC<ConfigManagerProps> = ({
   return (
     <div className="panel-card stack-col">
       <div>
-        <h2 className="panel-title">Configuration Import / Export &amp; Standards</h2>
+        <h2 className="panel-title">Configuration Import / Export &amp; Contracts</h2>
         <p className="panel-caption">
-          Back up local configurations as JSON or interoperate with Cboard &amp; AsTeRICS Grid via Open Board Format (<code>.obf</code>).
+          Export personalised L1–L3 hierarchies and profiles as JSON or Open Board Format (<code>.obf</code>).
         </p>
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
         <button type="button" className="btn btn-primary" onClick={handleExportBundle}>
-          Export MuscleTalk JSON (.json)
+          Export MuscleTalk v0.2.0 (.json)
         </button>
         <button type="button" className="btn" onClick={handleExportObf}>
           Export Open Board Format (.obf)
@@ -127,7 +135,7 @@ export const ConfigManager: React.FC<ConfigManagerProps> = ({
           onChange={handleImportFile}
         />
         <button type="button" className="btn btn-danger" onClick={onResetDefaults}>
-          Reset Demo Defaults
+          Reset v0.2.0 Demo Defaults
         </button>
       </div>
 
@@ -157,13 +165,17 @@ export const ConfigManager: React.FC<ConfigManagerProps> = ({
           color: 'var(--ink-secondary)',
         }}
       >
-        <strong>BLE Secondary ESP32 EMG Transmitter Contract (Non-invasive):</strong>
-        <div style={{ marginTop: 4, fontFamily: 'var(--font-mono)', fontSize: '0.75rem' }}>
+        <strong>BLE Contract (v0.2.0 — Backward-Compatible with v0.1.0):</strong>
+        <div style={{ marginTop: 4, fontFamily: 'var(--font-mono)', fontSize: '0.74rem' }}>
           Service UUID: 4d540001-8a42-4e7b-9c10-aac000100001
           <br />
-          Gesture Notify Char: 4d540002-8a42-4e7b-9c10-aac000100001
+          Gesture Char: 4d540002-8a42-4e7b-9c10-aac000100001
           <br />
-          Payload: &quot;SEQ,GESTURE,CONFIDENCE\n&quot; (e.g. &quot;12,OPEN,0.87\n&quot;) or 4-byte binary frame
+          Validated BLE Signals: REST (0), OPEN (1), CLENCH / CLOSE (2), SWITCH (3) — explicit [0..1] confidence required.
+          <br />
+          Experimental Sim-Only: LEFT (4), RIGHT (5) wrist-deviation (blocked on live BLE).
+          <br />
+          L4 Boundary: LlmExpansionAdapter reserved interface (OfflineStubLlmAdapter active; zero external API calls).
         </div>
       </div>
     </div>

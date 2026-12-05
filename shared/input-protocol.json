@@ -1,11 +1,49 @@
 {
-  "version": "0.1.0",
-  "name": "MuscleTalk-EMG-Input-Protocol",
-  "mapping": {
-    "OPEN": "NEXT",
-    "CLOSE": "SELECT",
-    "REST": "IDLE",
-    "SWITCH": "SCAN_SELECT"
+  "version": "0.2.0",
+  "backwardCompatibleWith": ["0.1.0"],
+  "name": "MuscleTalk-Decoupled-Input-Protocol",
+  "signals": {
+    "REST": { "code": 0, "validatedEmg": true, "simulatedOnly": false, "description": "Baseline muscle relaxation; re-arms contraction gate" },
+    "OPEN": { "code": 1, "validatedEmg": true, "simulatedOnly": false, "description": "Forearm extensor contraction (legacy v0.1.0 & two-command secondary)" },
+    "CLENCH": { "code": 2, "aliases": ["CLOSE"], "validatedEmg": true, "simulatedOnly": false, "description": "Primary forearm flexor / fist clench contraction" },
+    "SWITCH": { "code": 3, "validatedEmg": true, "simulatedOnly": false, "description": "Adaptive binary mechanical or EMG threshold switch" },
+    "LEFT": { "code": 4, "validatedEmg": false, "simulatedOnly": true, "experimental": true, "description": "Experimental wrist-deviation left; simulated input only in v0.2.0" },
+    "RIGHT": { "code": 5, "validatedEmg": false, "simulatedOnly": true, "experimental": true, "description": "Experimental wrist-deviation right; simulated input only in v0.2.0" }
+  },
+  "commands": ["IDLE", "SELECT", "NEXT", "PREVIOUS"],
+  "controlModes": {
+    "BINARY_SCAN": {
+      "label": "Binary Auto-Scan (CLENCH / REST)",
+      "autoScan": true,
+      "defaultBindings": {
+        "CLENCH": "SELECT",
+        "CLOSE": "SELECT",
+        "SWITCH": "SELECT",
+        "REST": "IDLE"
+      }
+    },
+    "TWO_COMMAND": {
+      "label": "Two-Command (SELECT / NEXT / REST)",
+      "autoScan": false,
+      "defaultBindings": {
+        "CLENCH": "SELECT",
+        "CLOSE": "SELECT",
+        "OPEN": "NEXT",
+        "REST": "IDLE"
+      }
+    },
+    "DIRECTIONAL": {
+      "label": "Directional (CLENCH / LEFT / RIGHT / REST — Experimental Sim)",
+      "autoScan": false,
+      "experimental": true,
+      "defaultBindings": {
+        "CLENCH": "SELECT",
+        "CLOSE": "SELECT",
+        "LEFT": "PREVIOUS",
+        "RIGHT": "NEXT",
+        "REST": "IDLE"
+      }
+    }
   },
   "guardrails": {
     "defaultMinConfidence": 0.72,
@@ -15,25 +53,31 @@
     "minRefractoryMs": 200,
     "maxRefractoryMs": 1500,
     "requireRestBetweenActions": true,
+    "requireRestOnReconnect": true,
+    "enforceConfirmationInResearchMode": true,
     "disconnectTimeoutMs": 3000,
     "rejectionReasons": [
       "PAUSED_DISCONNECTED",
+      "MISSING_CONFIDENCE",
       "DUPLICATE_SEQ",
       "LOW_CONFIDENCE",
+      "EXPERIMENTAL_BLE_BLOCKED",
+      "UNMAPPED_SIGNAL",
       "NEEDS_REST_REARM",
       "REFRACTORY_WINDOW"
     ]
   },
   "ble": {
+    "protocolRevision": "0.2.0",
     "deviceNamePrefix": "MuscleTalk-EMG",
     "serviceUuid": "4d540001-8a42-4e7b-9c10-aac000100001",
     "gestureNotifyCharUuid": "4d540002-8a42-4e7b-9c10-aac000100001",
     "heartbeatCharUuid": "4d540003-8a42-4e7b-9c10-aac000100001",
     "heartbeatIntervalMs": 1000,
     "wireFormats": {
-      "asciiCsv": "SEQ,GESTURE,CONFIDENCE\\n (example: 104,OPEN,0.86\\n)",
-      "compactJson": "{\"seq\":104,\"g\":\"OPEN\",\"c\":0.86}",
-      "binary4Byte": "[seq_lo:u8, seq_hi:u8, gesture_code:u8 (0=REST,1=OPEN,2=CLOSE,3=SWITCH), confidence_pct:u8 (0..100)]"
+      "asciiCsv": "SEQ,SIGNAL,CONFIDENCE\\n (confidence required, e.g. 104,CLENCH,0.88\\n; v0.1 CLOSE/OPEN preserved)",
+      "compactJson": "{\"v\":2,\"seq\":104,\"g\":\"CLENCH\",\"c\":0.88} (v field optional; c field mandatory)",
+      "binary4Byte": "[seq_lo:u8, seq_hi:u8, signal_code:u8 (0=REST,1=OPEN,2=CLENCH/CLOSE,3=SWITCH), confidence_pct:u8 (0..100)]"
     }
   }
 }

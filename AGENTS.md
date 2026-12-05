@@ -1,13 +1,13 @@
 # AGENTS.md — MuscleTalk-AAC Architecture & Design Constraints
 
-This document records the authoritative architecture, clinical UX rules, and technical boundaries of **MuscleTalk-AAC** (baseline `v0.1.0`) for all human and AI contributors in future iterations.
+This document records the authoritative architecture, clinical UX rules, and technical boundaries of **MuscleTalk-AAC** (updated for `v0.2.0` on `feature/v0.2-interaction-architecture`; `v0.1.0` baseline preserved on `main`).
 
 ---
 
 ## 1. Mission & Clinical Target
 - **Target users**: Adults with post-stroke aphasia and upper-limb motor impairments (hemiparesis, spasticity, fatigue).
-- **Embedded-first principle**: Primary communication must work deterministically offline on an **M5Stack CoreS3 (ESP32-S3, 320×240 IPS)** without cloud connectivity, runtime LLMs, paid APIs, or a backend server.
-- **Dignified adult language**: Vocabulary, contextual follow-ups, and conversation repair phrases must remain respectful, concise, and adult-oriented. Never introduce juvenile phrasing or cluttered clip-art.
+- **Embedded-first principle**: Primary L1–L3 communication must operate deterministically offline on an **M5Stack CoreS3 (ESP32-S3, 320×240 IPS)** without cloud connectivity, runtime LLMs, paid APIs, or a backend server.
+- **Dignified adult language**: Categories, subcategories, expressions, follow-ups, and repair phrases must remain respectful, concise, and adult-oriented.
 
 ---
 
@@ -15,21 +15,22 @@ This document records the authoritative architecture, clinical UX rules, and tec
 
 ```text
 MuscleTalk-AAC/
-├── shared/                     # Canonical JSON specifications (single source of truth)
-│   ├── design-tokens.json      # Warm editorial palette & 320x240 layout metrics
-│   ├── input-protocol.json     # EMG/Switch mapping, guardrails & BLE GATT UUIDs
-│   ├── interaction-spec.json   # Deterministic state machine & overlay rules
-│   ├── scenarios.json          # 5 adult scenarios (Quick Talk, Daily Life, Healthcare, Social Life, My World)
-│   ├── vocabulary.json         # Adult phrases, contextual follow-ups & conversation repair items
-│   └── profiles.json           # User profiles (Forearm EMG, Single-Switch Auto-Scan, Fluent Direct)
+├── shared/                       # Canonical JSON specifications (v0.2.0)
+│   ├── design-tokens.json        # Warm Claude-inspired palette & 320x240 layout metrics
+│   ├── input-protocol.json       # Decoupled signals, commands, 3 modes, guardrails & BLE contract
+│   ├── interaction-spec.json     # L1-L4 hierarchy, layouts & reliability invariants
+│   ├── vocabulary-schema.json    # JSON Schema for extensible L1-L4 hierarchies
+│   ├── vocabulary.json           # 8 L1 categories, 21 L2 subcategories, 70 L3 phrases, L4 stub
+│   └── profiles.json             # User profiles (Binary Auto-Scan, Two-Command, Directional Sim)
 ├── scripts/
-│   └── sync-firmware-data.mjs  # Compiles shared/*.json -> firmware/cores3/include/shared_aac_data.h
-├── web/                        # React 19 + TypeScript + Vite companion & CoreS3 320x240 simulator
-│   ├── src/engine/             # Pure deterministic reducer, safety input filter, OBF (.obf) adapter
-│   ├── src/illustrations/      # Minimalist 24x24 black-line SVG illustrations
-│   └── tests/                  # Vitest suite verifying interaction & import/export invariants
+│   └── sync-firmware-data.mjs    # Compiles shared/*.json -> firmware/cores3/include/shared_aac_data.h
+├── web/                          # React 19 + TypeScript + Vite companion & CoreS3 simulator
+│   ├── src/engine/               # Decoupled inputFilter, L1-L4 aacEngine, llmAdapter stub, obfAdapter
+│   ├── src/illustrations/        # Minimalist 24x24 black-line SVG illustrations
+│   └── tests/                    # Vitest interaction, reliability, OBF & cross-platform parity tests
 └── firmware/
-    └── cores3/                 # Native PlatformIO + Arduino + M5Unified/M5GFX + NimBLE firmware
+    └── cores3/                   # Native PlatformIO + Arduino + M5Unified/M5GFX + NimBLE firmware
+        └── test/                 # Portable C++17 cross-platform interaction & reliability tests
 ```
 
 ### Synchronization Rule
@@ -39,42 +40,40 @@ Whenever any file under `shared/*.json` is edited:
 
 ---
 
-## 3. Deterministic Interaction & Safety Guardrails
+## 3. Decoupled Input Architecture (`v0.2.0`)
 
-1. **Consistent Gesture Mapping**:
-   - `OPEN` → `NEXT` (advances focus ring deterministically across visible cards and bottom utility dock).
-   - `CLOSE` → `SELECT` (activates focused card/button).
-   - `REST` → `IDLE` (re-arms contraction state without moving focus).
-   - **Alternative Single-Switch Scanning**: Auto-advances focus every `scanIntervalMs`; single switch or `CLOSE` triggers `SELECT`.
-   - **No modal cognitive inversions**: Inside `CONFIRM_SPEAK`, `OPEN` still steps focus (`Speak Now` ↔ `Cancel`) and `CLOSE` selects the focused button.
-
-2. **Input Safety Arbiter (`inputFilter.ts` / `input_arbiter.cpp`)**:
-   - Reject packets when link is disconnected (`PAUSED_DISCONNECTED`).
-   - Reject duplicate packet sequence IDs (`DUPLICATE_SEQ`).
-   - Reject uncertain EMG classifications below `profile.minConfidence` (`LOW_CONFIDENCE`).
-   - Reject sustained holds when `requireRestBetweenActions` is enabled (`NEEDS_REST_REARM`).
-   - Reject premature bounces within `profile.refractoryMs` (`REFRACTORY_WINDOW`).
-
-3. **Disconnection Handling**:
-   - When an active BLE EMG transmitter disconnects or misses its `3000 ms` heartbeat window, immediately enter `PAUSED_DISCONNECTED`, stop auto-scan timers, and preserve the exact `focusIndex` so the user does not lose their place.
-
-4. **Non-Invasive Secondary ESP32 BLE Contract**:
-   - **Never modify or couple to external EMG ADC/DSP acquisition code.**
-   - `ble_input_adapter` subscribes as a BLE GATT client to Service `4d540001-8a42-4e7b-9c10-aac000100001` and Gesture Notify Characteristic `4d540002-8a42-4e7b-9c10-aac000100001`.
-   - Accepts ASCII CSV (`"SEQ,GESTURE,CONFIDENCE\n"`), compact JSON (`{"seq":1,"g":"OPEN","c":0.88}`), or 4-byte binary frames (`[seq_lo, seq_hi, gesture_u8, conf_pct_u8]`).
+Muscle signals and navigation commands are strictly decoupled via per-profile bindings:
+- **Signals**:
+  - Validated / Legacy BLE-capable: `REST` (`0`), `OPEN` (`1`), `CLENCH` (`2`, backward-compatible alias `CLOSE`), `SWITCH` (`3`).
+  - Experimental Simulated-Only: `LEFT` (`4`), `RIGHT` (`5`). **`LEFT` and `RIGHT` are experimental wrist-deviation research inputs, NOT validated surface-EMG classifications.** They are implemented as simulated inputs only and are blocked if received from `EMG_BLE` (`EXPERIMENTAL_BLE_BLOCKED`).
+- **Navigation Commands**: `IDLE`, `SELECT`, `NEXT`, `PREVIOUS`.
+- **Three Configurable Modes**:
+  1. `BINARY_SCAN`: `CLENCH → SELECT`, `REST → IDLE` with timed auto-scanning (`scanIntervalMs`).
+  2. `TWO_COMMAND`: `CLENCH → SELECT`, `OPEN → NEXT`, `REST → IDLE` (bindings configurable).
+  3. `DIRECTIONAL`: `CLENCH → SELECT`, `LEFT → PREVIOUS`, `RIGHT → NEXT`, `REST → IDLE` (simulated wrist-deviation).
 
 ---
 
-## 4. Visual Language & Embedded Constraints
+## 4. Hierarchical Conversation Architecture (`L1 → L2 → L3 → L4`)
 
-- **Palette**: Warm white (`#FAF9F5`), neutral warm cards (`#F3F1EA`), elevated white (`#FFFFFF`), muted blue (`#4A6B82`), terracotta (`#C96442` — reserved for high-visibility 3 px focus borders and primary actions), sage (`#5B7B65`), and stone (`#78736A`).
-- **Illustrations**: Original black-line vector icons (`LineIcon.tsx` on Web; `M5GFX` vector primitives in `main.cpp` on CoreS3). Do not bundle heavy PNG/JPEG sprite sheets into flash.
-- **Motion**: Restrained transitions (`≤160 ms`) only; no decorative animations or flashing elements.
-- **CoreS3 Screen Budget**: Strictly `320×240 px` (`24 px` header + `30 px` utterance strip + `150 px` large card grid + `36 px` persistent dock). Keep card labels `≤18` characters for rapid glance legibility.
-- **Audio Architecture**: Browser uses Web Speech API + subtle Web Audio earcons; CoreS3 uses `MtOfflineAudio` playing `16 kHz` mono PCM WAV clips from `/aac/audio/<id>.wav` (SD/LittleFS) buffered in PSRAM, with immediate `M5.Speaker` tone earcon fallback.
+- **L1 (`L1_CATEGORIES`)**: 8 general adult categories (*Quick Talk*, *Health & Body*, *Daily Needs*, *Position & Room*, *Therapy & Rehab*, *Family & Social*, *Mood & Wellbeing*, *My World*) + *Favourites*.
+- **L2 (`L2_SUBCATEGORIES`)**: Variable-count specific task subcategories within each L1 domain.
+- **L3 (`L3_EXPRESSIONS`)**: Simple adult expressions with contextual follow-ups and user personalisation.
+- **L4 (`L4_EXTENDED`)**: Optional extended expression interface backed by `LlmExpansionAdapter` (`OfflineStubLlmAdapter` in `v0.2.0` — strictly reserved interface with offline templates only; no live API calls).
+- **Persistent Navigation**: *Quick Talk*, *Back*, *Undo*, *Repair*, and *Home* remain reachable across all input modes via the persistent bottom utility dock.
 
 ---
 
-## 5. Standards & Dependency Discipline
-- Maintain compatibility with **Open Board Format (`open-board-0.1`, `.obf`)** alongside native MuscleTalk JSON bundles, referencing **AsTeRICS Grid** pragmatic repair workflows and **Cboard** core-fringe organisation.
-- Keep dependencies minimal: React + Vite + Vitest on Web; `M5Unified`, `M5GFX`, and `NimBLE-Arduino` on CoreS3. Do not add state management libraries, UI component bloat, cloud SDKs, or runtime AI services unless explicitly approved.
+## 5. Reliability Invariants (`v0.2.0`)
+
+1. **Missing-Confidence Rejection**: Any non-touch packet lacking an explicit finite `[0.0 .. 1.0]` confidence score (including BLE CSV/JSON frames omitting confidence) is rejected with `MISSING_CONFIDENCE`.
+2. **Safe Reconnect Re-Arming**: On disconnect/reconnect, stale sequence numbers are cleared and `armedByRest` is set to `!requireRestBetweenActions`, requiring a clean `REST` baseline before accepting active contractions.
+3. **Silent Undo**: `UNDO` removes the most recent utterance and cancels active speech synthesis without incrementing `speechEventSeq` or re-speaking previous history entries.
+4. **Research Mode Confirmation Lock**: Communication Mode is separated from the Engineering Signal Bench. Whenever the Engineering Signal Bench (Research Mode) is active, explicit phrase confirmation is strictly enforced and cannot be bypassed by profile flags or background card taps while `pendingConfirm` is open.
+
+---
+
+## 6. Visual & Embedded Constraints
+- **Three Native `320×240` Layouts**: Focus-Centred `CAROUSEL` (Prev / Hero / Next), `SINGLE_FOCUS`, and paged `GRID_2X2`, implemented identically on Web and CoreS3 `M5GFX`.
+- **Honest Connection Badges**: Clearly distinguish `SIM` (`Simulated Input — No BLE Hardware`) from `BLE` (paired hardware link) and `PAUSED` (disconnected).
+- **Memory Bounds**: Keep L1–L3 tables in Flash (`static const`), avoid dynamic heap allocation in `MtAacStateMachine`, and enforce `MAX_TARGETS = 24` capacity bounds.

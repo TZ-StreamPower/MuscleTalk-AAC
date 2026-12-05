@@ -1,9 +1,37 @@
 [
   {
-    "id": "emg-standard",
-    "name": "Forearm EMG — Standard",
-    "description": "Two-gesture surface EMG (OPEN -> NEXT, CLOSE -> SELECT, REST -> IDLE) with explicit phrase confirmation for spasticity protection.",
-    "inputMode": "EMG_TWO_ACTION",
+    "id": "binary-autoscan",
+    "name": "Binary — Clench Auto-Scan",
+    "description": "Single validated EMG gesture (CLENCH -> SELECT, REST -> IDLE) with timed automatic scanning across L1-L4.",
+    "controlMode": "BINARY_SCAN",
+    "uiLayout": "CAROUSEL",
+    "bindings": {
+      "CLENCH": "SELECT",
+      "CLOSE": "SELECT",
+      "SWITCH": "SELECT",
+      "REST": "IDLE"
+    },
+    "explicitConfirmation": true,
+    "minConfidence": 0.70,
+    "refractoryMs": 500,
+    "requireRestBetweenActions": true,
+    "scanIntervalMs": 1900,
+    "speechRate": 0.90,
+    "speechPitch": 1.0,
+    "audioEarcons": true
+  },
+  {
+    "id": "two-command-emg",
+    "name": "Two-Command — Select & Next",
+    "description": "Self-paced two-command forearm EMG (OPEN -> NEXT, CLENCH -> SELECT, REST -> IDLE) with focus-centred carousel.",
+    "controlMode": "TWO_COMMAND",
+    "uiLayout": "CAROUSEL",
+    "bindings": {
+      "CLENCH": "SELECT",
+      "CLOSE": "SELECT",
+      "OPEN": "NEXT",
+      "REST": "IDLE"
+    },
     "explicitConfirmation": true,
     "minConfidence": 0.72,
     "refractoryMs": 450,
@@ -14,30 +42,24 @@
     "audioEarcons": true
   },
   {
-    "id": "single-switch-scan",
-    "name": "Single-Switch Auto-Scan",
-    "description": "Automatic timed scanning with single muscle twitch or switch activation for severe hemiparesis or high fatigue.",
-    "inputMode": "SINGLE_SWITCH_SCAN",
+    "id": "directional-sim",
+    "name": "Directional — Wrist Deviation (Sim)",
+    "description": "Bidirectional navigation (LEFT -> PREVIOUS, RIGHT -> NEXT, CLENCH -> SELECT, REST -> IDLE). Uses simulated wrist-deviation inputs.",
+    "controlMode": "DIRECTIONAL",
+    "uiLayout": "CAROUSEL",
+    "bindings": {
+      "CLENCH": "SELECT",
+      "CLOSE": "SELECT",
+      "LEFT": "PREVIOUS",
+      "RIGHT": "NEXT",
+      "REST": "IDLE"
+    },
     "explicitConfirmation": true,
-    "minConfidence": 0.68,
-    "refractoryMs": 550,
+    "minConfidence": 0.72,
+    "refractoryMs": 380,
     "requireRestBetweenActions": true,
-    "scanIntervalMs": 2000,
-    "speechRate": 0.88,
-    "speechPitch": 1.0,
-    "audioEarcons": true
-  },
-  {
-    "id": "direct-fluent",
-    "name": "Fluent EMG / Touch",
-    "description": "Direct confirmation-free output with shorter refractory window for experienced EMG users or touch navigation.",
-    "inputMode": "EMG_TWO_ACTION",
-    "explicitConfirmation": false,
-    "minConfidence": 0.75,
-    "refractoryMs": 320,
-    "requireRestBetweenActions": false,
-    "scanIntervalMs": 1400,
-    "speechRate": 0.98,
+    "scanIntervalMs": 1800,
+    "speechRate": 0.94,
     "speechPitch": 1.0,
     "audioEarcons": true
   }

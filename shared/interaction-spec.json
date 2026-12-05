@@ -1,44 +1,41 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "standards": [
     "Open Board Format (OBF v0.1)",
-    "AsTeRICS Grid pragmatic scanning & repair layout",
-    "Cboard adult core-fringe category hierarchy"
+    "AsTeRICS Grid pragmatic repair & hierarchical navigation",
+    "Cboard adult core-fringe taxonomy"
   ],
+  "hierarchy": {
+    "L1": "General adult task categories (8 core domains)",
+    "L2": "Specific task subcategories within the chosen L1 domain",
+    "L3": "Simple adult expressions with optional contextual follow-ups",
+    "L4": "Optional extended expression slot reserved for future offline/assisted LLM expansion"
+  },
   "screens": [
-    "HOME_HUB",
-    "CATEGORY_GRID",
-    "FOLLOWUP_GRID",
-    "REPAIR_GRID",
-    "FAVOURITES_GRID"
+    "L1_CATEGORIES",
+    "L2_SUBCATEGORIES",
+    "L3_EXPRESSIONS",
+    "L4_EXTENDED",
+    "FOLLOWUP_VIEW",
+    "REPAIR_VIEW",
+    "FAVOURITES_VIEW"
   ],
-  "overlays": [
-    "NONE",
-    "CONFIRM_SPEAK",
-    "PAUSED_DISCONNECTED"
+  "layouts": [
+    "CAROUSEL",
+    "SINGLE_FOCUS",
+    "GRID_2X2"
   ],
-  "modes": [
-    "EMG_TWO_ACTION",
-    "SINGLE_SWITCH_SCAN"
+  "persistentActions": [
+    "BACK",
+    "QUICK_TALK",
+    "UNDO",
+    "REPAIR",
+    "HOME"
   ],
-  "rules": {
-    "emgTwoAction": {
-      "OPEN": "Moves focus deterministically around the visible cards and bottom utility dock (NEXT). In CONFIRM_SPEAK overlay, cancels pending selection.",
-      "CLOSE": "Activates focused item (SELECT). For phrase cards when explicitConfirmation is true, opens CONFIRM_SPEAK; a second CLOSE confirms and speaks.",
-      "REST": "Returns input arbiter to IDLE and re-arms discrete contraction detection without altering screen focus."
-    },
-    "singleSwitchScan": {
-      "AUTO_TICK": "Advances focus every scanIntervalMs while connected and not paused.",
-      "SWITCH_OR_CLOSE": "Selects currently focused item; in CONFIRM_SPEAK overlay, confirms focused choice (Confirm vs Cancel)."
-    },
-    "disconnectionSafety": {
-      "LINK_LOST": "Freezes current screen and focus index, halts automatic scan ticks, and displays PAUSED_DISCONNECTED banner.",
-      "LINK_RESTORED": "Resumes interaction at the exact prior focus index in IDLE re-armed state."
-    },
-    "repairAndUndo": {
-      "BACK": "Navigates FOLLOWUP_GRID -> CATEGORY_GRID -> HOME_HUB, or closes REPAIR_GRID/FAVOURITES_GRID back to previous screen.",
-      "UNDO": "Removes most recent spoken utterance from history strip and announces undo status.",
-      "REPAIR": "Opens dedicated 4-card post-stroke aphasia conversation repair board from any screen."
-    }
+  "reliabilityInvariants": {
+    "missingConfidence": "Packets without an explicit finite [0..1] confidence score are rejected with MISSING_CONFIDENCE.",
+    "reconnectRearming": "Reconnection clears stale sequence numbers and sets armedByRest = !requireRestBetweenActions so tonic contractions cannot fire before a clean REST baseline.",
+    "undoSilence": "Undo removes the last utterance and halts speech synthesis without re-speaking earlier history items.",
+    "researchModeConfirmation": "Explicit phrase confirmation cannot be bypassed while Research/Engineering Bench mode is active or while pendingConfirm is open."
   }
 }

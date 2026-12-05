@@ -1,19 +1,26 @@
 import React, { useState } from 'react';
 import {
+  ConnectionState,
   InputArbiterState,
-  RawGesture,
+  InputSource,
+  MuscleSignal,
   TelemetryEvent,
   UserProfile,
 } from '../engine/types';
 
 interface EmgSignalBenchProps {
   profile: UserProfile;
+  connectionState: ConnectionState;
   arbiter: InputArbiterState;
   telemetry: TelemetryEvent[];
   onSendPacket: (
-    gesture: RawGesture,
-    confidence: number,
-    options?: { forceDuplicateSeq?: boolean; autoRestAfterMs?: number }
+    signal: MuscleSignal,
+    confidence: number | undefined,
+    options?: {
+      forceDuplicateSeq?: boolean;
+      autoRestAfterMs?: number;
+      sourceOverride?: InputSource;
+    }
   ) => void;
   onToggleConnection: () => void;
   onClearTelemetry: () => void;
@@ -21,6 +28,7 @@ interface EmgSignalBenchProps {
 
 export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
   profile,
+  connectionState,
   arbiter,
   telemetry,
   onSendPacket,
@@ -30,21 +38,32 @@ export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
   const [simConfidence, setSimConfidence] = useState<number>(0.88);
   const [autoReleaseRest, setAutoReleaseRest] = useState<boolean>(true);
 
-  const fireDiscrete = (gesture: RawGesture) => {
-    onSendPacket(gesture, simConfidence, {
+  const fireSimulated = (signal: MuscleSignal) => {
+    onSendPacket(signal, simConfidence, {
       autoRestAfterMs:
-        gesture !== 'REST' && autoReleaseRest ? 140 : undefined,
+        signal !== 'REST' && autoReleaseRest ? 140 : undefined,
     });
   };
 
   return (
     <div className="panel-card stack-col">
+      <div className="bench-notice">
+        <strong>Engineering Signal Bench (Research Mode)</strong> · Connection is{' '}
+        <strong>
+          {connectionState === 'DISCONNECTED'
+            ? 'DISCONNECTED (Paused)'
+            : 'SIMULATED (No Physical BLE Hardware Paired)'}
+        </strong>
+        . Explicit phrase confirmation is enforced while this bench is open.
+      </div>
+
       <div className="panel-header" style={{ marginBottom: 0 }}>
         <div>
-          <h2 className="panel-title">EMG &amp; Switch Input Bench</h2>
+          <h2 className="panel-title">Decoupled Signal Simulator</h2>
           <p className="panel-caption">
-            OPEN → NEXT · CLOSE → SELECT · REST → IDLE (Keys: <kbd>N</kbd> Open,{' '}
-            <kbd>S</kbd> Close, <kbd>Space</kbd> Rest)
+            Active Mode: <strong>{profile.controlMode}</strong> · Keys:{' '}
+            <kbd>C</kbd>/<kbd>Enter</kbd> Clench, <kbd>N</kbd>/<kbd>→</kbd> Next/Right,{' '}
+            <kbd>←</kbd> Left, <kbd>Space</kbd> Rest
           </p>
         </div>
         <button
@@ -52,47 +71,108 @@ export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
           className={`btn ${arbiter.connected ? 'btn-sage' : 'btn-danger'}`}
           onClick={onToggleConnection}
         >
-          {arbiter.connected ? '● BLE Link Connected' : '○ BLE Disconnected (Paused)'}
+          {arbiter.connected
+            ? '● Simulated Link Active'
+            : '○ Link Disconnected (Paused)'}
         </button>
       </div>
 
-      {/* Primary Gesture Triggers */}
-      <div className="emg-pad-grid">
-        <button
-          type="button"
-          className="emg-btn open"
-          onClick={() => fireDiscrete('OPEN')}
+      {/* Primary Surface-EMG & Switch Signals */}
+      <div>
+        <div
+          style={{
+            fontSize: '0.77rem',
+            fontWeight: 620,
+            color: 'var(--ink-secondary)',
+            marginBottom: 6,
+          }}
         >
-          <span className="emg-btn-title">OPEN → NEXT</span>
-          <span className="emg-btn-sub">Wrist extension · Step focus</span>
-        </button>
+          Surface-EMG &amp; Switch Signals (Mapped via Profile Bindings):
+        </div>
+        <div className="emg-pad-grid">
+          <button
+            type="button"
+            className="emg-btn select"
+            onClick={() => fireSimulated('CLENCH')}
+          >
+            <span className="emg-btn-title">
+              CLENCH → {profile.bindings.CLENCH ?? 'UNMAPPED'}
+            </span>
+            <span className="emg-btn-sub">Forearm flexor / fist clench</span>
+          </button>
 
-        <button
-          type="button"
-          className="emg-btn close"
-          onClick={() => fireDiscrete('CLOSE')}
-        >
-          <span className="emg-btn-title">CLOSE → SELECT</span>
-          <span className="emg-btn-sub">Wrist flexion · Activate / Speak</span>
-        </button>
+          <button
+            type="button"
+            className="emg-btn next"
+            onClick={() => fireSimulated('OPEN')}
+          >
+            <span className="emg-btn-title">
+              OPEN → {profile.controlMode === 'BINARY_SCAN' ? 'IGNORED' : profile.bindings.OPEN ?? 'UNMAPPED'}
+            </span>
+            <span className="emg-btn-sub">Extensor / secondary channel</span>
+          </button>
 
-        <button
-          type="button"
-          className="emg-btn rest"
-          onClick={() => onSendPacket('REST', 0.99)}
+          <button
+            type="button"
+            className="emg-btn rest"
+            onClick={() => onSendPacket('REST', 0.99)}
+          >
+            <span className="emg-btn-title">REST → IDLE</span>
+            <span className="emg-btn-sub">
+              Baseline relax · {arbiter.armedByRest ? 'Armed ✓' : 'Disarmed (Send REST)'}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Experimental Wrist-Deviation Inputs (Simulated Only) */}
+      <div>
+        <div
+          style={{
+            fontSize: '0.77rem',
+            fontWeight: 620,
+            color: 'var(--warning)',
+            marginBottom: 6,
+          }}
         >
-          <span className="emg-btn-title">REST → IDLE</span>
-          <span className="emg-btn-sub">
-            Relax muscle · {arbiter.armedByRest ? 'Armed ✓' : 'Needs REST'}
-          </span>
-        </button>
+          Experimental Wrist-Deviation Inputs (Simulated Only — Not Validated EMG Classifications):
+        </div>
+        <div className="emg-pad-grid">
+          <button
+            type="button"
+            className="emg-btn exp"
+            onClick={() => fireSimulated('LEFT')}
+          >
+            <span className="emg-btn-title">
+              LEFT (Sim) →{' '}
+              {profile.controlMode === 'DIRECTIONAL'
+                ? profile.bindings.LEFT ?? 'PREVIOUS'
+                : 'DISABLED IN MODE'}
+            </span>
+            <span className="emg-btn-sub">Simulated radial/left wrist deviation</span>
+          </button>
+
+          <button
+            type="button"
+            className="emg-btn exp"
+            onClick={() => fireSimulated('RIGHT')}
+          >
+            <span className="emg-btn-title">
+              RIGHT (Sim) →{' '}
+              {profile.controlMode === 'DIRECTIONAL'
+                ? profile.bindings.RIGHT ?? 'NEXT'
+                : 'DISABLED IN MODE'}
+            </span>
+            <span className="emg-btn-sub">Simulated ulnar/right wrist deviation</span>
+          </button>
+        </div>
       </div>
 
       {/* Confidence & Auto-Rest Controls */}
       <div className="control-row">
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.82rem' }}>
           <span>
-            Simulated EMG Confidence: <strong>{Math.round(simConfidence * 100)}%</strong>{' '}
+            Simulated Confidence: <strong>{Math.round(simConfidence * 100)}%</strong>{' '}
             <span style={{ color: 'var(--ink-muted)' }}>
               (Gate ≥ {Math.round(profile.minConfidence * 100)}%)
             </span>
@@ -113,46 +193,64 @@ export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
             checked={autoReleaseRest}
             onChange={(e) => setAutoReleaseRest(e.target.checked)}
           />
-          Auto-return to REST after pulse
+          Auto-send REST after simulated pulse
         </label>
       </div>
 
-      {/* Deterministic Safety Guardrail Fault Injectors */}
+      {/* Reliability & Guardrail Fault Injectors */}
       <div>
         <div
           style={{
-            fontSize: '0.78rem',
-            fontWeight: 600,
+            fontSize: '0.77rem',
+            fontWeight: 620,
             color: 'var(--ink-secondary)',
             marginBottom: 6,
           }}
         >
-          Safety Guardrail Verification (Rejects Uncertain / Duplicate Input):
+          v0.2.0 Reliability &amp; Safety Verification:
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <button
             type="button"
             className="btn"
-            onClick={() => onSendPacket('CLOSE', 0.52)}
+            onClick={() => onSendPacket('CLENCH', undefined)}
           >
-            Test Uncertain Signal (52%)
+            Test Missing Confidence
           </button>
           <button
             type="button"
             className="btn"
-            onClick={() => onSendPacket('OPEN', 0.91, { forceDuplicateSeq: true })}
+            onClick={() => onSendPacket('CLENCH', 0.52)}
           >
-            Test Duplicate Packet Seq
+            Test Uncertain (52%)
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              onSendPacket('CLENCH', 0.91, { forceDuplicateSeq: true })
+            }
+          >
+            Test Duplicate Seq
           </button>
           <button
             type="button"
             className="btn"
             onClick={() => {
-              onSendPacket('OPEN', 0.9);
-              onSendPacket('OPEN', 0.9);
+              onSendPacket('CLENCH', 0.9);
+              onSendPacket('CLENCH', 0.9);
             }}
           >
             Test Spastic Double-Bounce
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              onSendPacket('LEFT', 0.92, { sourceOverride: 'EMG_BLE' })
+            }
+          >
+            Test Experimental over BLE Block
           </button>
         </div>
       </div>
@@ -168,7 +266,7 @@ export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
           }}
         >
           <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink-secondary)' }}>
-            Input Arbiter Log ({telemetry.length})
+            Signal Arbiter &amp; Command Mapper Log ({telemetry.length})
           </span>
           {telemetry.length > 0 && (
             <button
@@ -184,7 +282,7 @@ export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
         <div className="telemetry-list" aria-live="polite">
           {telemetry.length === 0 ? (
             <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', padding: '6px 2px' }}>
-              No packets logged yet. Trigger OPEN / CLOSE or test a guardrail above.
+              No packets logged yet. Trigger a signal or run a reliability fault check above.
             </div>
           ) : (
             telemetry.map((ev) => (
@@ -193,10 +291,10 @@ export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
                 className={`telemetry-item ${ev.accepted ? '' : 'rejected'}`}
               >
                 <span>
-                  [{ev.source}] <strong>{ev.gesture}</strong>
+                  [{ev.source}] <strong>{ev.signal}</strong>
                   {ev.confidence !== undefined
                     ? ` (${Math.round(ev.confidence * 100)}%)`
-                    : ''}
+                    : ' (no-conf)'}
                 </span>
                 <span>{ev.outcome}</span>
               </div>

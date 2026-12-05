@@ -1,16 +1,13 @@
 import {
   FollowUpItem,
   IconId,
+  L1Category,
+  L2Subcategory,
+  L3Phrase,
   MuscleTalkConfigBundle,
-  PhraseItem,
-  ScenarioMeta,
   UserProfile,
 } from './types';
 
-/**
- * Open Board Format (OBF v0.1) representation aligned with Cboard & AsTeRICS Grid.
- * Reference: https://www.openboardformat.org/docs
- */
 export interface OpenBoardFormatFile {
   format: 'open-board-0.1';
   id: string;
@@ -23,9 +20,12 @@ export interface OpenBoardFormatFile {
     vocalization?: string;
     background_color?: string;
     border_color?: string;
-    ext_muscletalk_scenario?: string;
+    ext_muscletalk_l1?: string;
+    ext_muscletalk_l2?: string;
     ext_muscletalk_icon?: IconId;
     ext_muscletalk_favourite?: boolean;
+    ext_muscletalk_personalised?: boolean;
+    ext_muscletalk_l4?: boolean;
     ext_muscletalk_followups?: FollowUpItem[];
   }>;
   grid: {
@@ -38,20 +38,30 @@ export interface OpenBoardFormatFile {
 export function exportMuscleTalkBundle(params: {
   activeProfileId: string;
   profiles: UserProfile[];
-  phrases: PhraseItem[];
+  l1Categories: L1Category[];
+  l2Subcategories: L2Subcategory[];
+  l3Phrases: L3Phrase[];
   repairPhrases: FollowUpItem[];
 }): MuscleTalkConfigBundle {
   return {
-    version: '0.1.0',
+    version: '0.2.0',
     exportedAt: new Date().toISOString(),
     activeProfileId: params.activeProfileId,
     profiles: params.profiles,
-    phrases: params.phrases,
+    l1Categories: params.l1Categories,
+    l2Subcategories: params.l2Subcategories,
+    l3Phrases: params.l3Phrases,
     repairPhrases: params.repairPhrases,
   };
 }
 
-export function parseMuscleTalkBundle(jsonText: string): MuscleTalkConfigBundle {
+export function parseMuscleTalkBundle(
+  jsonText: string,
+  defaults?: {
+    l1Categories: L1Category[];
+    l2Subcategories: L2Subcategory[];
+  }
+): MuscleTalkConfigBundle {
   let parsed: unknown;
   try {
     parsed = JSON.parse(jsonText);
@@ -63,20 +73,46 @@ export function parseMuscleTalkBundle(jsonText: string): MuscleTalkConfigBundle 
     throw new Error('Configuration root must be a JSON object.');
   }
 
-  const obj = parsed as Partial<MuscleTalkConfigBundle>;
-  if (obj.version !== '0.1.0') {
+  const obj = parsed as Partial<MuscleTalkConfigBundle> & {
+    version?: string;
+    phrases?: Array<{
+      id: string;
+      scenarioId?: string;
+      label: string;
+      speech: string;
+      icon: IconId;
+      favourite?: boolean;
+      followUps?: FollowUpItem[];
+    }>;
+  };
+
+  if (obj.version !== '0.2.0') {
     throw new Error(`Unsupported MuscleTalk bundle version: ${String(obj.version)}`);
   }
+
   if (!Array.isArray(obj.profiles) || obj.profiles.length === 0) {
     throw new Error('Configuration bundle must contain at least one user profile.');
   }
-  if (!Array.isArray(obj.phrases) || obj.phrases.length === 0) {
-    throw new Error('Configuration bundle must contain at least one vocabulary phrase.');
+  if (!Array.isArray(obj.l3Phrases) || obj.l3Phrases.length === 0) {
+    throw new Error('Configuration bundle must contain at least one L3 expression.');
   }
 
-  for (const ph of obj.phrases) {
-    if (!ph.id || !ph.label || !ph.speech || !ph.scenarioId) {
-      throw new Error('Every vocabulary phrase requires id, scenarioId, label, and speech.');
+  const l1Categories =
+    Array.isArray(obj.l1Categories) && obj.l1Categories.length > 0
+      ? obj.l1Categories
+      : defaults?.l1Categories ?? [];
+  const l2Subcategories =
+    Array.isArray(obj.l2Subcategories) && obj.l2Subcategories.length > 0
+      ? obj.l2Subcategories
+      : defaults?.l2Subcategories ?? [];
+
+  if (l1Categories.length === 0 || l2Subcategories.length === 0) {
+    throw new Error('Configuration bundle requires L1 categories and L2 subcategories.');
+  }
+
+  for (const ph of obj.l3Phrases) {
+    if (!ph.id || !ph.label || !ph.speech || !ph.l1Id || !ph.l2Id) {
+      throw new Error('Every L3 expression requires id, l1Id, l2Id, label, and speech.');
     }
   }
 
@@ -84,26 +120,31 @@ export function parseMuscleTalkBundle(jsonText: string): MuscleTalkConfigBundle 
     if (
       !pr.id ||
       !pr.name ||
+      !pr.controlMode ||
       typeof pr.minConfidence !== 'number' ||
       typeof pr.scanIntervalMs !== 'number'
     ) {
-      throw new Error('Every profile requires id, name, minConfidence, and scanIntervalMs.');
+      throw new Error(
+        'Every profile requires id, name, controlMode, minConfidence, and scanIntervalMs.'
+      );
     }
   }
 
-  const activeProfileId =
-    obj.profiles.some((p) => p.id === obj.activeProfileId)
-      ? (obj.activeProfileId as string)
-      : obj.profiles[0].id;
+  const activeProfileId = obj.profiles.some((p) => p.id === obj.activeProfileId)
+    ? (obj.activeProfileId as string)
+    : obj.profiles[0].id;
 
   return {
-    version: '0.1.0',
+    version: '0.2.0',
     exportedAt: obj.exportedAt ?? new Date().toISOString(),
     activeProfileId,
     profiles: obj.profiles,
-    phrases: obj.phrases.map((p) => ({
+    l1Categories,
+    l2Subcategories,
+    l3Phrases: obj.l3Phrases.map((p) => ({
       ...p,
       favourite: Boolean(p.favourite),
+      l4Extendable: p.l4Extendable ?? true,
       followUps: Array.isArray(p.followUps) ? p.followUps : [],
     })),
     repairPhrases: Array.isArray(obj.repairPhrases) ? obj.repairPhrases : [],
@@ -111,12 +152,12 @@ export function parseMuscleTalkBundle(jsonText: string): MuscleTalkConfigBundle 
 }
 
 export function exportToOpenBoardFormat(
-  phrases: PhraseItem[],
-  scenarios: ScenarioMeta[],
-  scenarioFilter?: string
+  phrases: L3Phrase[],
+  l1Categories: L1Category[],
+  l1Filter?: string
 ): OpenBoardFormatFile {
-  const selected = scenarioFilter
-    ? phrases.filter((p) => p.scenarioId === scenarioFilter)
+  const selected = l1Filter
+    ? phrases.filter((p) => p.l1Id === l1Filter)
     : phrases;
 
   const cols = 3;
@@ -132,26 +173,29 @@ export function exportToOpenBoardFormat(
     order.push(rowIds);
   }
 
-  const scName = scenarioFilter
-    ? scenarios.find((s) => s.id === scenarioFilter)?.label ?? scenarioFilter
-    : 'MuscleTalk-AAC Full Adult Vocabulary';
+  const boardName = l1Filter
+    ? l1Categories.find((c) => c.id === l1Filter)?.label ?? l1Filter
+    : 'MuscleTalk-AAC v0.2.0 Hierarchical Vocabulary';
 
   return {
     format: 'open-board-0.1',
-    id: scenarioFilter ? `muscletalk-${scenarioFilter}` : 'muscletalk-root-0.1.0',
+    id: l1Filter ? `muscletalk-${l1Filter}` : 'muscletalk-root-0.2.0',
     locale: 'en-GB',
-    name: scName,
+    name: boardName,
     description_html:
-      '<p>Exported from MuscleTalk-AAC v0.1.0 (compatible with Cboard &amp; AsTeRICS Grid OBF 0.1).</p>',
+      '<p>Exported from MuscleTalk-AAC v0.2.0 (L1-L3 adult hierarchy compatible with Open Board Format 0.1).</p>',
     buttons: selected.map((p) => ({
       id: p.id,
       label: p.label,
       vocalization: p.speech,
       background_color: '#F3F1EA',
       border_color: '#DFDBD2',
-      ext_muscletalk_scenario: p.scenarioId,
+      ext_muscletalk_l1: p.l1Id,
+      ext_muscletalk_l2: p.l2Id,
       ext_muscletalk_icon: p.icon,
       ext_muscletalk_favourite: p.favourite,
+      ext_muscletalk_personalised: p.personalised,
+      ext_muscletalk_l4: p.l4Extendable,
       ext_muscletalk_followups: p.followUps,
     })),
     grid: {
@@ -164,8 +208,9 @@ export function exportToOpenBoardFormat(
 
 export function importFromOpenBoardFormat(
   jsonText: string,
-  fallbackScenarioId = 'quick-talk'
-): PhraseItem[] {
+  fallbackL1Id = 'l1-quick-talk',
+  fallbackL2Id = 'l2-qt-responses'
+): L3Phrase[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(jsonText);
@@ -182,11 +227,14 @@ export function importFromOpenBoardFormat(
     .filter((b) => Boolean(b && b.id && b.label))
     .map((b) => ({
       id: String(b.id),
-      scenarioId: b.ext_muscletalk_scenario ?? fallbackScenarioId,
-      label: String(b.label).slice(0, 22),
+      l1Id: b.ext_muscletalk_l1 ?? fallbackL1Id,
+      l2Id: b.ext_muscletalk_l2 ?? fallbackL2Id,
+      label: String(b.label).slice(0, 20),
       speech: String(b.vocalization || b.label),
       icon: b.ext_muscletalk_icon ?? 'speech',
       favourite: Boolean(b.ext_muscletalk_favourite),
+      personalised: b.ext_muscletalk_personalised ?? true,
+      l4Extendable: b.ext_muscletalk_l4 ?? true,
       followUps: Array.isArray(b.ext_muscletalk_followups)
         ? b.ext_muscletalk_followups
         : [],

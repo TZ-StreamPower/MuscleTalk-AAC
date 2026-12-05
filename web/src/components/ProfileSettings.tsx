@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { InputMode, UserProfile } from '../engine/types';
+import {
+  ControlMode,
+  NavCommand,
+  UiLayout,
+  UserProfile,
+} from '../engine/types';
 import { getAvailableVoices, speakUtterance } from '../engine/speech';
 
 interface ProfileSettingsProps {
@@ -10,6 +15,28 @@ interface ProfileSettingsProps {
   onUpdateProfile: (updated: UserProfile) => void;
   onSelectVoiceURI: (uri: string) => void;
 }
+
+const DEFAULT_BINDINGS_BY_MODE: Record<ControlMode, UserProfile['bindings']> = {
+  BINARY_SCAN: {
+    CLENCH: 'SELECT',
+    CLOSE: 'SELECT',
+    SWITCH: 'SELECT',
+    REST: 'IDLE',
+  },
+  TWO_COMMAND: {
+    CLENCH: 'SELECT',
+    CLOSE: 'SELECT',
+    OPEN: 'NEXT',
+    REST: 'IDLE',
+  },
+  DIRECTIONAL: {
+    CLENCH: 'SELECT',
+    CLOSE: 'SELECT',
+    LEFT: 'PREVIOUS',
+    RIGHT: 'NEXT',
+    REST: 'IDLE',
+  },
+};
 
 export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
   profiles,
@@ -29,13 +56,33 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
     }
   }, []);
 
+  const handleModeChange = (nextMode: ControlMode) => {
+    onUpdateProfile({
+      ...activeProfile,
+      controlMode: nextMode,
+      bindings: { ...DEFAULT_BINDINGS_BY_MODE[nextMode] },
+    });
+  };
+
+  const setBinding = (sig: 'CLENCH' | 'OPEN' | 'LEFT' | 'RIGHT', cmd: NavCommand) => {
+    const updatedBindings = {
+      ...activeProfile.bindings,
+      [sig]: cmd,
+      ...(sig === 'CLENCH' ? { CLOSE: cmd } : {}),
+    };
+    onUpdateProfile({
+      ...activeProfile,
+      bindings: updatedBindings,
+    });
+  };
+
   return (
     <div className="panel-card stack-col">
       <div className="panel-header" style={{ marginBottom: 0 }}>
         <div>
-          <h2 className="panel-title">User Profiles, Scanning &amp; Speech</h2>
+          <h2 className="panel-title">Input Modes, Display Layouts &amp; Profiles</h2>
           <p className="panel-caption">
-            Tailor EMG confidence thresholds, single-switch scan speed, confirmation, and voice output.
+            Configure decoupled gesture-to-command bindings, CoreS3 layout, scan timing, and voice.
           </p>
         </div>
         <select
@@ -67,25 +114,96 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
 
       <div className="form-grid">
         <label className="field-label">
-          Interaction Mode
+          Input Control Mode
           <select
             className="select-input"
-            value={activeProfile.inputMode}
-            onChange={(e) =>
-              onUpdateProfile({
-                ...activeProfile,
-                inputMode: e.target.value as InputMode,
-              })
-            }
+            value={activeProfile.controlMode}
+            onChange={(e) => handleModeChange(e.target.value as ControlMode)}
           >
-            <option value="EMG_TWO_ACTION">
-              Two-Gesture EMG (OPEN → Next, CLOSE → Select)
+            <option value="BINARY_SCAN">
+              Binary: CLENCH / REST + Auto-Scan
             </option>
-            <option value="SINGLE_SWITCH_SCAN">
-              Single-Switch Automatic Scanning
+            <option value="TWO_COMMAND">
+              Two-Command: SELECT / NEXT / REST
+            </option>
+            <option value="DIRECTIONAL">
+              Directional: CLENCH / LEFT / RIGHT / REST (Sim)
             </option>
           </select>
         </label>
+
+        <label className="field-label">
+          CoreS3 320×240 Display Layout
+          <select
+            className="select-input"
+            value={activeProfile.uiLayout}
+            onChange={(e) =>
+              onUpdateProfile({
+                ...activeProfile,
+                uiLayout: e.target.value as UiLayout,
+              })
+            }
+          >
+            <option value="CAROUSEL">Focus-Centred Carousel (Prev / Focus / Next)</option>
+            <option value="SINGLE_FOCUS">Single-Focus Large Card</option>
+            <option value="GRID_2X2">2×2 Paged Choice Grid</option>
+          </select>
+        </label>
+
+        <label className="field-label">
+          CLENCH Gesture Command
+          <select
+            className="select-input"
+            value={activeProfile.bindings.CLENCH ?? 'SELECT'}
+            onChange={(e) => setBinding('CLENCH', e.target.value as NavCommand)}
+          >
+            <option value="SELECT">SELECT</option>
+            {activeProfile.controlMode !== 'BINARY_SCAN' && (
+              <option value="NEXT">NEXT</option>
+            )}
+          </select>
+        </label>
+
+        {activeProfile.controlMode === 'TWO_COMMAND' && (
+          <label className="field-label">
+            Secondary Channel (OPEN) Command
+            <select
+              className="select-input"
+              value={activeProfile.bindings.OPEN ?? 'NEXT'}
+              onChange={(e) => setBinding('OPEN', e.target.value as NavCommand)}
+            >
+              <option value="NEXT">NEXT</option>
+              <option value="SELECT">SELECT</option>
+            </select>
+          </label>
+        )}
+
+        {activeProfile.controlMode === 'DIRECTIONAL' && (
+          <>
+            <label className="field-label">
+              LEFT Wrist-Deviation (Simulated)
+              <select
+                className="select-input"
+                value={activeProfile.bindings.LEFT ?? 'PREVIOUS'}
+                onChange={(e) => setBinding('LEFT', e.target.value as NavCommand)}
+              >
+                <option value="PREVIOUS">PREVIOUS</option>
+                <option value="NEXT">NEXT</option>
+              </select>
+            </label>
+            <label className="field-label">
+              RIGHT Wrist-Deviation (Simulated)
+              <select
+                className="select-input"
+                value={activeProfile.bindings.RIGHT ?? 'NEXT'}
+                onChange={(e) => setBinding('RIGHT', e.target.value as NavCommand)}
+              >
+                <option value="NEXT">NEXT</option>
+                <option value="PREVIOUS">PREVIOUS</option>
+              </select>
+            </label>
+          </>
+        )}
 
         <label className="field-label">
           Auto-Scan Interval: {activeProfile.scanIntervalMs} ms
@@ -105,7 +223,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
         </label>
 
         <label className="field-label">
-          EMG Confidence Gate: {Math.round(activeProfile.minConfidence * 100)}%
+          Confidence Gate: {Math.round(activeProfile.minConfidence * 100)}%
           <input
             type="range"
             min={0.5}
@@ -122,7 +240,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
         </label>
 
         <label className="field-label">
-          Duplicate Refractory Window: {activeProfile.refractoryMs} ms
+          Refractory Window: {activeProfile.refractoryMs} ms
           <input
             type="range"
             min={200}
@@ -156,7 +274,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
         </label>
 
         <label className="field-label">
-          Browser Speech Synthesis Voice
+          Browser Speech Voice
           <select
             className="select-input"
             value={selectedVoiceURI}
@@ -184,7 +302,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
               })
             }
           />
-          Require explicit confirmation before speaking phrases
+          Require explicit confirmation before speaking (always enforced in Engineering Bench)
         </label>
 
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.83rem' }}>
@@ -198,7 +316,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
               })
             }
           />
-          Require REST (IDLE) re-arm between muscle contractions
+          Require REST (IDLE) re-arm between contractions &amp; upon reconnect
         </label>
 
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.83rem' }}>
@@ -221,7 +339,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
           type="button"
           className="btn btn-primary"
           onClick={() =>
-            speakUtterance('Hello, MuscleTalk voice synthesis is ready.', {
+            speakUtterance('MuscleTalk version zero point two voice check.', {
               rate: activeProfile.speechRate,
               pitch: activeProfile.speechPitch,
               voiceURI: selectedVoiceURI,
@@ -230,12 +348,6 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
         >
           Test Browser Speech Output
         </button>
-
-        <span style={{ fontSize: '0.77rem', color: 'var(--ink-muted)' }}>
-          CoreS3 Native Audio: Plays 16 kHz mono PCM clips from{' '}
-          <code>/aac/audio/&lt;id&gt;.wav</code> on microSD/LittleFS with{' '}
-          <code>M5.Speaker</code> tone earcon fallback.
-        </span>
       </div>
     </div>
   );

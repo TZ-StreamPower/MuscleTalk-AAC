@@ -19,14 +19,18 @@ void MtOfflineAudio::begin() {
   M5.Speaker.begin();
   M5.Speaker.setVolume(150);
 
-  // Non-blocking optional storage mounts for offline WAV voice packs
   littleFsMounted_ = LittleFS.begin(false);
   sdMounted_ = SD.begin(GPIO_NUM_4, SPI, 25000000);
 
-  // Reserve 96 KB buffer in CoreS3 8 MB PSRAM for zero-glitch WAV playback
   wavBufferCap_ = 96 * 1024;
   wavBuffer_ = static_cast<uint8_t*>(
       heap_caps_malloc(wavBufferCap_, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+}
+
+void MtOfflineAudio::stopPlayback() {
+  if (M5.Speaker.isEnabled()) {
+    M5.Speaker.stop();
+  }
 }
 
 void MtOfflineAudio::playEarcon(MtEarcon earcon) {
@@ -35,6 +39,9 @@ void MtOfflineAudio::playEarcon(MtEarcon earcon) {
   switch (earcon) {
     case EARCON_NEXT:
       M5.Speaker.tone(520.0f, 35);
+      break;
+    case EARCON_PREV:
+      M5.Speaker.tone(466.16f, 35);
       break;
     case EARCON_SELECT:
       M5.Speaker.tone(660.0f, 45);

@@ -57,21 +57,29 @@ class EmgScanCallbacks : public NimBLEAdvertisedDeviceCallbacks {
 EmgClientCallbacks g_clientCallbacks;
 EmgScanCallbacks g_scanCallbacks;
 
-bool parseGestureToken(const char* tok, MtRawGesture& outGesture) {
-  if (strncasecmp(tok, "OPEN", 4) == 0) {
-    outGesture = GESTURE_OPEN;
+bool parseSignalToken(const char* tok, MtMuscleSignal& outSignal) {
+  if (strncasecmp(tok, "CLENCH", 6) == 0 || strncasecmp(tok, "CLOSE", 5) == 0) {
+    outSignal = SIG_CLENCH;
     return true;
   }
-  if (strncasecmp(tok, "CLOSE", 5) == 0) {
-    outGesture = GESTURE_CLOSE;
+  if (strncasecmp(tok, "OPEN", 4) == 0) {
+    outSignal = SIG_OPEN;
     return true;
   }
   if (strncasecmp(tok, "REST", 4) == 0 || strncasecmp(tok, "IDLE", 4) == 0) {
-    outGesture = GESTURE_REST;
+    outSignal = SIG_REST;
     return true;
   }
   if (strncasecmp(tok, "SWITCH", 6) == 0) {
-    outGesture = GESTURE_SWITCH;
+    outSignal = SIG_SWITCH;
+    return true;
+  }
+  if (strncasecmp(tok, "LEFT", 4) == 0) {
+    outSignal = SIG_LEFT;
+    return true;
+  }
+  if (strncasecmp(tok, "RIGHT", 5) == 0) {
+    outSignal = SIG_RIGHT;
     return true;
   }
   return false;
@@ -144,7 +152,6 @@ bool MtBleInputAdapter::popPacket(MtInputPacket& outPkt) {
 void MtBleInputAdapter::poll(uint32_t nowMs) {
   if (!initialized_) return;
 
-  // Connect to discovered EMG transmitter outside BLE scan callback context
   if (g_pendingEmgDevice != nullptr && !linkActive_) {
     NimBLEAdvertisedDevice* target = g_pendingEmgDevice;
     g_pendingEmgDevice = nullptr;
@@ -172,7 +179,6 @@ void MtBleInputAdapter::poll(uint32_t nowMs) {
     delete target;
   }
 
-  // Enforce heartbeat timeout when an external EMG transmitter was active
   if (linkActive_ && (nowMs - lastRxMs_) > MT_DISCONNECT_TIMEOUT_MS) {
     if (g_bleClient && g_bleClient->isConnected()) {
       g_bleClient->disconnect();
@@ -180,7 +186,6 @@ void MtBleInputAdapter::poll(uint32_t nowMs) {
     linkActive_ = false;
   }
 
-  // Periodic background scan when not connected
   if (!linkActive_ && (nowMs - lastScanAttemptMs_) > 8000) {
     NimBLEScan* scan = NimBLEDevice::getScan();
     if (!scan->isScanning()) {
@@ -197,12 +202,13 @@ bool MtBleInputAdapter::parsePayload(const uint8_t* data,
                                      MtInputPacket& outPkt) {
   if (data == nullptr || len == 0) return false;
 
-  // Format 3: 4-byte binary frame [seq_lo, seq_hi, gesture_u8(0..3), conf_pct(0..100)]
-  if (len == 4 && data[2] <= 3 && data[3] <= 100) {
+  // Format 3: 4-byte binary [seq_lo, seq_hi, sig_u8(0..5), conf_pct(0..100)]
+  if (len == 4 && data[2] < SIG_COUNT && data[3] <= 100) {
     outPkt.seq = static_cast<uint16_t>(data[0] | (static_cast<uint16_t>(data[1]) << 8));
     outPkt.hasSeq = true;
-    outPkt.gesture = static_cast<MtRawGesture>(data[2]);
+    outPkt.signal = static_cast<MtMuscleSignal>(data[2]);
     outPkt.confidence = static_cast<float>(data[3]) / 100.0f;
+    outPkt.hasConfidence = true;
     outPkt.timestampMs = nowMs;
     outPkt.source = source;
     return true;
@@ -213,7 +219,6 @@ bool MtBleInputAdapter::parsePayload(const uint8_t* data,
   memcpy(buf, data, copyLen);
   buf[copyLen] = '\0';
 
-  // Trim trailing whitespace/newlines
   for (int i = static_cast<int>(copyLen) - 1; i >= 0; --i) {
     if (buf[i] == '\r' || buf[i] == '\n' || buf[i] == ' ') {
       buf[i] = '\0';
@@ -222,20 +227,40 @@ bool MtBleInputAdapter::parsePayload(const uint8_t* data,
     }
   }
 
-  // Format 2: Compact JSON {"seq":104,"g":"OPEN","c":0.86}
-  if (buf[0] == '{') {
-    MtRawGesture g = GESTURE_REST;
-    const char* gPos = strstr(buf, "\"g\"");
-    if (!gPos) return false;
-    const char* q1 = strchr(gPos + 3, '"');
-    if (!q1) return false;
-    if (!parseGestureToken(q1 + 1, g)) return false;
+  // Explicit serial simulator shorthand "SIM:CLENCH" / "SIM:LEFT" / "SIM:RIGHT" / "SIM:REST"
+  if (source == SRC_SERIAL_SIM && strncasecmp(buf, "SIM:", 4) == 0) {
+    MtMuscleSignal simSig;
+    if (!parseSignalToken(buf + 4, simSig)) return false;
+    outPkt = {0, false, simSig, 0.90f, true, nowMs, source};
+    return true;
+  }
 
-    float conf = 0.90f;
+  // Format 2: Compact JSON {"seq":104,"g":"CLENCH","c":0.88}
+  if (buf[0] == '{') {
+    MtMuscleSignal sig = SIG_REST;
+    const char* gPos = strstr(buf, "\"g\"");
+    if (!gPos) gPos = strstr(buf, "\"signal\"");
+    if (!gPos) return false;
+    const char* colonG = strchr(gPos, ':');
+    if (!colonG) return false;
+    const char* q1 = strchr(colonG, '"');
+    if (!q1) return false;
+    if (!parseSignalToken(q1 + 1, sig)) return false;
+
+    float conf = 0.0f;
+    bool hasConf = false;
     const char* cPos = strstr(buf, "\"c\"");
+    if (!cPos) cPos = strstr(buf, "\"confidence\"");
     if (cPos) {
       const char* colon = strchr(cPos, ':');
-      if (colon) conf = strtof(colon + 1, nullptr);
+      if (colon) {
+        char* endPtr = nullptr;
+        const float parsed = strtof(colon + 1, &endPtr);
+        if (endPtr != colon + 1) {
+          conf = parsed;
+          hasConf = true;
+        }
+      }
     }
 
     uint16_t seq = 0;
@@ -244,34 +269,51 @@ bool MtBleInputAdapter::parsePayload(const uint8_t* data,
     if (sPos) {
       const char* colon = strchr(sPos, ':');
       if (colon) {
-        seq = static_cast<uint16_t>(strtoul(colon + 1, nullptr, 10));
-        hasSeq = true;
+        char* endPtr = nullptr;
+        const unsigned long parsedSeq = strtoul(colon + 1, &endPtr, 10);
+        if (endPtr != colon + 1) {
+          seq = static_cast<uint16_t>(parsedSeq);
+          hasSeq = true;
+        }
       }
     }
 
-    outPkt = {seq, hasSeq, g, conf, nowMs, source};
+    outPkt = {seq, hasSeq, sig, conf, hasConf, nowMs, source};
     return true;
   }
 
-  // Format 1a: Plain keyword ("OPEN", "CLOSE", "REST", "SWITCH")
-  MtRawGesture bareGesture;
-  if (strchr(buf, ',') == nullptr && parseGestureToken(buf, bareGesture)) {
-    outPkt = {0, false, bareGesture, 0.95f, nowMs, source};
+  // Bare token without confidence -> hasConfidence = false (rejected by arbiter!)
+  MtMuscleSignal bareSig;
+  if (strchr(buf, ',') == nullptr && parseSignalToken(buf, bareSig)) {
+    outPkt = {0, false, bareSig, 0.0f, false, nowMs, source};
     return true;
   }
 
-  // Format 1b: ASCII CSV "SEQ,GESTURE,CONFIDENCE"
+  // Format 1: ASCII CSV "SEQ,SIGNAL,CONFIDENCE"
   char* savePtr = nullptr;
   char* tokSeq = strtok_r(buf, ",", &savePtr);
-  char* tokGest = strtok_r(nullptr, ",", &savePtr);
+  char* tokSig = strtok_r(nullptr, ",", &savePtr);
   char* tokConf = strtok_r(nullptr, ",", &savePtr);
-  if (!tokSeq || !tokGest) return false;
+  if (!tokSeq || !tokSig) return false;
 
-  MtRawGesture csvGesture;
-  if (!parseGestureToken(tokGest, csvGesture)) return false;
+  MtMuscleSignal csvSig;
+  if (!parseSignalToken(tokSig, csvSig)) return false;
 
-  const uint16_t seq = static_cast<uint16_t>(strtoul(tokSeq, nullptr, 10));
-  const float conf = tokConf ? strtof(tokConf, nullptr) : 0.90f;
-  outPkt = {seq, true, csvGesture, conf, nowMs, source};
+  char* seqEnd = nullptr;
+  const unsigned long parsedSeq = strtoul(tokSeq, &seqEnd, 10);
+  if (seqEnd == tokSeq) return false;
+
+  float conf = 0.0f;
+  bool hasConf = false;
+  if (tokConf && tokConf[0] != '\0') {
+    char* confEnd = nullptr;
+    const float parsedConf = strtof(tokConf, &confEnd);
+    if (confEnd != tokConf) {
+      conf = parsedConf;
+      hasConf = true;
+    }
+  }
+
+  outPkt = {static_cast<uint16_t>(parsedSeq), true, csvSig, conf, hasConf, nowMs, source};
   return true;
 }

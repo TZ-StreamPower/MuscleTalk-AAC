@@ -3,24 +3,30 @@
 #include "shared_aac_data.h"
 
 enum MtScreenId : uint8_t {
-  SCR_HOME_HUB = 0,
-  SCR_CATEGORY_GRID = 1,
-  SCR_FOLLOWUP_GRID = 2,
-  SCR_REPAIR_GRID = 3,
-  SCR_FAVOURITES_GRID = 4
+  SCR_L1_CATEGORIES = 0,
+  SCR_L2_SUBCATEGORIES = 1,
+  SCR_L3_EXPRESSIONS = 2,
+  SCR_L4_EXTENDED = 3,
+  SCR_FOLLOWUP_VIEW = 4,
+  SCR_REPAIR_VIEW = 5,
+  SCR_FAVOURITES_VIEW = 6
 };
 
 enum MtTargetKind : uint8_t {
-  TGT_SCENARIO = 0,
+  TGT_L1_ITEM = 0,
   TGT_FAVOURITES_HUB = 1,
-  TGT_PHRASE = 2,
-  TGT_FOLLOWUP = 3,
-  TGT_REPAIR_ITEM = 4,
-  TGT_PAGE_NEXT = 5,
-  TGT_DOCK_BACK = 6,
-  TGT_DOCK_UNDO = 7,
-  TGT_DOCK_REPAIR = 8,
-  TGT_DOCK_HOME = 9
+  TGT_L2_ITEM = 2,
+  TGT_L3_ITEM = 3,
+  TGT_L4_OPEN = 4,
+  TGT_L4_CANDIDATE = 5,
+  TGT_FOLLOWUP_ITEM = 6,
+  TGT_REPAIR_ITEM = 7,
+  TGT_PAGE_NEXT = 8,
+  TGT_DOCK_BACK = 9,
+  TGT_DOCK_QUICK = 10,
+  TGT_DOCK_UNDO = 11,
+  TGT_DOCK_REPAIR = 12,
+  TGT_DOCK_HOME = 13
 };
 
 struct MtScanTarget {
@@ -28,7 +34,9 @@ struct MtScanTarget {
   uint8_t refIndex;
   const char* id;
   const char* label;
+  const char* sublabel;
   const char* speech;
+  const char* levelTag;
   MtIconId icon;
   MtAccent accent;
   bool isDock;
@@ -36,7 +44,9 @@ struct MtScanTarget {
 
 class MtAacStateMachine {
 public:
-  static constexpr size_t MAX_TARGETS = 10;
+  static constexpr size_t MAX_TARGETS = 24;
+  static constexpr size_t MAX_DOCK_SLOTS = 5;
+  static constexpr size_t MAX_CONTENT_TARGETS = MAX_TARGETS - MAX_DOCK_SLOTS;
   static constexpr size_t MAX_HISTORY = 12;
 
   MtAacStateMachine();
@@ -44,6 +54,15 @@ public:
   void setProfileIndex(uint8_t idx);
   uint8_t profileIndex() const { return profileIndex_; }
   const MtProfilePreset& activeProfile() const { return MT_PROFILES[profileIndex_]; }
+
+  void cycleLayout();
+  MtUiLayout activeLayout() const { return layoutOverride_; }
+
+  void setResearchMode(bool enabled) { researchMode_ = enabled; }
+  bool isResearchMode() const { return researchMode_; }
+  bool requiresConfirmation() const {
+    return activeProfile().explicitConfirmation || researchMode_;
+  }
 
   void setPausedDisconnected(bool paused);
   bool isPausedDisconnected() const { return pausedDisconnected_; }
@@ -58,12 +77,13 @@ public:
 
   size_t buildTargets(MtScanTarget outTargets[MAX_TARGETS]) const;
 
-  // Deterministic transitions; returns phrase ID if an utterance was committed to speak
   void stepNext();
+  void stepPrevious();
   const char* selectFocused();
   const char* activateTargetAt(uint8_t targetIdx);
   const char* confirmModalDirect(bool confirm);
   void goBack();
+  void jumpQuickTalk();
   void undoLast();
   void openRepair();
   void goHome();
@@ -74,12 +94,20 @@ private:
                               const char* label,
                               const char* speech,
                               int16_t sourcePhraseIdx,
+                              bool isL4,
                               bool isRepair);
+  void syncFocusedPhrase(const MtScanTarget targets[MAX_TARGETS],
+                         size_t count,
+                         uint8_t nextFocus);
 
   uint8_t profileIndex_;
+  MtUiLayout layoutOverride_;
+  bool researchMode_;
+
   MtScreenId screen_;
   MtScreenId returnScreen_;
-  uint8_t activeScenarioIdx_;
+  uint8_t activeL1Idx_;
+  uint8_t activeL2Idx_;
   uint8_t pageIndex_;
   uint8_t focusIndex_;
   int16_t activePhraseIdx_;
@@ -90,6 +118,7 @@ private:
   const char* pendingLabel_;
   const char* pendingSpeech_;
   int16_t pendingPhraseIdx_;
+  bool pendingIsL4_;
   bool pendingIsRepair_;
 
   bool pausedDisconnected_;
@@ -97,10 +126,14 @@ private:
   struct HistoryItem {
     const char* id;
     const char* label;
-    const char* speech;
+    char speechBuf[144];
   };
   HistoryItem history_[MAX_HISTORY];
   uint8_t historyCount_;
   const char* statusMsg_;
-  mutable char pageLabelBuf_[20];
+
+  mutable char titleBuf_[32];
+  mutable char pageLabelBuf_[32];
+  mutable char l4SpeechBufs_[MT_L4_STUB_COUNT][144];
+  char pendingSpeechBuf_[144];
 };

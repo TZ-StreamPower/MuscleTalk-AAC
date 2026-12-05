@@ -38,6 +38,16 @@ jobs:
       - name: Run deterministic AAC tests
         run: npm test
 
+      - name: Run C++17 cross-platform state machine & arbiter tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Ifirmware/cores3/include \
+            firmware/cores3/src/input_arbiter.cpp \
+            firmware/cores3/src/aac_state_machine.cpp \
+            firmware/cores3/test/cross_platform_test.cpp \
+            -o /tmp/mt_cross_platform_test
+          /tmp/mt_cross_platform_test
+
       - name: Build production web bundle
         run: npm run build
 

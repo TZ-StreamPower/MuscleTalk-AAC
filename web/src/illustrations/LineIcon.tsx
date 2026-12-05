@@ -11,7 +11,6 @@ interface LineIconProps {
 
 /**
  * Original minimalist black-line illustrations designed for post-stroke adult AAC clarity.
- * Avoids childish clip-art; uses clean architectural 24x24 strokes that match M5GFX primitives.
  */
 export const LineIcon: React.FC<LineIconProps> = ({
   icon,
@@ -247,6 +246,18 @@ export const LineIcon: React.FC<LineIconProps> = ({
         return (
           <>
             <polyline points="9,6 15,12 9,18" />
+          </>
+        );
+      case 'prev':
+        return (
+          <>
+            <polyline points="15,6 9,12 15,18" />
+          </>
+        );
+      case 'spark':
+        return (
+          <>
+            <path d="M12 4.5 13.8 9.8 19.2 11.5 13.8 13.2 12 18.5 10.2 13.2 4.8 11.5 10.2 9.8Z" />
           </>
         );
     }

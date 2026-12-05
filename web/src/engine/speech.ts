@@ -1,6 +1,6 @@
 /**
  * Browser Speech Synthesis & subtle tactile Web Audio earcons.
- * Degrades cleanly when run in headless test or restricted environments.
+ * Includes cancelSpeech() so Undo halts speech cleanly without re-speaking history.
  */
 let sharedAudioCtx: AudioContext | null = null;
 
@@ -16,7 +16,9 @@ function getAudioCtx(): AudioContext | null {
   return sharedAudioCtx;
 }
 
-export function playEarcon(kind: 'NEXT' | 'SELECT' | 'CONFIRM' | 'REJECT' | 'UNDO'): void {
+export function playEarcon(
+  kind: 'NEXT' | 'PREVIOUS' | 'SELECT' | 'CONFIRM' | 'REJECT' | 'UNDO'
+): void {
   const ctx = getAudioCtx();
   if (!ctx) return;
   try {
@@ -30,6 +32,7 @@ export function playEarcon(kind: 'NEXT' | 'SELECT' | 'CONFIRM' | 'REJECT' | 'UND
     const now = ctx.currentTime;
     const freqMap: Record<typeof kind, number> = {
       NEXT: 520,
+      PREVIOUS: 466,
       SELECT: 660,
       CONFIRM: 784,
       REJECT: 240,
@@ -46,6 +49,17 @@ export function playEarcon(kind: 'NEXT' | 'SELECT' | 'CONFIRM' | 'REJECT' | 'UND
     osc.stop(now + 0.08);
   } catch {
     // Ignore audio context autoplay blocks
+  }
+}
+
+export function cancelSpeech(): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+  } catch {
+    // Ignore
   }
 }
 

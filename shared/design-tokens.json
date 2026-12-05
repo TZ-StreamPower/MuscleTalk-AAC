@@ -1,10 +1,11 @@
 {
-  "version": "0.1.0",
-  "reference": "Warm editorial surface inspired by Claude Console, adapted for high-legibility 320x240 M5Stack CoreS3 IPS display",
+  "version": "0.2.0",
+  "reference": "Warm editorial Claude-inspired visual language adapted for 320x240 M5Stack CoreS3 across Carousel, Single-Focus, and 2x2 Grid layouts",
   "colors": {
     "canvas": "#FAF9F5",
     "surface": "#FFFFFF",
     "card": "#F3F1EA",
+    "cardMuted": "#EFECE4",
     "cardHover": "#EAE6DC",
     "border": "#DFDBD2",
     "borderStrong": "#C5BFB3",
@@ -16,25 +17,25 @@
         "base": "#C96442",
         "soft": "#F6E7E1",
         "dark": "#9E482B",
-        "role": "Primary focus border, active EMG selection, Quick Talk"
+        "role": "Active focus ring, primary selection confirmation, Quick Talk & Repair"
       },
       "mutedBlue": {
         "base": "#4A6B82",
         "soft": "#E6EEF3",
         "dark": "#334E61",
-        "role": "Healthcare scenario, OPEN -> NEXT navigation feedback"
+        "role": "Health & Rehab categories, directional/step navigation feedback"
       },
       "sage": {
         "base": "#5B7B65",
         "soft": "#E7EFE9",
         "dark": "#3F5947",
-        "role": "Daily Life scenario, CLOSE -> SELECT confirmation, BLE connected"
+        "role": "Daily Needs & Wellbeing, confirmed utterance, verified hardware BLE link"
       },
       "stone": {
         "base": "#78736A",
         "soft": "#ECEAE4",
         "dark": "#545049",
-        "role": "Social Life & My World scenarios, REST -> IDLE state, utility dock"
+        "role": "Positioning, Family & Leisure categories, simulated connection indicator, utility dock"
       }
     },
     "semantic": {
@@ -47,16 +48,17 @@
   "cores3": {
     "width": 320,
     "height": 240,
-    "headerHeight": 26,
-    "utteranceBarHeight": 34,
-    "dockHeight": 34,
+    "headerHeight": 24,
+    "utteranceBarHeight": 30,
+    "stageHeight": 150,
+    "dockHeight": 36,
     "focusBorderWidth": 3,
     "cardRadius": 7,
-    "iconStrokeWidth": 2
+    "layouts": ["CAROUSEL", "SINGLE_FOCUS", "GRID_2X2"]
   },
   "motion": {
     "transitionFastMs": 120,
-    "transitionBaseMs": 160,
+    "transitionBaseMs": 150,
     "easing": "cubic-bezier(0.2, 0, 0, 1)"
   }
 }
