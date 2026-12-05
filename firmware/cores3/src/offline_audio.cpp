@@ -59,20 +59,27 @@ void MtOfflineAudio::playEarcon(MtEarcon earcon) {
   }
 }
 
-bool MtOfflineAudio::speakPhraseClip(const char* phraseId) {
+bool MtOfflineAudio::speakPhraseClip(const char* phraseId, MtLangLocale locale) {
   if (!phraseId || !wavBuffer_) {
     playEarcon(EARCON_SPEAK);
     return false;
   }
 
-  char path[64];
-  snprintf(path, sizeof(path), "/aac/audio/%s.wav", phraseId);
+  const char* locDir = (locale == LANG_ZH_HANS) ? "zh-Hans" : "en";
+  char locPath[80];
+  char legacyPath[64];
+  snprintf(locPath, sizeof(locPath), "/aac/audio/%s/%s.wav", locDir, phraseId);
+  snprintf(legacyPath, sizeof(legacyPath), "/aac/audio/%s.wav", phraseId);
 
   fs::File file;
-  if (sdMounted_ && SD.exists(path)) {
-    file = SD.open(path, FILE_READ);
-  } else if (littleFsMounted_ && LittleFS.exists(path)) {
-    file = LittleFS.open(path, FILE_READ);
+  if (sdMounted_ && SD.exists(locPath)) {
+    file = SD.open(locPath, FILE_READ);
+  } else if (littleFsMounted_ && LittleFS.exists(locPath)) {
+    file = LittleFS.open(locPath, FILE_READ);
+  } else if (sdMounted_ && SD.exists(legacyPath)) {
+    file = SD.open(legacyPath, FILE_READ);
+  } else if (littleFsMounted_ && LittleFS.exists(legacyPath)) {
+    file = LittleFS.open(legacyPath, FILE_READ);
   }
 
   if (!file) {

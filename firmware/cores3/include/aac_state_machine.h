@@ -1,6 +1,10 @@
 #pragma once
 #include <stdint.h>
+#ifdef MT_TEST_OVER_256
+#include "../test/over_256_fixture/shared_aac_data.h"
+#else
 #include "shared_aac_data.h"
+#endif
 
 enum MtScreenId : uint8_t {
   SCR_L1_CATEGORIES = 0,
@@ -41,7 +45,7 @@ enum MtSettingItem : uint8_t {
 
 struct MtScanTarget {
   MtTargetKind kind;
-  uint8_t refIndex;
+  uint16_t refIndex;
   const char* id;
   const char* label;
   const char* sublabel;
@@ -117,7 +121,7 @@ private:
   const char* commitUtterance(const char* id,
                               const char* label,
                               const char* speech,
-                              int16_t sourcePhraseIdx,
+                              int32_t sourcePhraseIdx,
                               bool isL4,
                               bool isRepair);
   void syncFocusedPhrase(const MtScanTarget targets[MAX_TARGETS],
@@ -132,18 +136,18 @@ private:
 
   MtScreenId screen_;
   MtScreenId returnScreen_;
-  uint8_t activeL1Idx_;
-  uint8_t activeL2Idx_;
+  uint16_t activeL1Idx_;
+  uint16_t activeL2Idx_;
   uint8_t pageIndex_;
   uint8_t focusIndex_;
-  int16_t activePhraseIdx_;
+  int32_t activePhraseIdx_;
 
   bool confirmPending_;
   uint8_t confirmFocusIndex_;
   const char* pendingId_;
   const char* pendingLabel_;
   const char* pendingSpeech_;
-  int16_t pendingPhraseIdx_;
+  int32_t pendingPhraseIdx_;
   bool pendingIsL4_;
   bool pendingIsRepair_;
 

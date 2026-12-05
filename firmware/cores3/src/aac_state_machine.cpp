@@ -32,7 +32,7 @@ MtAacStateMachine::MtAacStateMachine()
       pendingIsRepair_(false),
       pausedDisconnected_(false),
       historyCount_(0),
-      statusMsg_("MuscleTalk v0.3.0") {
+      statusMsg_("MuscleTalk v0.4.0") {
   titleBuf_[0] = '\0';
   pageLabelBuf_[0] = '\0';
   pendingSpeechBuf_[0] = '\0';
@@ -102,7 +102,7 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
     for (size_t i = 0; i < MT_L1_COUNT; ++i) {
       const MtL1Category& c = MT_L1_CATEGORIES[i];
       pushContent({TGT_L1_ITEM,
-                   static_cast<uint8_t>(i),
+                   static_cast<uint16_t>(i),
                    c.id,
                    pick(locale_, c.labelEn, c.labelZh),
                    pick(locale_, c.subtitleEn, c.subtitleZh),
@@ -166,13 +166,13 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
                  pick(locale_, "Input Mode", "控制模式"), nullptr, modeVal,
                  nullptr, "MODE", ICON_SENSOR, ACCENT_MUTED_BLUE, false});
   } else if (screen_ == SCR_L2_SUBCATEGORIES) {
-    const uint8_t safeL1 = static_cast<uint8_t>(activeL1Idx_ % MT_L1_COUNT);
+    const uint16_t safeL1 = static_cast<uint16_t>(activeL1Idx_ % MT_L1_COUNT);
     const MtAccent acc = MT_L1_CATEGORIES[safeL1].accent;
     for (size_t i = 0; i < MT_L2_COUNT; ++i) {
       const MtL2Subcategory& sub = MT_L2_SUBCATEGORIES[i];
       if (sub.l1Index == safeL1) {
         pushContent({TGT_L2_ITEM,
-                     static_cast<uint8_t>(i),
+                     static_cast<uint16_t>(i),
                      sub.id,
                      pick(locale_, sub.shortLabelEn, sub.shortLabelZh),
                      pick(locale_, sub.labelEn, sub.labelZh),
@@ -185,8 +185,8 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
       }
     }
   } else if (screen_ == SCR_L3_EXPRESSIONS || screen_ == SCR_FAVOURITES_VIEW) {
-    const uint8_t safeL2 = static_cast<uint8_t>(activeL2Idx_ % MT_L2_COUNT);
-    int16_t firstMatchIdx = -1;
+    const uint16_t safeL2 = static_cast<uint16_t>(activeL2Idx_ % MT_L2_COUNT);
+    int32_t firstMatchIdx = -1;
     bool activeMatches = false;
 
     for (size_t i = 0; i < MT_L3_COUNT; ++i) {
@@ -195,8 +195,8 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
                           ? ph.defaultFavourite
                           : (ph.l2Index == safeL2);
       if (!ok) continue;
-      if (firstMatchIdx < 0) firstMatchIdx = static_cast<int16_t>(i);
-      if (static_cast<int16_t>(i) == activePhraseIdx_) activeMatches = true;
+      if (firstMatchIdx < 0) firstMatchIdx = static_cast<int32_t>(i);
+      if (static_cast<int32_t>(i) == activePhraseIdx_) activeMatches = true;
 
       const MtAccent acc =
           (screen_ == SCR_FAVOURITES_VIEW)
@@ -204,7 +204,7 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
               : MT_L1_CATEGORIES[ph.l1Index % MT_L1_COUNT].accent;
       const char* sp = pick(locale_, ph.speechEn, ph.speechZh);
       pushContent({TGT_L3_ITEM,
-                   static_cast<uint8_t>(i),
+                   static_cast<uint16_t>(i),
                    ph.id,
                    pick(locale_, ph.labelEn, ph.labelZh),
                    sp,
@@ -216,12 +216,12 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
                    false});
     }
 
-    const int16_t seedIdx = activeMatches ? activePhraseIdx_ : firstMatchIdx;
-    if (seedIdx >= 0 && seedIdx < static_cast<int16_t>(MT_L3_COUNT) &&
+    const int32_t seedIdx = activeMatches ? activePhraseIdx_ : firstMatchIdx;
+    if (seedIdx >= 0 && seedIdx < static_cast<int32_t>(MT_L3_COUNT) &&
         MT_L3_PHRASES[seedIdx].l4Extendable) {
       const MtL3Phrase& seed = MT_L3_PHRASES[seedIdx];
       pushContent({TGT_L4_OPEN,
-                   static_cast<uint8_t>(seedIdx),
+                   static_cast<uint16_t>(seedIdx),
                    "l4-open",
                    pick(locale_, "Extend (L4)", "扩展表达 (L4)"),
                    pick(locale_, seed.labelEn, seed.labelZh),
@@ -233,7 +233,7 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
                    false});
     }
   } else if (screen_ == SCR_L4_EXTENDED && activePhraseIdx_ >= 0 &&
-             activePhraseIdx_ < static_cast<int16_t>(MT_L3_COUNT)) {
+             activePhraseIdx_ < static_cast<int32_t>(MT_L3_COUNT)) {
     const MtL3Phrase& seed = MT_L3_PHRASES[activePhraseIdx_];
     const char* baseSpeech = pick(locale_, seed.speechEn, seed.speechZh);
     for (size_t i = 0; i < MT_L4_STUB_COUNT; ++i) {
@@ -269,7 +269,7 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
                    false});
     }
   } else if (screen_ == SCR_FOLLOWUP_VIEW && activePhraseIdx_ >= 0 &&
-             activePhraseIdx_ < static_cast<int16_t>(MT_L3_COUNT)) {
+             activePhraseIdx_ < static_cast<int32_t>(MT_L3_COUNT)) {
     const MtL3Phrase& seed = MT_L3_PHRASES[activePhraseIdx_];
     const MtAccent acc = MT_L1_CATEGORIES[seed.l1Index % MT_L1_COUNT].accent;
     for (uint8_t i = 0; i < seed.followUpCount && i < MT_MAX_FOLLOWUPS; ++i) {
@@ -289,7 +289,7 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
     }
     if (seed.l4Extendable) {
       pushContent({TGT_L4_OPEN,
-                   static_cast<uint8_t>(activePhraseIdx_),
+                   static_cast<uint16_t>(activePhraseIdx_),
                    "l4-fu",
                    pick(locale_, "Extend (L4)", "扩展表达 (L4)"),
                    pick(locale_, "Offline templates", "离线句式扩展"),
@@ -381,7 +381,7 @@ void MtAacStateMachine::syncFocusedPhrase(
     size_t count,
     uint8_t nextFocus) {
   if (nextFocus < count && targets[nextFocus].kind == TGT_L3_ITEM) {
-    activePhraseIdx_ = static_cast<int16_t>(targets[nextFocus].refIndex);
+    activePhraseIdx_ = static_cast<int32_t>(targets[nextFocus].refIndex);
   }
 }
 
@@ -453,7 +453,7 @@ const char* MtAacStateMachine::confirmModalDirect(bool confirm) {
 const char* MtAacStateMachine::commitUtterance(const char* id,
                                                const char* label,
                                                const char* speech,
-                                               int16_t sourcePhraseIdx,
+                                               int32_t sourcePhraseIdx,
                                                bool isL4,
                                                bool isRepair) {
   HistoryItem item{};
@@ -470,7 +470,7 @@ const char* MtAacStateMachine::commitUtterance(const char* id,
     history_[MAX_HISTORY - 1] = item;
   }
 
-  if (sourcePhraseIdx >= 0 && sourcePhraseIdx < static_cast<int16_t>(MT_L3_COUNT) &&
+  if (sourcePhraseIdx >= 0 && sourcePhraseIdx < static_cast<int32_t>(MT_L3_COUNT) &&
       (MT_L3_PHRASES[sourcePhraseIdx].followUpCount > 0 ||
        MT_L3_PHRASES[sourcePhraseIdx].l4Extendable)) {
     activePhraseIdx_ = sourcePhraseIdx;
@@ -494,10 +494,10 @@ const char* MtAacStateMachine::commitUtterance(const char* id,
 const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
   switch (tgt.kind) {
     case TGT_L1_ITEM:
-      activeL1Idx_ = static_cast<uint8_t>(tgt.refIndex % MT_L1_COUNT);
+      activeL1Idx_ = static_cast<uint16_t>(tgt.refIndex % MT_L1_COUNT);
       for (size_t i = 0; i < MT_L2_COUNT; ++i) {
         if (MT_L2_SUBCATEGORIES[i].l1Index == activeL1Idx_) {
-          activeL2Idx_ = static_cast<uint8_t>(i);
+          activeL2Idx_ = static_cast<uint16_t>(i);
           break;
         }
       }
@@ -507,10 +507,10 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
       return nullptr;
 
     case TGT_L2_ITEM:
-      activeL2Idx_ = static_cast<uint8_t>(tgt.refIndex % MT_L2_COUNT);
+      activeL2Idx_ = static_cast<uint16_t>(tgt.refIndex % MT_L2_COUNT);
       for (size_t i = 0; i < MT_L3_COUNT; ++i) {
         if (MT_L3_PHRASES[i].l2Index == activeL2Idx_) {
-          activePhraseIdx_ = static_cast<int16_t>(i);
+          activePhraseIdx_ = static_cast<int32_t>(i);
           break;
         }
       }
@@ -543,7 +543,7 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
 
     case TGT_L4_OPEN:
       if (tgt.refIndex < MT_L3_COUNT) {
-        activePhraseIdx_ = static_cast<int16_t>(tgt.refIndex);
+        activePhraseIdx_ = static_cast<int32_t>(tgt.refIndex);
         screen_ = SCR_L4_EXTENDED;
         pageIndex_ = 0;
         focusIndex_ = 0;
@@ -560,8 +560,8 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
     case TGT_L4_CANDIDATE:
     case TGT_FOLLOWUP_ITEM:
     case TGT_REPAIR_ITEM: {
-      const int16_t srcPhrase =
-          (tgt.kind == TGT_L3_ITEM) ? static_cast<int16_t>(tgt.refIndex) : -1;
+      const int32_t srcPhrase =
+          (tgt.kind == TGT_L3_ITEM) ? static_cast<int32_t>(tgt.refIndex) : -1;
       const bool isL4 = (tgt.kind == TGT_L4_CANDIDATE);
       const bool isRep = (tgt.kind == TGT_REPAIR_ITEM);
 

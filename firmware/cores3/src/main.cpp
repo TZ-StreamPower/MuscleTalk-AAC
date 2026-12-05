@@ -444,7 +444,7 @@ void dispatchPacket(const MtInputPacket& pkt, uint32_t nowMs) {
     g_lastAutoScanTickMs = nowMs;
     if (spokenId != nullptr) {
       g_haptics.trigger(HAPTIC_CONFIRM);
-      g_audio.speakPhraseClip(spokenId);
+      g_audio.speakPhraseClip(spokenId, g_aac.locale());
       Serial.printf("[SPEAK] id=%s text=\"%s\"\n", spokenId, g_aac.statusLine());
     } else {
       g_haptics.trigger(HAPTIC_SELECT);
@@ -548,7 +548,7 @@ void loop() {
     const char* spokenId = g_aac.selectFocused();
     g_lastAutoScanTickMs = nowMs;
     if (spokenId) {
-      g_audio.speakPhraseClip(spokenId);
+      g_audio.speakPhraseClip(spokenId, g_aac.locale());
     } else {
       g_audio.playEarcon(EARCON_SELECT);
     }
@@ -569,7 +569,7 @@ void loop() {
         const bool confirm = (touch.x < 160);
         const char* spokenId = g_aac.confirmModalDirect(confirm);
         if (spokenId) {
-          g_audio.speakPhraseClip(spokenId);
+          g_audio.speakPhraseClip(spokenId, g_aac.locale());
         } else {
           g_audio.playEarcon(EARCON_UNDO);
         }
@@ -596,7 +596,7 @@ void loop() {
               g_audio.stopPlayback();
               g_audio.playEarcon(EARCON_UNDO);
             } else if (spokenId) {
-              g_audio.speakPhraseClip(spokenId);
+              g_audio.speakPhraseClip(spokenId, g_aac.locale());
             } else {
               g_audio.playEarcon(EARCON_SELECT);
             }

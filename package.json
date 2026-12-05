@@ -13,6 +13,7 @@
   ],
   "scripts": {
     "sync:firmware": "node scripts/sync-firmware-data.mjs",
+    "build:audio-pack": "node scripts/build-audio-pack.mjs",
     "dev": "npm --workspace web run dev",
     "build": "npm run sync:firmware && npm --workspace web run build",
     "preview": "npm --workspace web run preview",

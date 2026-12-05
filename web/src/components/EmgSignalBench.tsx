@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import {
   ConnectionState,
+  EmgCalibrationConfig,
   InputArbiterState,
   InputSource,
   MuscleSignal,
   TelemetryEvent,
   UserProfile,
 } from '../engine/types';
+import { ResearchEventRecord, ResearchTaskRun } from '../engine/researchSession';
+import { ResearchSessionPanel } from './ResearchSessionPanel';
 
 interface EmgSignalBenchProps {
   profile: UserProfile;
@@ -20,10 +23,27 @@ interface EmgSignalBenchProps {
       forceDuplicateSeq?: boolean;
       autoRestAfterMs?: number;
       sourceOverride?: InputSource;
+      rmsMv?: number;
     }
   ) => void;
   onToggleConnection: () => void;
   onClearTelemetry: () => void;
+  onUpdateCalibration: (
+    calibration: EmgCalibrationConfig,
+    minConfidence: number,
+    refractoryMs: number
+  ) => void;
+  participantId: string;
+  onChangeParticipantId: (id: string) => void;
+  selectedTaskId: string;
+  onSelectTaskId: (taskId: string) => void;
+  activeRun: ResearchTaskRun | null;
+  completedRuns: ResearchTaskRun[];
+  researchEvents: ResearchEventRecord[];
+  onStartTask: () => void;
+  onCompleteTaskManually: () => void;
+  onMarkFalseActivation: () => void;
+  onClearResearchLogs: () => void;
 }
 
 export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
@@ -34,6 +54,18 @@ export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
   onSendPacket,
   onToggleConnection,
   onClearTelemetry,
+  onUpdateCalibration,
+  participantId,
+  onChangeParticipantId,
+  selectedTaskId,
+  onSelectTaskId,
+  activeRun,
+  completedRuns,
+  researchEvents,
+  onStartTask,
+  onCompleteTaskManually,
+  onMarkFalseActivation,
+  onClearResearchLogs,
 }) => {
   const [simConfidence, setSimConfidence] = useState<number>(0.88);
   const [autoReleaseRest, setAutoReleaseRest] = useState<boolean>(true);
@@ -291,10 +323,11 @@ export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
                 className={`telemetry-item ${ev.accepted ? '' : 'rejected'}`}
               >
                 <span>
-                  [{ev.source}] <strong>{ev.signal}</strong>
+                  [{ev.provenance} · {ev.source}] <strong>{ev.signal}</strong>
                   {ev.confidence !== undefined
                     ? ` (${Math.round(ev.confidence * 100)}%)`
                     : ' (no-conf)'}
+                  {ev.rmsMv !== undefined ? ` ${ev.rmsMv.toFixed(3)}mV` : ''}
                 </span>
                 <span>{ev.outcome}</span>
               </div>
@@ -302,6 +335,24 @@ export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
           )}
         </div>
       </div>
+
+      {/* v0.4.0 Calibration, CSV Signal Replay, Research Tasks & Export */}
+      <ResearchSessionPanel
+        profile={profile}
+        onUpdateCalibration={onUpdateCalibration}
+        onSendPacket={onSendPacket}
+        participantId={participantId}
+        onChangeParticipantId={onChangeParticipantId}
+        selectedTaskId={selectedTaskId}
+        onSelectTaskId={onSelectTaskId}
+        activeRun={activeRun}
+        completedRuns={completedRuns}
+        researchEvents={researchEvents}
+        onStartTask={onStartTask}
+        onCompleteTaskManually={onCompleteTaskManually}
+        onMarkFalseActivation={onMarkFalseActivation}
+        onClearResearchLogs={onClearResearchLogs}
+      />
     </div>
   );
 };

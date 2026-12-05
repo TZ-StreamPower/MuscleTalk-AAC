@@ -18,11 +18,22 @@ import {
   setArbiterConnection,
 } from './engine/inputFilter';
 import { OfflineStubLlmAdapter } from './engine/llmAdapter';
+import { getDataProvenance } from './engine/emgReplay';
+import {
+  createTaskRun,
+  isTaskCompletedByUtterance,
+  RESEARCH_TASKS,
+  ResearchEventRecord,
+  ResearchEventType,
+  ResearchTaskRun,
+} from './engine/researchSession';
 import { cancelSpeech, playEarcon, speakUtterance } from './engine/speech';
 import {
   AacState,
   ConnectionState,
   ControlMode,
+  DataProvenance,
+  EmgCalibrationConfig,
   FollowUpItem,
   InputArbiterState,
   InputSource,
@@ -134,7 +145,15 @@ export const App: React.FC = () => {
   const [telemetry, setTelemetry] = useState<TelemetryEvent[]>([]);
   const [scanProgressPct, setScanProgressPct] = useState<number>(0);
 
+  const [participantId, setParticipantId] = useState<string>('P01');
+  const [selectedTaskId, setSelectedTaskId] = useState<string>(RESEARCH_TASKS[0].id);
+  const [activeRun, setActiveRun] = useState<ResearchTaskRun | null>(null);
+  const [completedRuns, setCompletedRuns] = useState<ResearchTaskRun[]>([]);
+  const [researchEvents, setResearchEvents] = useState<ResearchEventRecord[]>([]);
+
   const seqCounterRef = useRef<number>(1);
+  const researchSeqRef = useRef<number>(1);
+  const lastInputSourceRef = useRef<InputSource | 'SYSTEM'>('SIMULATED');
   const lastHandledSpeechSeqRef = useRef<number>(0);
   const lastHandledMutationSeqRef = useRef<number>(0);
   const prevHistoryLenRef = useRef<number>(0);
@@ -308,10 +327,36 @@ export const App: React.FC = () => {
     });
   }, [aacState.mutationSeq, aacState.pendingSettingMutation]);
 
-  // Speak committed utterances cleanly; silence TTS on Undo
+  // Speak committed utterances cleanly; silence TTS on Undo & log research task completion
   useEffect(() => {
     if (aacState.utteranceHistory.length < prevHistoryLenRef.current) {
       cancelSpeech();
+      if (activeRun && !activeRun.completed) {
+        const now = Date.now();
+        setActiveRun((prev) =>
+          prev ? { ...prev, falseActivationCount: prev.falseActivationCount + 1 } : prev
+        );
+        setResearchEvents((prev) => [
+          ...prev,
+          {
+            seq: researchSeqRef.current++,
+            timestampMs: now,
+            timestampIso: new Date(now).toISOString(),
+            elapsedMs: now - activeRun.startedAtMs,
+            taskId: activeRun.taskId,
+            participantId: activeRun.participantId,
+            controlMode: activeProfile.controlMode,
+            uiLayout: activeProfile.uiLayout,
+            commLocale: config.languages.commLocale,
+            eventType: 'FALSE_ACTIVATION',
+            source: lastInputSourceRef.current,
+            provenance: getDataProvenance(lastInputSourceRef.current),
+            signal: 'UNDO_UTTERANCE',
+            screen: aacState.screen,
+            detail: 'Automatic false-activation recorded on Undo',
+          },
+        ]);
+      }
     }
     prevHistoryLenRef.current = aacState.utteranceHistory.length;
 
@@ -322,23 +367,98 @@ export const App: React.FC = () => {
       return;
     }
     lastHandledSpeechSeqRef.current = aacState.speechEventSeq;
+    const spoken = aacState.lastSpoken;
     hapticAdapter.trigger('CONFIRM');
     if (activeProfile.audioEarcons) {
       playEarcon('CONFIRM');
     }
-    speakUtterance(aacState.lastSpoken.speech, {
+    speakUtterance(spoken.speech, {
       rate: activeProfile.speechRate,
       pitch: activeProfile.speechPitch,
       voiceURI: config.selectedVoiceURI,
       voiceLocale: config.languages.voiceLocale,
     });
+
+    if (activeRun && !activeRun.completed) {
+      const now = Date.now();
+      const matchedPhrase = config.l3Phrases.find((p) => p.id === spoken.phraseId);
+      const taskDef = RESEARCH_TASKS.find((t) => t.id === activeRun.taskId);
+      const done = taskDef
+        ? isTaskCompletedByUtterance(
+            taskDef,
+            spoken.phraseId,
+            matchedPhrase?.l2Id,
+            Boolean(spoken.isRepair)
+          )
+        : false;
+      const prov = getDataProvenance(lastInputSourceRef.current);
+
+      setResearchEvents((prev) => {
+        const next: ResearchEventRecord[] = [
+          ...prev,
+          {
+            seq: researchSeqRef.current++,
+            timestampMs: now,
+            timestampIso: new Date(now).toISOString(),
+            elapsedMs: now - activeRun.startedAtMs,
+            taskId: activeRun.taskId,
+            participantId: activeRun.participantId,
+            controlMode: activeProfile.controlMode,
+            uiLayout: activeProfile.uiLayout,
+            commLocale: config.languages.commLocale,
+            eventType: 'UTTERANCE_SPOKEN',
+            source: lastInputSourceRef.current,
+            provenance: prov,
+            signal: spoken.phraseId,
+            screen: aacState.screen,
+            detail: spoken.speech,
+          },
+        ];
+        if (done) {
+          next.push({
+            seq: researchSeqRef.current++,
+            timestampMs: now,
+            timestampIso: new Date(now).toISOString(),
+            elapsedMs: now - activeRun.startedAtMs,
+            taskId: activeRun.taskId,
+            participantId: activeRun.participantId,
+            controlMode: activeProfile.controlMode,
+            uiLayout: activeProfile.uiLayout,
+            commLocale: config.languages.commLocale,
+            eventType: 'TASK_COMPLETE',
+            source: 'SYSTEM',
+            provenance: prov,
+            signal: 'COMPLETE',
+            screen: aacState.screen,
+            detail: `Completed in ${now - activeRun.startedAtMs} ms`,
+          });
+        }
+        return next;
+      });
+
+      const updatedRun: ResearchTaskRun = {
+        ...activeRun,
+        utteranceCount: activeRun.utteranceCount + 1,
+        completed: done,
+        completedAtMs: done ? now : null,
+        completionTimeMs: done ? now - activeRun.startedAtMs : null,
+      };
+      setActiveRun(updatedRun);
+      if (done) {
+        setCompletedRuns((prev) => [...prev, updatedRun]);
+      }
+    }
   }, [
     aacState.speechEventSeq,
     aacState.lastSpoken,
     aacState.utteranceHistory.length,
+    aacState.screen,
     activeProfile,
+    activeRun,
     config.selectedVoiceURI,
     config.languages.voiceLocale,
+    config.languages.commLocale,
+    config.l3Phrases,
     hapticAdapter,
   ]);
 
@@ -393,6 +513,75 @@ export const App: React.FC = () => {
     );
   }, []);
 
+  const appendResearchEvent = useCallback(
+    (params: {
+      eventType: ResearchEventType;
+      source: InputSource | 'SYSTEM';
+      provenance?: DataProvenance;
+      signal: string;
+      confidence?: number;
+      rmsMv?: number;
+      detail: string;
+      nowMs?: number;
+    }) => {
+      const now = params.nowMs ?? Date.now();
+      const prov = params.provenance ?? getDataProvenance(params.source);
+      const taskId = activeRun?.taskId ?? 'free-session';
+      const elapsedMs = activeRun ? now - activeRun.startedAtMs : 0;
+
+      setResearchEvents((prev) =>
+        [
+          ...prev,
+          {
+            seq: researchSeqRef.current++,
+            timestampMs: now,
+            timestampIso: new Date(now).toISOString(),
+            elapsedMs,
+            taskId,
+            participantId: activeRun?.participantId ?? (participantId.trim() || 'P01'),
+            controlMode: activeProfile.controlMode,
+            uiLayout: activeProfile.uiLayout,
+            commLocale: config.languages.commLocale,
+            eventType: params.eventType,
+            source: params.source,
+            provenance: prov,
+            signal: params.signal,
+            confidence: params.confidence,
+            rmsMv: params.rmsMv,
+            screen: aacState.screen,
+            detail: params.detail,
+          },
+        ].slice(-500)
+      );
+
+      if (activeRun && !activeRun.completed) {
+        setActiveRun((prev) => {
+          if (!prev || prev.completed) return prev;
+          const isAct = params.eventType === 'INPUT_ACCEPTED' && params.signal !== 'REST';
+          const isRej = params.eventType === 'INPUT_REJECTED';
+          const isFalse = params.eventType === 'FALSE_ACTIVATION';
+          return {
+            ...prev,
+            activationCount: prev.activationCount + (isAct ? 1 : 0),
+            rejectedInputCount: prev.rejectedInputCount + (isRej ? 1 : 0),
+            falseActivationCount: prev.falseActivationCount + (isFalse ? 1 : 0),
+            simulatedCount: prev.simulatedCount + (prov === 'SIMULATED' ? 1 : 0),
+            measuredCount: prev.measuredCount + (prov === 'MEASURED' ? 1 : 0),
+            touchCount: prev.touchCount + (prov === 'TOUCH' ? 1 : 0),
+          };
+        });
+      }
+    },
+    [
+      activeRun,
+      participantId,
+      activeProfile.controlMode,
+      activeProfile.uiLayout,
+      config.languages.commLocale,
+      aacState.screen,
+    ]
+  );
+
   const handleSendPacket = useCallback(
     (
       signal: MuscleSignal,
@@ -401,6 +590,7 @@ export const App: React.FC = () => {
         forceDuplicateSeq?: boolean;
         autoRestAfterMs?: number;
         sourceOverride?: InputSource;
+        rmsMv?: number;
       }
     ) => {
       const now = Date.now();
@@ -408,6 +598,8 @@ export const App: React.FC = () => {
         ? Math.max(1, seqCounterRef.current - 1)
         : seqCounterRef.current++;
       const pktSource: InputSource = options?.sourceOverride ?? 'SIMULATED';
+      const prov = getDataProvenance(pktSource);
+      lastInputSourceRef.current = pktSource;
 
       setArbiter((prevArbiter) => {
         const evalRes = evaluateInputPacket(
@@ -425,12 +617,27 @@ export const App: React.FC = () => {
         appendTelemetry({
           timestampMs: now,
           source: pktSource,
+          provenance: prov,
           signal: `#${seq} ${signal}`,
           confidence,
+          rmsMv: options?.rmsMv,
           accepted: evalRes.accepted,
           outcome: evalRes.accepted
             ? `→ ${evalRes.command}`
             : `REJECTED: ${evalRes.reason}`,
+        });
+
+        appendResearchEvent({
+          eventType: evalRes.accepted ? 'INPUT_ACCEPTED' : 'INPUT_REJECTED',
+          source: pktSource,
+          provenance: prov,
+          signal,
+          confidence,
+          rmsMv: options?.rmsMv,
+          detail: evalRes.accepted
+            ? `Mapped to ${evalRes.command}`
+            : `Rejected: ${evalRes.reason}`,
+          nowMs: now,
         });
 
         if (!evalRes.accepted) {
@@ -479,7 +686,7 @@ export const App: React.FC = () => {
         return evalRes.nextArbiter;
       });
     },
-    [activeProfile, appendTelemetry, dataCtx, hapticAdapter]
+    [activeProfile, appendTelemetry, appendResearchEvent, dataCtx, hapticAdapter]
   );
 
   // Intuitive keyboard simulation: ArrowUp/ArrowLeft = PREVIOUS, ArrowDown/ArrowRight = NEXT, Enter/C = CLENCH, Esc = BACK, Space = REST
@@ -530,6 +737,7 @@ export const App: React.FC = () => {
     appendTelemetry({
       timestampMs: Date.now(),
       source: 'SYSTEM',
+      provenance: 'SIMULATED',
       signal: nextConnected ? 'LINK_RESTORED' : 'LINK_LOST',
       accepted: nextConnected,
       outcome: nextConnected
@@ -537,6 +745,93 @@ export const App: React.FC = () => {
           ? 'Connected — Awaiting REST re-arm'
           : 'Connected — Armed'
         : 'Paused scanning',
+    });
+  };
+
+  const handleUpdateCalibration = (
+    emgCalibration: EmgCalibrationConfig,
+    minConfidence: number,
+    refractoryMs: number
+  ) => {
+    setConfig((prev) => ({
+      ...prev,
+      profiles: prev.profiles.map((p) =>
+        p.id === activeProfile.id
+          ? { ...p, emgCalibration, minConfidence, refractoryMs }
+          : p
+      ),
+    }));
+    appendResearchEvent({
+      eventType: 'CALIBRATION_APPLIED',
+      source: emgCalibration.calibrationSource === 'GUIDED_MEASURED' ? 'MEASURED_CSV' : 'SIMULATED',
+      provenance: emgCalibration.calibrationSource === 'GUIDED_MEASURED' ? 'MEASURED' : 'SIMULATED',
+      signal: 'CALIBRATION',
+      detail: `Rest=${emgCalibration.baselineRestMv}mV Clench=${emgCalibration.clenchThresholdMv}mV Conf=${Math.round(minConfidence * 100)}%`,
+    });
+  };
+
+  const handleStartResearchTask = () => {
+    const task = RESEARCH_TASKS.find((t) => t.id === selectedTaskId) ?? RESEARCH_TASKS[0];
+    const now = Date.now();
+    const run = createTaskRun({
+      task,
+      participantId,
+      controlMode: activeProfile.controlMode,
+      uiLayout: activeProfile.uiLayout,
+      commLocale: config.languages.commLocale,
+      nowMs: now,
+    });
+    setActiveRun(run);
+    setAacState(createInitialAacState());
+    setResearchEvents((prev) => [
+      ...prev,
+      {
+        seq: researchSeqRef.current++,
+        timestampMs: now,
+        timestampIso: new Date(now).toISOString(),
+        elapsedMs: 0,
+        taskId: run.taskId,
+        participantId: run.participantId,
+        controlMode: run.controlMode,
+        uiLayout: run.uiLayout,
+        commLocale: run.commLocale,
+        eventType: 'TASK_START',
+        source: 'SYSTEM',
+        provenance: 'SIMULATED',
+        signal: 'START',
+        screen: 'L1_CATEGORIES',
+        detail: run.taskTitle,
+      },
+    ]);
+  };
+
+  const handleCompleteTaskManually = () => {
+    if (!activeRun || activeRun.completed) return;
+    const now = Date.now();
+    const doneRun: ResearchTaskRun = {
+      ...activeRun,
+      completed: true,
+      completedAtMs: now,
+      completionTimeMs: now - activeRun.startedAtMs,
+    };
+    setActiveRun(doneRun);
+    setCompletedRuns((prev) => [...prev, doneRun]);
+    appendResearchEvent({
+      eventType: 'TASK_COMPLETE',
+      source: 'SYSTEM',
+      provenance: 'SIMULATED',
+      signal: 'MANUAL_COMPLETE',
+      detail: `Completed manually in ${doneRun.completionTimeMs} ms`,
+      nowMs: now,
+    });
+  };
+
+  const handleMarkFalseActivation = () => {
+    appendResearchEvent({
+      eventType: 'FALSE_ACTIVATION',
+      source: lastInputSourceRef.current,
+      signal: 'MARKED_FALSE',
+      detail: 'Researcher-marked false activation',
     });
   };
 
@@ -601,7 +896,7 @@ export const App: React.FC = () => {
           </div>
           <div>
             <h1 className="brand-title">
-              {tUi('app.title', uiLoc)} <span className="version-pill">v0.3.0</span>
+              {tUi('app.title', uiLoc)} <span className="version-pill">v0.4.0</span>
               <span
                 className={`status-tag ${
                   connectionState === 'DISCONNECTED' ? 'paused' : 'sim'
@@ -742,6 +1037,7 @@ export const App: React.FC = () => {
               scale15={scale15}
               scanProgressPct={scanProgressPct}
               onTouchTarget={(index) => {
+                lastInputSourceRef.current = 'TOUCH';
                 if (activeProfile.audioEarcons) playEarcon('SELECT');
                 setAacState((prev) =>
                   aacReducer(
@@ -752,10 +1048,21 @@ export const App: React.FC = () => {
                 );
               }}
               onStepDirection={(dir) => {
+                lastInputSourceRef.current = 'TOUCH';
                 if (activeProfile.audioEarcons) playEarcon(dir);
                 setAacState((prev) => aacReducer(prev, { type: dir }, dataCtx));
               }}
               onTouchConfirmModal={(confirm) => {
+                lastInputSourceRef.current = 'TOUCH';
+                if (!confirm) {
+                  appendResearchEvent({
+                    eventType: 'FALSE_ACTIVATION',
+                    source: 'TOUCH',
+                    provenance: 'TOUCH',
+                    signal: 'CANCEL_MODAL',
+                    detail: 'Confirmation modal cancelled (touch)',
+                  });
+                }
                 setAacState((prev) =>
                   aacReducer(
                     prev,
@@ -837,6 +1144,22 @@ export const App: React.FC = () => {
               onSendPacket={handleSendPacket}
               onToggleConnection={handleToggleConnection}
               onClearTelemetry={() => setTelemetry([])}
+              onUpdateCalibration={handleUpdateCalibration}
+              participantId={participantId}
+              onChangeParticipantId={setParticipantId}
+              selectedTaskId={selectedTaskId}
+              onSelectTaskId={setSelectedTaskId}
+              activeRun={activeRun}
+              completedRuns={completedRuns}
+              researchEvents={researchEvents}
+              onStartTask={handleStartResearchTask}
+              onCompleteTaskManually={handleCompleteTaskManually}
+              onMarkFalseActivation={handleMarkFalseActivation}
+              onClearResearchLogs={() => {
+                setResearchEvents([]);
+                setCompletedRuns([]);
+                setActiveRun(null);
+              }}
             />
           ) : (
             <>

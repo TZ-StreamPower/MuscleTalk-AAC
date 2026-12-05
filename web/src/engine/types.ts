@@ -55,7 +55,18 @@ export type WorkspaceMode = 'COMMUNICATION' | 'ENGINEERING_BENCH';
 
 export type ConnectionState = 'SIMULATED' | 'BLE_CONNECTED' | 'DISCONNECTED';
 
-export type InputSource = 'EMG_BLE' | 'SIMULATED' | 'SWITCH' | 'TOUCH';
+export type InputSource = 'EMG_BLE' | 'MEASURED_CSV' | 'SIMULATED' | 'SWITCH' | 'TOUCH';
+
+export type DataProvenance = 'SIMULATED' | 'MEASURED' | 'TOUCH';
+
+export interface EmgCalibrationConfig {
+  baselineRestMv: number;
+  clenchThresholdMv: number;
+  openThresholdMv: number;
+  smoothingWindowSamples: number;
+  calibrationSource: 'DEFAULT' | 'GUIDED_SIMULATED' | 'GUIDED_MEASURED';
+  calibratedAtIso?: string;
+}
 
 export type RejectionReason =
   | 'PAUSED_DISCONNECTED'
@@ -140,6 +151,7 @@ export interface UserProfile {
   speechRate: number;
   speechPitch: number;
   audioEarcons: boolean;
+  emgCalibration?: EmgCalibrationConfig;
 }
 
 export interface RawInputPacket {
@@ -279,8 +291,10 @@ export interface TelemetryEvent {
   id: string;
   timestampMs: number;
   source: InputSource | 'SYSTEM';
+  provenance: DataProvenance;
   signal: string;
   confidence?: number;
+  rmsMv?: number;
   accepted: boolean;
   outcome: string;
 }

@@ -36,11 +36,11 @@ describe('v0.3.1 Expanded AAC Corpus Validation (240+ Semantic Expressions, Mult
   const repairs = rawVocab.repairPhrases as FollowUpItem[];
   const tr = rawVocabTranslations as Record<string, any>;
 
-  it('contains >= 240 unique L3 semantic expressions while fitting uint8_t firmware refIndex (<= 255)', () => {
+  it('contains >= 240 unique L3 semantic expressions and fits uint16_t firmware refIndex (<= 65535)', () => {
     expect(l1s.length).toBe(8);
     expect(l2s.length).toBeGreaterThanOrEqual(28);
     expect(l3s.length).toBeGreaterThanOrEqual(240);
-    expect(l3s.length).toBeLessThanOrEqual(255);
+    expect(l3s.length).toBeLessThanOrEqual(65535);
     expect(repairs.length).toBeGreaterThanOrEqual(8);
   });
 
