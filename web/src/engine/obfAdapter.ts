@@ -40,6 +40,7 @@ export interface OpenBoardFormatFile {
 export function exportMuscleTalkBundle(params: {
   themeMode?: ThemeMode;
   languages?: LanguagePreferences;
+  aiSettings?: MuscleTalkConfigBundle['aiSettings'];
   activeProfileId: string;
   profiles: UserProfile[];
   l1Categories: L1Category[];
@@ -52,6 +53,7 @@ export function exportMuscleTalkBundle(params: {
     exportedAt: new Date().toISOString(),
     themeMode: params.themeMode,
     languages: params.languages,
+    aiSettings: params.aiSettings,
     activeProfileId: params.activeProfileId,
     profiles: params.profiles,
     l1Categories: params.l1Categories,
@@ -80,7 +82,11 @@ export function parseMuscleTalkBundle(
   }
 
   const obj = parsed as Partial<MuscleTalkConfigBundle> & { version?: string };
-  if (obj.version !== '0.3.0' && obj.version !== '0.2.0') {
+  if (
+    obj.version !== '0.5.0' &&
+    obj.version !== '0.3.0' &&
+    obj.version !== '0.2.0'
+  ) {
     throw new Error(`Unsupported MuscleTalk bundle version: ${String(obj.version)}`);
   }
 

@@ -6,11 +6,15 @@ import {
 } from '../engine/i18n';
 import { getAvailableVoices, speakUtterance } from '../engine/speech';
 import {
+  AiExtensionSettings,
   ControlMode,
   FollowUpItem,
   L1Category,
   L2Subcategory,
   L3Phrase,
+  L4ContextTag,
+  L4ProviderKind,
+  L4TonePreset,
   LanguagePreferences,
   LocaleCode,
   MuscleTalkConfigBundle,
@@ -20,6 +24,7 @@ import {
   UserProfile,
   WorkspaceMode,
 } from '../engine/types';
+import { DEFAULT_AI_SETTINGS } from '../engine/llmAdapter';
 import { ConfigManager } from './ConfigManager';
 
 type CompanionSettingsGroup =
@@ -27,6 +32,7 @@ type CompanionSettingsGroup =
   | 'languageVoice'
   | 'interaction'
   | 'accessibility'
+  | 'aiAssistant'
   | 'personalisation'
   | 'device'
   | 'research';
@@ -35,6 +41,7 @@ interface SettingsHierarchyPanelProps {
   themeMode: ThemeMode;
   scale15: boolean;
   languages: LanguagePreferences;
+  aiSettings?: AiExtensionSettings;
   profiles: UserProfile[];
   activeProfile: UserProfile;
   selectedVoiceURI: string;
@@ -46,6 +53,7 @@ interface SettingsHierarchyPanelProps {
   onSetThemeMode: (mode: ThemeMode) => void;
   onSetScale15: (scale15: boolean) => void;
   onSetLanguages: (langs: LanguagePreferences) => void;
+  onSetAiSettings?: (next: AiExtensionSettings) => void;
   onSelectProfileId: (id: string) => void;
   onUpdateProfile: (updated: UserProfile) => void;
   onSelectVoiceURI: (uri: string) => void;
@@ -72,6 +80,7 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
   themeMode,
   scale15,
   languages,
+  aiSettings = DEFAULT_AI_SETTINGS,
   profiles,
   activeProfile,
   selectedVoiceURI,
@@ -83,6 +92,7 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
   onSetThemeMode,
   onSetScale15,
   onSetLanguages,
+  onSetAiSettings,
   onSelectProfileId,
   onUpdateProfile,
   onSelectVoiceURI,
@@ -109,6 +119,7 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
     { id: 'languageVoice', labelKey: 'settings.languageVoice' },
     { id: 'interaction', labelKey: 'settings.interaction' },
     { id: 'accessibility', labelKey: 'settings.accessibility' },
+    { id: 'aiAssistant', labelKey: 'settings.aiAssistant' },
     { id: 'personalisation', labelKey: 'settings.personalisation' },
     { id: 'device', labelKey: 'settings.device' },
     { id: 'research', labelKey: 'settings.research' },
@@ -574,6 +585,178 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
                 onUpdateProfile({
                   ...activeProfile,
                   refractoryMs: Number(e.target.value),
+                })
+              }
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 4b. AI & Privacy (L4 Extended Expression) */}
+      {group === 'aiAssistant' && (
+        <div className="hig-list">
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">{tUi('settings.l4Enabled', uiLoc)}</div>
+              <div className="hig-row-sub">
+                All L1–L3 communication remains 100% offline. L4 always requires explicit confirmation before speech.
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={aiSettings.enabled}
+              onChange={(e) =>
+                onSetAiSettings?.({ ...aiSettings, enabled: e.target.checked })
+              }
+            />
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">{tUi('settings.l4Provider', uiLoc)}</div>
+              <div className="hig-row-sub">
+                Offline templates &amp; mock AI run locally with zero network or cost; Gemini/Claude use a local loopback gateway only.
+              </div>
+            </div>
+            <select
+              value={aiSettings.provider}
+              onChange={(e) =>
+                onSetAiSettings?.({
+                  ...aiSettings,
+                  provider: e.target.value as L4ProviderKind,
+                })
+              }
+            >
+              <option value="OFFLINE_TEMPLATES">Offline Templates (0 ms)</option>
+              <option value="MOCK_LOCAL">Mock Local AI (No Network)</option>
+              <option value="GEMINI_GATEWAY">Gemini via Local Gateway</option>
+              <option value="CLAUDE_GATEWAY">Claude via Local Gateway</option>
+            </select>
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">{tUi('settings.l4Tone', uiLoc)}</div>
+              <div className="hig-row-sub">
+                Shapes phrasing style without inventing facts, numbers, or preferences
+              </div>
+            </div>
+            <select
+              value={aiSettings.tone}
+              onChange={(e) =>
+                onSetAiSettings?.({
+                  ...aiSettings,
+                  tone: e.target.value as L4TonePreset,
+                })
+              }
+            >
+              <option value="NATURAL">Natural</option>
+              <option value="WARM_POLITE">Warm &amp; Polite</option>
+              <option value="DIRECT_CONCISE">Direct &amp; Concise</option>
+              <option value="PATIENT_PACE">Patient Pace</option>
+            </select>
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">{tUi('settings.l4Context', uiLoc)}</div>
+              <div className="hig-row-sub">
+                Explicit user-chosen conversational context (never inferred silently)
+              </div>
+            </div>
+            <select
+              value={aiSettings.explicitContext}
+              onChange={(e) =>
+                onSetAiSettings?.({
+                  ...aiSettings,
+                  explicitContext: e.target.value as L4ContextTag,
+                })
+              }
+            >
+              <option value="NONE">None</option>
+              <option value="FAMILY_PARTNER">Family / Partner</option>
+              <option value="CLINICIAN_CARE">Clinician / Care Team</option>
+              <option value="PUBLIC_SERVICE">Public / Shopping / Transit</option>
+              <option value="QUIET_FATIGUED">Low Energy / Fatigued</option>
+            </select>
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Combine Recent L3 Phrase</div>
+              <div className="hig-row-sub">
+                Optionally pair your prior spoken L3 selection with the current L3 seed
+              </div>
+            </div>
+            <select
+              value={aiSettings.combineRecentL3Count}
+              onChange={(e) =>
+                onSetAiSettings?.({
+                  ...aiSettings,
+                  combineRecentL3Count: Number(e.target.value) === 2 ? 2 : 1,
+                })
+              }
+            >
+              <option value={1}>Current L3 Seed Only</option>
+              <option value={2}>Current + Previous L3 Seed</option>
+            </select>
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Gateway Timeout</div>
+              <div className="hig-row-sub">
+                {aiSettings.timeoutMs} ms · Falls back automatically to offline templates on timeout or error
+              </div>
+            </div>
+            <input
+              type="range"
+              min={1000}
+              max={8000}
+              step={250}
+              value={aiSettings.timeoutMs}
+              onChange={(e) =>
+                onSetAiSettings?.({
+                  ...aiSettings,
+                  timeoutMs: Number(e.target.value),
+                })
+              }
+            />
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Allow Local Gateway Requests (Privacy Gate)</div>
+              <div className="hig-row-sub">
+                Off by default. Blocks all Gemini/Claude loopback gateway calls (`{aiSettings.gatewayUrl}`) until explicitly enabled.
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={aiSettings.privacyAllowExternalGateway}
+              onChange={(e) =>
+                onSetAiSettings?.({
+                  ...aiSettings,
+                  privacyAllowExternalGateway: e.target.checked,
+                })
+              }
+            />
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Record Private Text in L4 Telemetry</div>
+              <div className="hig-row-sub">
+                Off by default. Research logs record L4 latency and candidate slot (`1/2/3/Original/Cancel`) while redacting utterance text.
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={aiSettings.privacyLogCandidateText}
+              onChange={(e) =>
+                onSetAiSettings?.({
+                  ...aiSettings,
+                  privacyLogCandidateText: e.target.checked,
                 })
               }
             />

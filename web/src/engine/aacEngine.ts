@@ -6,14 +6,17 @@ import {
   localizePhrase,
   tUi,
 } from './i18n';
-import { LlmExpansionAdapter } from './llmAdapter';
+import { DEFAULT_AI_SETTINGS, LlmExpansionAdapter } from './llmAdapter';
 import {
   AacState,
   AccentKey,
+  AiExtensionSettings,
   FollowUpItem,
   L1Category,
   L2Subcategory,
   L3Phrase,
+  L4Candidate,
+  L4SelectionSlot,
   LanguagePreferences,
   LocaleCode,
   ScanTarget,
@@ -33,6 +36,7 @@ export interface AacDataContext {
   profile: UserProfile;
   themeMode?: ThemeMode;
   languages?: LanguagePreferences;
+  aiSettings?: AiExtensionSettings;
   workspaceMode?: WorkspaceMode;
   llmAdapter?: LlmExpansionAdapter;
 }
@@ -44,6 +48,13 @@ export type AacAction =
   | { type: 'IDLE' }
   | { type: 'DIRECT_ACTIVATE_INDEX'; index: number; timestampMs: number }
   | { type: 'CONFIRM_MODAL_DIRECT'; confirm: boolean; timestampMs: number }
+  | { type: 'L4_GENERATION_START' }
+  | {
+      type: 'L4_GENERATION_RESOLVE';
+      candidates: L4Candidate[];
+      fallbackUsed: boolean;
+      notice: string;
+    }
   | { type: 'BACK' }
   | { type: 'UNDO' }
   | { type: 'JUMP_QUICK_TALK' }
@@ -74,6 +85,9 @@ export function createInitialAacState(): AacState {
     pageIndex: 0,
     focusIndex: 0,
     activePhrase: null,
+    l4Candidates: null,
+    l4Status: 'IDLE',
+    l4Notice: null,
     pendingConfirm: null,
     pausedDisconnected: false,
     statusBanner: 'L1 · Select category',
@@ -82,6 +96,7 @@ export function createInitialAacState(): AacState {
     speechEventSeq: 0,
     pendingSettingMutation: null,
     mutationSeq: 0,
+    l4CancelSeq: 0,
   };
 }
 
@@ -268,6 +283,78 @@ function buildSettingsGroupTargets(
     ];
   }
 
+  if (group === 'aiAssistant') {
+    const ai = ctx.aiSettings ?? DEFAULT_AI_SETTINGS;
+    const provBadge =
+      ai.provider === 'OFFLINE_TEMPLATES'
+        ? 'Offline'
+        : ai.provider === 'MOCK_LOCAL'
+          ? 'Mock AI'
+          : ai.provider === 'GEMINI_GATEWAY'
+            ? 'Gemini GW'
+            : 'Claude GW';
+    const toneBadge =
+      ai.tone === 'NATURAL'
+        ? 'Natural'
+        : ai.tone === 'WARM_POLITE'
+          ? 'Polite'
+          : ai.tone === 'DIRECT_CONCISE'
+            ? 'Concise'
+            : 'Patient';
+    const ctxBadge =
+      ai.explicitContext === 'NONE'
+        ? 'None'
+        : ai.explicitContext === 'FAMILY_PARTNER'
+          ? 'Family'
+          : ai.explicitContext === 'CLINICIAN_CARE'
+            ? 'Care'
+            : ai.explicitContext === 'PUBLIC_SERVICE'
+              ? 'Public'
+              : 'Low Energy';
+    return [
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-l4-enabled',
+        label: tUi('settings.l4Enabled', uiLoc),
+        valueBadge: ai.enabled ? 'ON' : 'OFF',
+        levelTag: 'L4',
+        semanticDot: ai.enabled ? 'emerald' : 'slate',
+        icon: 'spark',
+        settingMutation: 'TOGGLE_L4_ENABLED',
+      },
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-l4-provider',
+        label: tUi('settings.l4Provider', uiLoc),
+        valueBadge: provBadge,
+        levelTag: 'AI',
+        semanticDot: 'blue',
+        icon: 'sensor',
+        settingMutation: 'CYCLE_L4_PROVIDER',
+      },
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-l4-tone',
+        label: tUi('settings.l4Tone', uiLoc),
+        valueBadge: toneBadge,
+        levelTag: 'TONE',
+        semanticDot: 'amber',
+        icon: 'heart',
+        settingMutation: 'CYCLE_L4_TONE',
+      },
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-l4-context',
+        label: tUi('settings.l4Context', uiLoc),
+        valueBadge: ctxBadge,
+        levelTag: 'CTX',
+        semanticDot: 'emerald',
+        icon: 'speech',
+        settingMutation: 'CYCLE_L4_CONTEXT',
+      },
+    ];
+  }
+
   // accessibility
   return [
     {
@@ -395,6 +482,7 @@ export function getVisibleScanTargets(
       { id: 'languageVoice', key: 'settings.languageVoice', dot: 'blue', icon: 'compass' },
       { id: 'interaction', key: 'settings.interaction', dot: 'emerald', icon: 'sensor' },
       { id: 'accessibility', key: 'settings.accessibility', dot: 'coral', icon: 'check' },
+      { id: 'aiAssistant', key: 'settings.aiAssistant', dot: 'blue', icon: 'spark' },
     ];
     targets = paginateIfGrid(groups, state, ctx, (g) => ({
       kind: 'SETTINGS_GROUP_ITEM',
@@ -447,8 +535,9 @@ export function getVisibleScanTargets(
       | { kind: 'PHRASE'; phrase: L3Phrase }
       | { kind: 'EXTEND'; seed: L3Phrase };
 
+    const aiEnabled = ctx.aiSettings?.enabled ?? true;
     const entries: L3OrExtend[] = list.map((phrase) => ({ kind: 'PHRASE', phrase }));
-    if (seedForL4 && seedForL4.l4Extendable) {
+    if (aiEnabled && seedForL4 && seedForL4.l4Extendable) {
       entries.push({ kind: 'EXTEND', seed: seedForL4 });
     }
 
@@ -484,38 +573,109 @@ export function getVisibleScanTargets(
       };
     });
   } else if (state.screen === 'L4_EXTENDED' && state.activePhrase) {
+    const ai = ctx.aiSettings ?? DEFAULT_AI_SETTINGS;
     const localizedSeed = localizePhrase(state.activePhrase, commLoc);
-    const candidates = ctx.llmAdapter
-      ? ctx.llmAdapter.expandSeed({
-          seedPhrase: localizedSeed,
-          locale: commLoc,
-          recentUtterances: state.utteranceHistory.slice(-3).map((u) => u.speech),
-        })
-      : [
-          {
-            id: `${localizedSeed.id}-l4-polite`,
-            label: 'Polite',
-            speech: localizedSeed.speech,
-            icon: 'heart' as const,
-            sourceAdapterId: 'builtin-stub',
-            isOfflineStub: true,
-          },
-        ];
+    const companionIds =
+      ai.combineRecentL3Count === 2
+        ? state.utteranceHistory
+            .filter((u) => u.level === 'L3' && u.phraseId !== localizedSeed.id)
+            .slice(-1)
+            .map((u) => u.phraseId)
+        : [];
+    const companionPhrases = companionIds
+      .map((id) => ctx.l3Phrases.find((p) => p.id === id))
+      .filter((p): p is L3Phrase => Boolean(p))
+      .map((p) => localizePhrase(p, commLoc));
 
-    targets = paginateIfGrid(candidates, state, ctx, (cand) => ({
-      kind: 'L4_CANDIDATE',
-      id: cand.id,
-      label: cand.label,
-      sublabel: cand.speech,
-      speech: cand.speech,
-      levelTag: 'L4',
-      semanticDot: 'blue',
-      icon: cand.icon,
-      accent: 'mutedBlue',
+    const resolvedCandidates =
+      state.l4Candidates && state.l4Candidates.length > 0
+        ? state.l4Candidates.slice(0, 3)
+        : ctx.llmAdapter
+          ? ctx.llmAdapter
+              .expandSeed({
+                seedPhrase: localizedSeed,
+                companionPhrases,
+                locale: commLoc,
+                explicitContext: ai.explicitContext,
+                tone: ai.tone,
+                recentUtterances: state.utteranceHistory
+                  .slice(-3)
+                  .map((u) => u.speech),
+              })
+              .slice(0, 3)
+          : [
+              {
+                id: `${localizedSeed.id}-l4-polite`,
+                label: 'Polite',
+                speech: localizedSeed.speech,
+                icon: 'heart' as const,
+                sourceAdapterId: 'builtin-stub',
+                isOfflineStub: true,
+                slot: 1 as const,
+              },
+            ];
+
+    type L4ScreenItem =
+      | { kind: 'CAND'; cand: L4Candidate; slotIdx: number }
+      | { kind: 'ORIG'; seed: L3Phrase }
+      | { kind: 'CANCEL' };
+
+    const l4Items: L4ScreenItem[] = resolvedCandidates.map((cand, slotIdx) => ({
+      kind: 'CAND',
+      cand,
+      slotIdx,
     }));
+    l4Items.push({ kind: 'ORIG', seed: localizedSeed });
+    l4Items.push({ kind: 'CANCEL' });
+
+    targets = paginateIfGrid(l4Items, state, ctx, (item) => {
+      if (item.kind === 'ORIG') {
+        return {
+          kind: 'L4_ORIGINAL_FALLBACK',
+          id: `l4-orig-${item.seed.id}`,
+          label: tUi('nav.speakOriginal', uiLoc),
+          sublabel: item.seed.speech,
+          speech: item.seed.speech,
+          levelTag: 'L3',
+          semanticDot: 'emerald',
+          icon: item.seed.icon,
+          accent: 'sage',
+          phraseRef: state.activePhrase ?? item.seed,
+          l4Slot: 'ORIGINAL_FALLBACK',
+        };
+      }
+      if (item.kind === 'CANCEL') {
+        return {
+          kind: 'L4_CANCEL',
+          id: 'l4-cancel',
+          label: tUi('nav.cancelL4', uiLoc),
+          sublabel: state.l4Notice ?? localizedSeed.label,
+          levelTag: 'ESC',
+          semanticDot: 'slate',
+          icon: 'back',
+          accent: 'stone',
+          l4Slot: 'CANCELLED',
+        };
+      }
+      const slotMap: L4SelectionSlot[] = ['CANDIDATE_1', 'CANDIDATE_2', 'CANDIDATE_3'];
+      return {
+        kind: 'L4_CANDIDATE',
+        id: item.cand.id,
+        label: item.cand.label,
+        sublabel: item.cand.speech,
+        speech: item.cand.speech,
+        levelTag: 'L4',
+        semanticDot: 'blue',
+        icon: item.cand.icon,
+        accent: 'mutedBlue',
+        phraseRef: state.activePhrase ?? localizedSeed,
+        l4Slot: slotMap[item.slotIdx] ?? 'CANDIDATE_1',
+      };
+    });
   } else if (state.screen === 'FOLLOWUP_VIEW' && state.activePhrase) {
     const seed = localizePhrase(state.activePhrase, commLoc);
     const accent = getL1Accent(ctx, seed.l1Id);
+    const aiEnabled = ctx.aiSettings?.enabled ?? true;
 
     type FollowEntry =
       | { kind: 'FU'; fu: FollowUpItem }
@@ -523,7 +683,7 @@ export function getVisibleScanTargets(
       | { kind: 'SAME' };
 
     const entries: FollowEntry[] = seed.followUps.map((fu) => ({ kind: 'FU', fu }));
-    if (seed.l4Extendable) {
+    if (aiEnabled && seed.l4Extendable) {
       entries.push({ kind: 'L4', seed });
     }
     entries.push({ kind: 'SAME' });
@@ -652,6 +812,7 @@ function commitUtterance(
     level: 'L3' | 'L4' | 'FOLLOWUP' | 'REPAIR';
     sourcePhrase?: L3Phrase;
     isRepair?: boolean;
+    l4Slot?: L4SelectionSlot;
   },
   timestampMs: number
 ): AacState {
@@ -664,6 +825,7 @@ function commitUtterance(
     timestampMs,
     level: payload.level,
     isRepair: payload.isRepair,
+    l4Slot: payload.l4Slot,
   };
 
   const nextHistory = [...state.utteranceHistory, entry].slice(-25);
@@ -678,6 +840,9 @@ function commitUtterance(
       ...state,
       screen: 'FOLLOWUP_VIEW',
       activePhrase: payload.sourcePhrase,
+      l4Candidates: null,
+      l4Status: 'IDLE',
+      l4Notice: null,
       pageIndex: 0,
       focusIndex: 0,
       pendingConfirm: null,
@@ -706,6 +871,9 @@ function commitUtterance(
     return {
       ...state,
       screen: 'L3_EXPRESSIONS',
+      l4Candidates: null,
+      l4Status: 'IDLE',
+      l4Notice: null,
       pageIndex: 0,
       focusIndex: 0,
       pendingConfirm: null,
@@ -753,6 +921,17 @@ function performBack(state: AacState): AacState {
         statusBanner: 'Returned',
       };
     case 'L4_EXTENDED':
+      return {
+        ...state,
+        screen: 'L3_EXPRESSIONS',
+        l4Candidates: null,
+        l4Status: 'IDLE',
+        l4Notice: null,
+        l4CancelSeq: state.l4CancelSeq + 1,
+        pageIndex: 0,
+        focusIndex: 0,
+        statusBanner: 'L3 Expressions',
+      };
     case 'FOLLOWUP_VIEW':
       return {
         ...state,
@@ -832,19 +1011,25 @@ function jumpQuickTalk(state: AacState, ctx: AacDataContext): AacState {
 }
 
 function countPageableItems(state: AacState, ctx: AacDataContext): number {
+  const aiEnabled = ctx.aiSettings?.enabled ?? true;
   if (state.screen === 'L1_CATEGORIES') return ctx.l1Categories.length + 2;
   if (state.screen === 'L2_SUBCATEGORIES') {
     return ctx.l2Subcategories.filter((s) => s.l1Id === state.activeL1Id).length;
   }
   if (state.screen === 'FAVOURITES_VIEW') {
     const favs = ctx.l3Phrases.filter((p) => p.favourite);
-    return favs.length + (favs[0]?.l4Extendable ? 1 : 0);
+    return favs.length + (aiEnabled && favs[0]?.l4Extendable ? 1 : 0);
   }
   if (state.screen === 'L3_EXPRESSIONS') {
     const list = ctx.l3Phrases.filter((p) => p.l2Id === state.activeL2Id);
     const seed = state.activePhrase ?? list[0];
-    return list.length + (seed?.l4Extendable ? 1 : 0);
+    return list.length + (aiEnabled && seed?.l4Extendable ? 1 : 0);
   }
+  if (state.screen === 'L4_EXTENDED') {
+    const candCount = state.l4Candidates ? state.l4Candidates.slice(0, 3).length : 3;
+    return candCount + 2; // candidates + Original Fallback + Cancel L4
+  }
+  if (state.screen === 'SETTINGS_ROOT') return 5;
   if (state.screen === 'REPAIR_VIEW') return ctx.repairPhrases.length;
   return 4;
 }
@@ -931,11 +1116,27 @@ function activateTarget(
         ...state,
         screen: 'L4_EXTENDED',
         activePhrase: seed,
+        l4Candidates: null,
+        l4Status: 'IDLE',
+        l4Notice: null,
         pageIndex: 0,
         focusIndex: 0,
         statusBanner: `L4 · ${seed.label}`,
       };
     }
+
+    case 'L4_CANCEL':
+      return {
+        ...state,
+        screen: 'L3_EXPRESSIONS',
+        l4Candidates: null,
+        l4Status: 'IDLE',
+        l4Notice: null,
+        l4CancelSeq: state.l4CancelSeq + 1,
+        pageIndex: 0,
+        focusIndex: 0,
+        statusBanner: 'Cancelled L4',
+      };
 
     case 'PAGE_NEXT': {
       const itemCount = countPageableItems(state, ctx);
@@ -951,12 +1152,13 @@ function activateTarget(
 
     case 'L3_ITEM':
     case 'L4_CANDIDATE':
+    case 'L4_ORIGINAL_FALLBACK':
     case 'FOLLOWUP_ITEM':
     case 'REPAIR_ITEM': {
       const speech = target.speech ?? target.label;
       const isRepair = target.kind === 'REPAIR_ITEM';
       const level: 'L3' | 'L4' | 'FOLLOWUP' | 'REPAIR' =
-        target.kind === 'L3_ITEM'
+        target.kind === 'L3_ITEM' || target.kind === 'L4_ORIGINAL_FALLBACK'
           ? 'L3'
           : target.kind === 'L4_CANDIDATE'
             ? 'L4'
@@ -964,7 +1166,13 @@ function activateTarget(
               ? 'FOLLOWUP'
               : 'REPAIR';
 
-      if (requiresExplicitConfirmation(ctx)) {
+      // Safety invariant: ALL L4 extended candidates require explicit user confirmation before speech!
+      const mustConfirm =
+        target.kind === 'L4_CANDIDATE' ||
+        target.kind === 'L4_ORIGINAL_FALLBACK' ||
+        requiresExplicitConfirmation(ctx);
+
+      if (mustConfirm) {
         return {
           ...state,
           activePhrase: target.phraseRef ?? state.activePhrase,
@@ -977,6 +1185,7 @@ function activateTarget(
             level,
             sourcePhrase: target.phraseRef,
             isRepair,
+            l4Slot: target.l4Slot,
             modalFocusIndex: 0,
           },
           statusBanner: target.label,
@@ -993,6 +1202,7 @@ function activateTarget(
           level,
           sourcePhrase: target.phraseRef,
           isRepair,
+          l4Slot: target.l4Slot,
         },
         timestampMs
       );
@@ -1042,6 +1252,29 @@ export function aacReducer(
       statusBanner: action.connected
         ? 'Connected — Resumed'
         : 'Disconnected — Paused',
+    };
+  }
+
+  if (action.type === 'L4_GENERATION_START') {
+    if (state.screen !== 'L4_EXTENDED') return state;
+    return {
+      ...state,
+      l4Status: 'GENERATING',
+      l4Notice: 'Generating L4 options...',
+      statusBanner: 'Generating L4 options...',
+    };
+  }
+
+  if (action.type === 'L4_GENERATION_RESOLVE') {
+    if (state.screen !== 'L4_EXTENDED') return state;
+    return {
+      ...state,
+      l4Candidates: action.candidates.slice(0, 3),
+      l4Status: action.fallbackUsed ? 'FALLBACK_OFFLINE' : 'READY',
+      l4Notice: action.notice,
+      pageIndex: 0,
+      focusIndex: 0,
+      statusBanner: action.notice,
     };
   }
 
@@ -1122,6 +1355,7 @@ export function aacReducer(
           level: state.pendingConfirm.level,
           sourcePhrase: state.pendingConfirm.sourcePhrase,
           isRepair: state.pendingConfirm.isRepair,
+          l4Slot: state.pendingConfirm.l4Slot,
         },
         action.timestampMs
       );
@@ -1156,6 +1390,7 @@ export function aacReducer(
           level: state.pendingConfirm.level,
           sourcePhrase: state.pendingConfirm.sourcePhrase,
           isRepair: state.pendingConfirm.isRepair,
+          l4Slot: state.pendingConfirm.l4Slot,
         },
         action.timestampMs
       );

@@ -11,6 +11,7 @@
 #include "input_arbiter.h"
 #include "aac_state_machine.h"
 #include "haptic_adapter.h"
+#include "l4_audio_bridge.h"
 
 static void testMissingConfidenceAndExperimentalGuardrails() {
   MtInputArbiter arb;
@@ -110,6 +111,48 @@ static void testL1ToL4AndResearchConfirmationLock() {
   MtHapticAdapter hap;
   assert(!hap.isHardwareAttached());
   assert(!hap.trigger(HAPTIC_SELECT));
+
+  // Verify v0.5.0 L4 mandatory confirmation, Original Fallback, Cancel L4 & Audio Bridge framing
+  MtAacStateMachine smL4;
+  smL4.setProfileIndex(2);
+  smL4.setResearchMode(false);
+  smL4.jumpQuickTalk();
+  assert(smL4.screen() == SCR_L3_EXPRESSIONS);
+
+  MtScanTarget targets[MtAacStateMachine::MAX_TARGETS];
+  const size_t l3Count = smL4.buildTargets(targets);
+  int l4OpenIdx = -1;
+  for (size_t i = 0; i < l3Count; ++i) {
+    if (targets[i].kind == TGT_L4_OPEN) {
+      l4OpenIdx = static_cast<int>(i);
+      break;
+    }
+  }
+  assert(l4OpenIdx >= 0);
+  assert(smL4.activateTargetAt(static_cast<uint8_t>(l4OpenIdx)) == nullptr);
+  assert(smL4.screen() == SCR_L4_EXTENDED);
+
+  const size_t l4Count = smL4.buildTargets(targets);
+  assert(l4Count >= 5);
+  assert(targets[0].kind == TGT_L4_CANDIDATE);
+  assert(targets[3].kind == TGT_L4_ORIGINAL);
+  assert(targets[4].kind == TGT_L4_CANCEL);
+
+  // Selecting an L4 candidate MUST open confirmation modal even when profile explicitConfirmation == false!
+  assert(smL4.activateTargetAt(0) == nullptr);
+  assert(smL4.hasPendingConfirm());
+  // Cancel modal, then test TGT_L4_CANCEL returns to SCR_L3_EXPRESSIONS
+  assert(smL4.confirmModalDirect(false) == nullptr);
+  assert(!smL4.hasPendingConfirm());
+  assert(smL4.activateTargetAt(4) == nullptr);
+  assert(smL4.screen() == SCR_L3_EXPRESSIONS);
+
+  char bridgeFrame[320];
+  const size_t frameLen = MtL4AudioBridge::formatTtsHandoffFrame(
+      bridgeFrame, sizeof(bridgeFrame), "l4-1", LANG_ZH_HANS, "请给我一点时间。");
+  assert(frameLen > 0);
+  assert(strstr(bridgeFrame, "[L4_TTS_REQ]") == bridgeFrame);
+  assert(strstr(bridgeFrame, "\"locale\":\"zh-Hans\"") != nullptr);
 }
 
 int main() {

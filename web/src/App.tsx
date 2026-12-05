@@ -10,6 +10,7 @@ import { ReservedNoopHapticAdapter } from './engine/hapticAdapter';
 import {
   DEVICE_SUPPORTED_LOCALES,
   getLanguageDescriptor,
+  localizePhrase,
   tUi,
 } from './engine/i18n';
 import {
@@ -17,7 +18,12 @@ import {
   evaluateInputPacket,
   setArbiterConnection,
 } from './engine/inputFilter';
-import { OfflineStubLlmAdapter } from './engine/llmAdapter';
+import {
+  DEFAULT_AI_SETTINGS,
+  generateL4CandidatesWithFallback,
+  MockIntelligentL4Provider,
+  OfflineStubLlmAdapter,
+} from './engine/llmAdapter';
 import {
   deriveGroundTruthReplayAnomaly,
   getDataProvenance,
@@ -25,6 +31,7 @@ import {
 import {
   createTaskRun,
   isTaskCompletedByUtterance,
+  redactPrivateSpeechText,
   RESEARCH_TASKS,
   ResearchEventRecord,
   ResearchEventType,
@@ -33,6 +40,7 @@ import {
 import { cancelSpeech, playEarcon, speakUtterance } from './engine/speech';
 import {
   AacState,
+  AiExtensionSettings,
   ConnectionState,
   ControlMode,
   DataProvenance,
@@ -43,7 +51,10 @@ import {
   L1Category,
   L2Subcategory,
   L3Phrase,
+  L4ContextTag,
+  L4ProviderKind,
   L4StubTemplate,
+  L4TonePreset,
   LanguagePreferences,
   LocaleCode,
   MuscleSignal,
@@ -68,6 +79,7 @@ type CompanionSection = 'settings' | 'vocabulary';
 interface PersistedConfig {
   themeMode: ThemeMode;
   languages: LanguagePreferences;
+  aiSettings: AiExtensionSettings;
   activeProfileId: string;
   profiles: UserProfile[];
   l1Categories: L1Category[];
@@ -85,6 +97,7 @@ function getDefaultConfig(): PersistedConfig {
       commLocale: 'en',
       voiceLocale: 'en',
     },
+    aiSettings: { ...DEFAULT_AI_SETTINGS },
     activeProfileId:
       (rawProfiles[2] as UserProfile)?.id ?? (rawProfiles[0] as UserProfile).id,
     profiles: structuredClone(rawProfiles) as UserProfile[],
@@ -115,6 +128,10 @@ function loadPersistedConfig(): PersistedConfig {
         uiLocale: 'en',
         commLocale: 'en',
         voiceLocale: 'en',
+      },
+      aiSettings: {
+        ...DEFAULT_AI_SETTINGS,
+        ...(parsed.aiSettings ?? {}),
       },
       activeProfileId: parsed.activeProfileId ?? rawProfiles[0].id,
       profiles: parsed.profiles,
@@ -160,6 +177,7 @@ export const App: React.FC = () => {
   const lastInputSourceRef = useRef<InputSource | 'SYSTEM'>('SIMULATED');
   const lastHandledSpeechSeqRef = useRef<number>(0);
   const lastHandledMutationSeqRef = useRef<number>(0);
+  const lastHandledL4CancelSeqRef = useRef<number>(0);
   const prevHistoryLenRef = useRef<number>(0);
 
   const llmAdapter = useMemo(
@@ -169,6 +187,7 @@ export const App: React.FC = () => {
       ),
     []
   );
+  const mockL4Provider = useMemo(() => new MockIntelligentL4Provider(95), []);
   const hapticAdapter = useMemo(() => new ReservedNoopHapticAdapter(), []);
 
   const activeProfile = useMemo(
@@ -192,6 +211,7 @@ export const App: React.FC = () => {
       profile: activeProfile,
       themeMode: config.themeMode,
       languages: config.languages,
+      aiSettings: config.aiSettings,
       workspaceMode,
       llmAdapter,
     }),
@@ -327,6 +347,56 @@ export const App: React.FC = () => {
           return updateProf({
             requireRestBetweenActions: !prof.requireRestBetweenActions,
           });
+        case 'TOGGLE_L4_ENABLED':
+          return {
+            ...prev,
+            aiSettings: {
+              ...prev.aiSettings,
+              enabled: !prev.aiSettings.enabled,
+            },
+          };
+        case 'CYCLE_L4_PROVIDER': {
+          // On-device muscle cycling stays strictly between safe offline/mock providers (no accidental gateway switch)
+          const safeProviders: L4ProviderKind[] = ['OFFLINE_TEMPLATES', 'MOCK_LOCAL'];
+          return {
+            ...prev,
+            aiSettings: {
+              ...prev.aiSettings,
+              provider: cycleInArray(safeProviders, prev.aiSettings.provider),
+            },
+          };
+        }
+        case 'CYCLE_L4_TONE': {
+          const tones: L4TonePreset[] = [
+            'NATURAL',
+            'WARM_POLITE',
+            'DIRECT_CONCISE',
+            'PATIENT_PACE',
+          ];
+          return {
+            ...prev,
+            aiSettings: {
+              ...prev.aiSettings,
+              tone: cycleInArray(tones, prev.aiSettings.tone),
+            },
+          };
+        }
+        case 'CYCLE_L4_CONTEXT': {
+          const ctxs: L4ContextTag[] = [
+            'NONE',
+            'FAMILY_PARTNER',
+            'CLINICIAN_CARE',
+            'PUBLIC_SERVICE',
+            'QUIET_FATIGUED',
+          ];
+          return {
+            ...prev,
+            aiSettings: {
+              ...prev.aiSettings,
+              explicitContext: cycleInArray(ctxs, prev.aiSettings.explicitContext),
+            },
+          };
+        }
       }
     });
   }, [aacState.mutationSeq, aacState.pendingSettingMutation]);
@@ -398,6 +468,8 @@ export const App: React.FC = () => {
           )
         : false;
       const prov = getDataProvenance(lastInputSourceRef.current);
+      const allowPrivate = config.aiSettings.privacyLogCandidateText;
+      const redactedSpeech = redactPrivateSpeechText(spoken.speech, allowPrivate);
 
       setResearchEvents((prev) => {
         const next: ResearchEventRecord[] = [
@@ -417,10 +489,32 @@ export const App: React.FC = () => {
             source: lastInputSourceRef.current,
             provenance: prov,
             signal: spoken.phraseId,
+            l4Slot: spoken.l4Slot,
             screen: aacState.screen,
-            detail: spoken.speech,
+            detail: redactedSpeech,
           },
         ];
+        if (spoken.l4Slot) {
+          next.push({
+            seq: researchSeqRef.current++,
+            timestampMs: now,
+            timestampIso: new Date(now).toISOString(),
+            elapsedMs: now - activeRun.startedAtMs,
+            taskId: activeRun.taskId,
+            participantId: activeRun.participantId,
+            datasetLabel: activeRun.datasetLabel,
+            controlMode: activeProfile.controlMode,
+            uiLayout: activeProfile.uiLayout,
+            commLocale: config.languages.commLocale,
+            eventType: 'L4_SELECTION',
+            source: lastInputSourceRef.current,
+            provenance: prov,
+            signal: spoken.l4Slot,
+            l4Slot: spoken.l4Slot,
+            screen: aacState.screen,
+            detail: `L4 slot=${spoken.l4Slot} text=${redactedSpeech}`,
+          });
+        }
         if (done) {
           next.push({
             seq: researchSeqRef.current++,
@@ -444,9 +538,19 @@ export const App: React.FC = () => {
         return next;
       });
 
+      const isL4Cand =
+        spoken.l4Slot === 'CANDIDATE_1' ||
+        spoken.l4Slot === 'CANDIDATE_2' ||
+        spoken.l4Slot === 'CANDIDATE_3';
+      const isL4Orig = spoken.l4Slot === 'ORIGINAL_FALLBACK';
+
       const updatedRun: ResearchTaskRun = {
         ...activeRun,
         utteranceCount: activeRun.utteranceCount + 1,
+        l4CandidateSelectedCount:
+          activeRun.l4CandidateSelectedCount + (isL4Cand ? 1 : 0),
+        l4OriginalFallbackCount:
+          activeRun.l4OriginalFallbackCount + (isL4Orig ? 1 : 0),
         completed: done,
         completedAtMs: done ? now : null,
         completionTimeMs: done ? now - activeRun.startedAtMs : null,
@@ -466,8 +570,170 @@ export const App: React.FC = () => {
     config.selectedVoiceURI,
     config.languages.voiceLocale,
     config.languages.commLocale,
+    config.aiSettings.privacyLogCandidateText,
     config.l3Phrases,
     hapticAdapter,
+  ]);
+
+  // Log explicit L4 cancellations with privacy-by-default redaction
+  useEffect(() => {
+    if (aacState.l4CancelSeq <= lastHandledL4CancelSeqRef.current) return;
+    lastHandledL4CancelSeqRef.current = aacState.l4CancelSeq;
+    const now = Date.now();
+    setResearchEvents((prev) =>
+      [
+        ...prev,
+        {
+          seq: researchSeqRef.current++,
+          timestampMs: now,
+          timestampIso: new Date(now).toISOString(),
+          elapsedMs: activeRun ? now - activeRun.startedAtMs : 0,
+          taskId: activeRun?.taskId ?? 'free-session',
+          participantId: activeRun?.participantId ?? (participantId.trim() || 'P01'),
+          datasetLabel: activeRun?.datasetLabel ?? 'INTERACTIVE_SIM',
+          controlMode: activeProfile.controlMode,
+          uiLayout: activeProfile.uiLayout,
+          commLocale: config.languages.commLocale,
+          eventType: 'L4_SELECTION' as const,
+          source: lastInputSourceRef.current,
+          provenance: getDataProvenance(lastInputSourceRef.current),
+          signal: 'CANCELLED',
+          l4Slot: 'CANCELLED',
+          screen: aacState.screen,
+          detail: 'L4 cancelled -> returned to L3 without speaking',
+        },
+      ].slice(-500)
+    );
+  }, [
+    aacState.l4CancelSeq,
+    aacState.screen,
+    activeRun,
+    participantId,
+    activeProfile.controlMode,
+    activeProfile.uiLayout,
+    config.languages.commLocale,
+  ]);
+
+  // Orchestrate L4 Extended candidate generation (offline templates, mock local AI, or loopback gateway)
+  useEffect(() => {
+    if (
+      aacState.screen !== 'L4_EXTENDED' ||
+      !aacState.activePhrase ||
+      aacState.l4Status !== 'IDLE'
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const commLoc = config.languages.commLocale;
+    const localizedSeed = localizePhrase(aacState.activePhrase, commLoc);
+    const companionIds =
+      config.aiSettings.combineRecentL3Count === 2
+        ? aacState.utteranceHistory
+            .filter((u) => u.level === 'L3' && u.phraseId !== localizedSeed.id)
+            .slice(-1)
+            .map((u) => u.phraseId)
+        : [];
+    const companionPhrases = companionIds
+      .map((id) => config.l3Phrases.find((p) => p.id === id))
+      .filter((p): p is L3Phrase => Boolean(p))
+      .map((p) => localizePhrase(p, commLoc));
+
+    if (config.aiSettings.provider !== 'OFFLINE_TEMPLATES') {
+      setAacState((prev) => aacReducer(prev, { type: 'L4_GENERATION_START' }, dataCtx));
+    }
+
+    generateL4CandidatesWithFallback({
+      request: {
+        seedPhrase: localizedSeed,
+        companionPhrases,
+        locale: commLoc,
+        explicitContext: config.aiSettings.explicitContext,
+        tone: config.aiSettings.tone,
+      },
+      settings: config.aiSettings,
+      offlineAdapter: llmAdapter,
+      mockProvider: mockL4Provider,
+    }).then((outcome) => {
+      if (cancelled) return;
+      setAacState((prev) =>
+        aacReducer(
+          prev,
+          {
+            type: 'L4_GENERATION_RESOLVE',
+            candidates: outcome.candidates,
+            fallbackUsed: outcome.fallbackUsed,
+            notice: outcome.notice,
+          },
+          dataCtx
+        )
+      );
+
+      const now = Date.now();
+      const allowPrivate = config.aiSettings.privacyLogCandidateText;
+      const previewDetail = allowPrivate
+        ? outcome.candidates.map((c) => c.speech).join(' | ')
+        : '[REDACTED_PRIVATE_TEXT]';
+
+      setResearchEvents((prev) =>
+        [
+          ...prev,
+          {
+            seq: researchSeqRef.current++,
+            timestampMs: now,
+            timestampIso: new Date(now).toISOString(),
+            elapsedMs: activeRun ? now - activeRun.startedAtMs : 0,
+            taskId: activeRun?.taskId ?? 'free-session',
+            participantId: activeRun?.participantId ?? (participantId.trim() || 'P01'),
+            datasetLabel: activeRun?.datasetLabel ?? 'INTERACTIVE_SIM',
+            controlMode: activeProfile.controlMode,
+            uiLayout: activeProfile.uiLayout,
+            commLocale: commLoc,
+            eventType: 'L4_GENERATED' as const,
+            source: 'SYSTEM' as const,
+            provenance: 'SIMULATED' as const,
+            signal: outcome.providerUsed,
+            l4LatencyMs: outcome.latencyMs,
+            l4Provider: outcome.providerUsed,
+            screen: 'L4_EXTENDED',
+            detail: `provider=${outcome.providerUsed} latency=${outcome.latencyMs}ms fallback=${outcome.fallbackUsed} candidates=${outcome.candidates.length} text=${previewDetail}`,
+          },
+        ].slice(-500)
+      );
+
+      if (activeRun && !activeRun.completed) {
+        setActiveRun((prev) =>
+          prev
+            ? {
+                ...prev,
+                l4GenerationCount: prev.l4GenerationCount + 1,
+                l4TotalLatencyMs: prev.l4TotalLatencyMs + outcome.latencyMs,
+                l4FallbackCount:
+                  prev.l4FallbackCount + (outcome.fallbackUsed ? 1 : 0),
+              }
+            : prev
+        );
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    aacState.screen,
+    aacState.activePhrase,
+    aacState.l4Status,
+    aacState.utteranceHistory,
+    config.aiSettings,
+    config.languages.commLocale,
+    config.l3Phrases,
+    dataCtx,
+    llmAdapter,
+    mockL4Provider,
+    activeRun,
+    participantId,
+    activeProfile.controlMode,
+    activeProfile.uiLayout,
   ]);
 
   // Binary Auto-Scanning Timer
@@ -971,7 +1237,7 @@ export const App: React.FC = () => {
           </div>
           <div>
             <h1 className="brand-title">
-              {tUi('app.title', uiLoc)} <span className="version-pill">v0.4.1</span>
+              {tUi('app.title', uiLoc)} <span className="version-pill">v0.5.0</span>
               <span
                 className={`status-tag ${
                   connectionState === 'DISCONNECTED' ? 'paused' : 'sim'
@@ -1274,6 +1540,7 @@ export const App: React.FC = () => {
                   themeMode={config.themeMode}
                   scale15={scale15}
                   languages={config.languages}
+                  aiSettings={config.aiSettings}
                   profiles={config.profiles}
                   activeProfile={activeProfile}
                   selectedVoiceURI={config.selectedVoiceURI}
@@ -1288,6 +1555,9 @@ export const App: React.FC = () => {
                   onSetScale15={setScale15}
                   onSetLanguages={(languages) =>
                     setConfig((prev) => ({ ...prev, languages }))
+                  }
+                  onSetAiSettings={(aiSettings) =>
+                    setConfig((prev) => ({ ...prev, aiSettings }))
                   }
                   onSelectProfileId={(activeProfileId) =>
                     setConfig((prev) => ({ ...prev, activeProfileId }))

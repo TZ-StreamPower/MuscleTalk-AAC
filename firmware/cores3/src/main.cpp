@@ -5,6 +5,7 @@
 #include "ble_input_adapter.h"
 #include "offline_audio.h"
 #include "haptic_adapter.h"
+#include "l4_audio_bridge.h"
 
 namespace {
 M5Canvas g_canvas(&M5.Display);
@@ -444,7 +445,14 @@ void dispatchPacket(const MtInputPacket& pkt, uint32_t nowMs) {
     g_lastAutoScanTickMs = nowMs;
     if (spokenId != nullptr) {
       g_haptics.trigger(HAPTIC_CONFIRM);
-      g_audio.speakPhraseClip(spokenId, g_aac.locale());
+      if (!g_audio.speakPhraseClip(spokenId, g_aac.locale())) {
+        char bridgeBuf[320];
+        if (MtL4AudioBridge::formatTtsHandoffFrame(
+                bridgeBuf, sizeof(bridgeBuf), spokenId, g_aac.locale(),
+                g_aac.statusLine()) > 0) {
+          Serial.println(bridgeBuf);
+        }
+      }
       Serial.printf("[SPEAK] id=%s text=\"%s\"\n", spokenId, g_aac.statusLine());
     } else {
       g_haptics.trigger(HAPTIC_SELECT);
@@ -548,7 +556,14 @@ void loop() {
     const char* spokenId = g_aac.selectFocused();
     g_lastAutoScanTickMs = nowMs;
     if (spokenId) {
-      g_audio.speakPhraseClip(spokenId, g_aac.locale());
+      if (!g_audio.speakPhraseClip(spokenId, g_aac.locale())) {
+        char bridgeBuf[320];
+        if (MtL4AudioBridge::formatTtsHandoffFrame(
+                bridgeBuf, sizeof(bridgeBuf), spokenId, g_aac.locale(),
+                g_aac.statusLine()) > 0) {
+          Serial.println(bridgeBuf);
+        }
+      }
     } else {
       g_audio.playEarcon(EARCON_SELECT);
     }
@@ -569,7 +584,14 @@ void loop() {
         const bool confirm = (touch.x < 160);
         const char* spokenId = g_aac.confirmModalDirect(confirm);
         if (spokenId) {
-          g_audio.speakPhraseClip(spokenId, g_aac.locale());
+          if (!g_audio.speakPhraseClip(spokenId, g_aac.locale())) {
+        char bridgeBuf[320];
+        if (MtL4AudioBridge::formatTtsHandoffFrame(
+                bridgeBuf, sizeof(bridgeBuf), spokenId, g_aac.locale(),
+                g_aac.statusLine()) > 0) {
+          Serial.println(bridgeBuf);
+        }
+      }
         } else {
           g_audio.playEarcon(EARCON_UNDO);
         }
@@ -596,7 +618,14 @@ void loop() {
               g_audio.stopPlayback();
               g_audio.playEarcon(EARCON_UNDO);
             } else if (spokenId) {
-              g_audio.speakPhraseClip(spokenId, g_aac.locale());
+              if (!g_audio.speakPhraseClip(spokenId, g_aac.locale())) {
+        char bridgeBuf[320];
+        if (MtL4AudioBridge::formatTtsHandoffFrame(
+                bridgeBuf, sizeof(bridgeBuf), spokenId, g_aac.locale(),
+                g_aac.statusLine()) > 0) {
+          Serial.println(bridgeBuf);
+        }
+      }
             } else {
               g_audio.playEarcon(EARCON_SELECT);
             }

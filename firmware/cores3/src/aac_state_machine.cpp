@@ -32,7 +32,7 @@ MtAacStateMachine::MtAacStateMachine()
       pendingIsRepair_(false),
       pausedDisconnected_(false),
       historyCount_(0),
-      statusMsg_("MuscleTalk v0.4.0") {
+      statusMsg_("MuscleTalk v0.5.0") {
   titleBuf_[0] = '\0';
   pageLabelBuf_[0] = '\0';
   pendingSpeechBuf_[0] = '\0';
@@ -257,7 +257,7 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
                  baseSpeech, sfx ? sfx : "");
       }
       pushContent({TGT_L4_CANDIDATE,
-                   static_cast<uint8_t>(i),
+                   static_cast<uint16_t>(i),
                    tpl.id,
                    pick(locale_, tpl.labelEn, tpl.labelZh),
                    l4SpeechBufs_[i],
@@ -268,6 +268,28 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
                    ACCENT_MUTED_BLUE,
                    false});
     }
+    pushContent({TGT_L4_ORIGINAL,
+                 static_cast<uint16_t>(activePhraseIdx_),
+                 seed.id,
+                 pick(locale_, "Speak Original (L3)", "播报原句 (L3)"),
+                 baseSpeech,
+                 nullptr,
+                 baseSpeech,
+                 "L3",
+                 seed.icon,
+                 ACCENT_SAGE,
+                 false});
+    pushContent({TGT_L4_CANCEL,
+                 0,
+                 "l4-cancel",
+                 pick(locale_, "Cancel L4", "取消扩展"),
+                 pick(locale_, seed.labelEn, seed.labelZh),
+                 nullptr,
+                 nullptr,
+                 "ESC",
+                 ICON_BACK,
+                 ACCENT_STONE,
+                 false});
   } else if (screen_ == SCR_FOLLOWUP_VIEW && activePhraseIdx_ >= 0 &&
              activePhraseIdx_ < static_cast<int32_t>(MT_L3_COUNT)) {
     const MtL3Phrase& seed = MT_L3_PHRASES[activePhraseIdx_];
@@ -550,6 +572,13 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
       }
       return nullptr;
 
+    case TGT_L4_CANCEL:
+      screen_ = SCR_L3_EXPRESSIONS;
+      pageIndex_ = 0;
+      focusIndex_ = 0;
+      statusMsg_ = "Cancelled L4";
+      return nullptr;
+
     case TGT_PAGE_NEXT:
       pageIndex_ = static_cast<uint8_t>(
           (pageIndex_ + 1) % (tgt.refIndex > 0 ? tgt.refIndex : 1));
@@ -558,14 +587,18 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
 
     case TGT_L3_ITEM:
     case TGT_L4_CANDIDATE:
+    case TGT_L4_ORIGINAL:
     case TGT_FOLLOWUP_ITEM:
     case TGT_REPAIR_ITEM: {
       const int32_t srcPhrase =
-          (tgt.kind == TGT_L3_ITEM) ? static_cast<int32_t>(tgt.refIndex) : -1;
+          (tgt.kind == TGT_L3_ITEM || tgt.kind == TGT_L4_ORIGINAL)
+              ? static_cast<int32_t>(tgt.refIndex)
+              : -1;
       const bool isL4 = (tgt.kind == TGT_L4_CANDIDATE);
       const bool isRep = (tgt.kind == TGT_REPAIR_ITEM);
 
-      if (requiresConfirmation()) {
+      // L4 candidates and original fallback from L4 ALWAYS require confirmation before speech
+      if (isL4 || tgt.kind == TGT_L4_ORIGINAL || requiresConfirmation()) {
         confirmPending_ = true;
         confirmFocusIndex_ = 0;
         pendingId_ = tgt.id;

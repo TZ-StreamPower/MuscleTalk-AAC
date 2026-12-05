@@ -356,9 +356,11 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
                   <div className="cs3-confirm-box">
                     <div className="cs3-confirm-tag">
                       {tUi('confirm.header', uiLoc)}
-                      {ctx.workspaceMode === 'ENGINEERING_BENCH'
-                        ? ` · ${tUi('confirm.researchLock', uiLoc)}`
-                        : ''}
+                      {state.pendingConfirm.level === 'L4'
+                        ? ` · ${tUi('confirm.l4Lock', uiLoc)}`
+                        : ctx.workspaceMode === 'ENGINEERING_BENCH'
+                          ? ` · ${tUi('confirm.researchLock', uiLoc)}`
+                          : ''}
                     </div>
                     <div className="cs3-confirm-speech">
                       “{state.pendingConfirm.speech}”

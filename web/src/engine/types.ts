@@ -139,6 +139,44 @@ export interface L4StubTemplate {
   icon: IconId;
 }
 
+export type L4ProviderKind =
+  | 'OFFLINE_TEMPLATES'
+  | 'MOCK_LOCAL'
+  | 'GEMINI_GATEWAY'
+  | 'CLAUDE_GATEWAY';
+
+export type L4TonePreset =
+  | 'NATURAL'
+  | 'WARM_POLITE'
+  | 'DIRECT_CONCISE'
+  | 'PATIENT_PACE';
+
+export type L4ContextTag =
+  | 'NONE'
+  | 'FAMILY_PARTNER'
+  | 'CLINICIAN_CARE'
+  | 'PUBLIC_SERVICE'
+  | 'QUIET_FATIGUED';
+
+export type L4SelectionSlot =
+  | 'CANDIDATE_1'
+  | 'CANDIDATE_2'
+  | 'CANDIDATE_3'
+  | 'ORIGINAL_FALLBACK'
+  | 'CANCELLED';
+
+export interface AiExtensionSettings {
+  enabled: boolean;
+  provider: L4ProviderKind;
+  tone: L4TonePreset;
+  explicitContext: L4ContextTag;
+  combineRecentL3Count: 1 | 2;
+  gatewayUrl: string;
+  timeoutMs: number;
+  privacyAllowExternalGateway: boolean;
+  privacyLogCandidateText: boolean;
+}
+
 export interface L4Candidate {
   id: string;
   label: string;
@@ -146,6 +184,7 @@ export interface L4Candidate {
   icon: IconId;
   sourceAdapterId: string;
   isOfflineStub: boolean;
+  slot?: 1 | 2 | 3;
 }
 
 export interface UserProfile {
@@ -194,7 +233,8 @@ export type SettingsGroupId =
   | 'appearance'
   | 'languageVoice'
   | 'interaction'
-  | 'accessibility';
+  | 'accessibility'
+  | 'aiAssistant';
 
 export type SettingMutationKey =
   | 'TOGGLE_THEME'
@@ -206,7 +246,11 @@ export type SettingMutationKey =
   | 'CYCLE_SCAN_SPEED'
   | 'TOGGLE_CONFIRM'
   | 'TOGGLE_EARCONS'
-  | 'TOGGLE_REST_REARM';
+  | 'TOGGLE_REST_REARM'
+  | 'TOGGLE_L4_ENABLED'
+  | 'CYCLE_L4_PROVIDER'
+  | 'CYCLE_L4_TONE'
+  | 'CYCLE_L4_CONTEXT';
 
 export type ScreenId =
   | 'L1_CATEGORIES'
@@ -228,6 +272,7 @@ export interface UtteranceEntry {
   timestampMs: number;
   level: 'L3' | 'L4' | 'FOLLOWUP' | 'REPAIR';
   isRepair?: boolean;
+  l4Slot?: L4SelectionSlot;
 }
 
 export interface PendingConfirmation {
@@ -239,6 +284,7 @@ export interface PendingConfirmation {
   level: 'L3' | 'L4' | 'FOLLOWUP' | 'REPAIR';
   sourcePhrase?: L3Phrase;
   isRepair?: boolean;
+  l4Slot?: L4SelectionSlot;
   modalFocusIndex: 0 | 1;
 }
 
@@ -252,6 +298,8 @@ export type ScanTargetKind =
   | 'L3_ITEM'
   | 'L4_OPEN'
   | 'L4_CANDIDATE'
+  | 'L4_ORIGINAL_FALLBACK'
+  | 'L4_CANCEL'
   | 'FOLLOWUP_ITEM'
   | 'REPAIR_ITEM'
   | 'PAGE_NEXT'
@@ -276,6 +324,7 @@ export interface ScanTarget {
   isDock?: boolean;
   hasChevron?: boolean;
   phraseRef?: L3Phrase;
+  l4Slot?: L4SelectionSlot;
   settingsGroupRef?: SettingsGroupId;
   settingMutation?: SettingMutationKey;
 }
@@ -289,6 +338,9 @@ export interface AacState {
   pageIndex: number;
   focusIndex: number;
   activePhrase: L3Phrase | null;
+  l4Candidates: L4Candidate[] | null;
+  l4Status: 'IDLE' | 'GENERATING' | 'READY' | 'FALLBACK_OFFLINE';
+  l4Notice: string | null;
   pendingConfirm: PendingConfirmation | null;
   pausedDisconnected: boolean;
   statusBanner: string;
@@ -297,6 +349,7 @@ export interface AacState {
   speechEventSeq: number;
   pendingSettingMutation: SettingMutationKey | null;
   mutationSeq: number;
+  l4CancelSeq: number;
 }
 
 export interface TelemetryEvent {
@@ -312,10 +365,11 @@ export interface TelemetryEvent {
 }
 
 export interface MuscleTalkConfigBundle {
-  version: '0.3.0' | '0.2.0';
+  version: '0.5.0' | '0.3.0' | '0.2.0';
   exportedAt: string;
   themeMode?: ThemeMode;
   languages?: LanguagePreferences;
+  aiSettings?: AiExtensionSettings;
   activeProfileId: string;
   profiles: UserProfile[];
   l1Categories: L1Category[];

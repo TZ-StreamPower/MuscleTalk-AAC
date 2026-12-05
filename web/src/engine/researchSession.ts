@@ -76,12 +76,21 @@ export type ResearchEventType =
   | 'INPUT_ACCEPTED'
   | 'INPUT_REJECTED'
   | 'UTTERANCE_SPOKEN'
+  | 'L4_GENERATED'
+  | 'L4_SELECTION'
   | 'FALSE_ACTIVATION'
   | 'CLASSIFICATION_ERROR'
   | 'SELECTION_ERROR'
   | 'INTENTIONAL_CANCEL'
   | 'CALIBRATION_APPLIED'
   | 'CONNECTION_CHANGE';
+
+export function redactPrivateSpeechText(
+  speechText: string,
+  allowPrivateText = false
+): string {
+  return allowPrivateText ? speechText : '[REDACTED_PRIVATE_TEXT]';
+}
 
 export interface ResearchEventRecord {
   seq: number;
@@ -101,6 +110,9 @@ export interface ResearchEventRecord {
   intendedSignal?: string;
   confidence?: number;
   rmsMv?: number;
+  l4LatencyMs?: number;
+  l4Provider?: string;
+  l4Slot?: string;
   screen: string;
   detail: string;
 }
@@ -124,6 +136,11 @@ export interface ResearchTaskRun {
   rejectedInputCount: number;
   intentionalCancelCount: number;
   utteranceCount: number;
+  l4GenerationCount: number;
+  l4TotalLatencyMs: number;
+  l4CandidateSelectedCount: number;
+  l4OriginalFallbackCount: number;
+  l4FallbackCount: number;
   simulatedCount: number;
   measuredCount: number;
   touchCount: number;
@@ -158,6 +175,11 @@ export function createTaskRun(params: {
     rejectedInputCount: 0,
     intentionalCancelCount: 0,
     utteranceCount: 0,
+    l4GenerationCount: 0,
+    l4TotalLatencyMs: 0,
+    l4CandidateSelectedCount: 0,
+    l4OriginalFallbackCount: 0,
+    l4FallbackCount: 0,
     simulatedCount: 0,
     measuredCount: 0,
     touchCount: 0,
@@ -204,6 +226,9 @@ export function exportResearchEventsCsv(events: ResearchEventRecord[]): string {
     'intended_signal',
     'confidence',
     'rms_mv',
+    'l4_latency_ms',
+    'l4_provider',
+    'l4_slot',
     'screen',
     'detail',
   ].join(',');
@@ -227,6 +252,9 @@ export function exportResearchEventsCsv(events: ResearchEventRecord[]): string {
       e.intendedSignal ?? '',
       e.confidence ?? '',
       e.rmsMv ?? '',
+      e.l4LatencyMs ?? '',
+      e.l4Provider ?? '',
+      e.l4Slot ?? '',
       e.screen,
       e.detail,
     ]
@@ -261,6 +289,11 @@ export function exportResearchSummaryCsv(runs: ResearchTaskRun[]): string {
     'simulated_events',
     'measured_events',
     'touch_events',
+    'l4_generation_count',
+    'l4_mean_latency_ms',
+    'l4_candidate_selected_count',
+    'l4_original_fallback_count',
+    'l4_fallback_count',
   ].join(',');
 
   const rows = runs.map((r) =>
@@ -287,6 +320,13 @@ export function exportResearchSummaryCsv(runs: ResearchTaskRun[]): string {
       r.simulatedCount,
       r.measuredCount,
       r.touchCount,
+      r.l4GenerationCount,
+      r.l4GenerationCount > 0
+        ? Math.round(r.l4TotalLatencyMs / r.l4GenerationCount)
+        : '',
+      r.l4CandidateSelectedCount,
+      r.l4OriginalFallbackCount,
+      r.l4FallbackCount,
     ]
       .map(csvCell)
       .join(',')
@@ -491,13 +531,14 @@ export function runReplayTraceThroughResearchEngine(params: {
     if (state.speechEventSeq > prevSpeechSeq && state.lastSpoken) {
       run.utteranceCount++;
       const spoken = state.lastSpoken;
+      const allowPrivateText = Boolean(params.ctx.aiSettings?.privacyLogCandidateText);
       pushEv(
         frame.timestampMs,
         'UTTERANCE_SPOKEN',
         frame.source,
         spoken.phraseId,
         state.screen,
-        spoken.speech
+        redactPrivateSpeechText(spoken.speech, allowPrivateText)
       );
       const matched = params.ctx.l3Phrases.find((p) => p.id === spoken.phraseId);
       if (
