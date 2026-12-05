@@ -1,64 +1,85 @@
 {
-  "version": "0.2.0",
-  "reference": "Warm editorial Claude-inspired visual language adapted for 320x240 M5Stack CoreS3 across Carousel, Single-Focus, and 2x2 Grid layouts",
-  "colors": {
-    "canvas": "#FAF9F5",
-    "surface": "#FFFFFF",
-    "card": "#F3F1EA",
-    "cardMuted": "#EFECE4",
-    "cardHover": "#EAE6DC",
-    "border": "#DFDBD2",
-    "borderStrong": "#C5BFB3",
-    "ink": "#191816",
-    "inkSecondary": "#5C5852",
-    "inkMuted": "#858078",
-    "accents": {
-      "terracotta": {
-        "base": "#C96442",
-        "soft": "#F6E7E1",
-        "dark": "#9E482B",
-        "role": "Active focus ring, primary selection confirmation, Quick Talk & Repair"
-      },
-      "mutedBlue": {
-        "base": "#4A6B82",
-        "soft": "#E6EEF3",
-        "dark": "#334E61",
-        "role": "Health & Rehab categories, directional/step navigation feedback"
-      },
-      "sage": {
-        "base": "#5B7B65",
-        "soft": "#E7EFE9",
-        "dark": "#3F5947",
-        "role": "Daily Needs & Wellbeing, confirmed utterance, verified hardware BLE link"
-      },
-      "stone": {
-        "base": "#78736A",
-        "soft": "#ECEAE4",
-        "dark": "#545049",
-        "role": "Positioning, Family & Leisure categories, simulated connection indicator, utility dock"
-      }
+  "version": "0.3.0",
+  "direction": "Industrial-minimal hardware interface inspired by early Apple iPod, Apple HIG, and precision ceramic/graphite desktop instruments",
+  "themes": {
+    "dark": {
+      "id": "dark",
+      "label": "Graphite Black",
+      "shellBg": "#0E1013",
+      "bezelBody": "#191B1F",
+      "bezelGroove": "#111316",
+      "paddleSurface": "#2A2D34",
+      "paddleBorder": "#3B3F48",
+      "canvas": "#0B0C0E",
+      "surface": "#15181D",
+      "row": "#16181D",
+      "rowAlt": "#121418",
+      "rowHover": "#1D2027",
+      "border": "#242831",
+      "borderStrong": "#363B47",
+      "ink": "#F5F7FA",
+      "inkSecondary": "#99A0AE",
+      "inkMuted": "#686F7D",
+      "focusBg": "#211E13",
+      "focusBorder": "#E8C245",
+      "focusInk": "#FFFFFF",
+      "focusTag": "#F4CE4E",
+      "statusLed": "#38E065"
     },
-    "semantic": {
-      "warning": "#B87333",
-      "warningSoft": "#F7EDE0",
-      "danger": "#B54434",
-      "dangerSoft": "#F8E5E2"
+    "light": {
+      "id": "light",
+      "label": "Ceramic White",
+      "shellBg": "#ECEEF2",
+      "bezelBody": "#E2E5EA",
+      "bezelGroove": "#CFD3DA",
+      "paddleSurface": "#D7DBE2",
+      "paddleBorder": "#B8BEC8",
+      "canvas": "#FFFFFF",
+      "surface": "#FFFFFF",
+      "row": "#FFFFFF",
+      "rowAlt": "#F6F7F9",
+      "rowHover": "#F0F3F7",
+      "border": "#E3E6EC",
+      "borderStrong": "#C8CDD7",
+      "ink": "#111317",
+      "inkSecondary": "#5E6570",
+      "inkMuted": "#8B929E",
+      "focusBg": "#E6F1FA",
+      "focusBorder": "#1D78D6",
+      "focusInk": "#0C0E12",
+      "focusTag": "#1668BD",
+      "statusLed": "#30C85A"
     }
+  },
+  "semantic": {
+    "amber": "#E8C245",
+    "emerald": "#35D063",
+    "emeraldSoftDark": "#122B1C",
+    "emeraldSoftLight": "#E5F7EC",
+    "signalBlue": "#3B93F2",
+    "signalBlueSoftDark": "#142438",
+    "signalBlueSoftLight": "#E6F1FC",
+    "coral": "#EB5757",
+    "coralSoftDark": "#30171A",
+    "coralSoftLight": "#FCEAEA",
+    "slate": "#8A929F"
   },
   "cores3": {
     "width": 320,
     "height": 240,
     "headerHeight": 24,
-    "utteranceBarHeight": 30,
-    "stageHeight": 150,
-    "dockHeight": 36,
-    "focusBorderWidth": 3,
-    "cardRadius": 7,
-    "layouts": ["CAROUSEL", "SINGLE_FOCUS", "GRID_2X2"]
+    "subbarHeight": 22,
+    "stageHeight": 160,
+    "dockHeight": 34,
+    "listVisibleRows": 4,
+    "rowRadius": 5,
+    "focusBorderWidth": 2,
+    "layouts": ["INDUSTRIAL_LIST", "CAROUSEL", "SINGLE_FOCUS", "GRID_2X2"]
   },
   "motion": {
-    "transitionFastMs": 120,
-    "transitionBaseMs": 150,
+    "pressFeedbackMs": 110,
+    "transitionFastMs": 110,
+    "transitionBaseMs": 140,
     "easing": "cubic-bezier(0.2, 0, 0, 1)"
   }
 }

@@ -3,9 +3,17 @@
 #include <stdio.h>
 #include <string.h>
 
+namespace {
+const char* pick(MtLangLocale loc, const char* en, const char* zh) {
+  return (loc == LANG_ZH_HANS && zh && zh[0] != '\0') ? zh : en;
+}
+}  // namespace
+
 MtAacStateMachine::MtAacStateMachine()
-    : profileIndex_(1 < MT_PROFILE_COUNT ? 1 : 0),
-      layoutOverride_(MT_PROFILES[1 < MT_PROFILE_COUNT ? 1 : 0].uiLayout),
+    : profileIndex_(2 < MT_PROFILE_COUNT ? 2 : 0),
+      layoutOverride_(LAYOUT_INDUSTRIAL_LIST),
+      darkTheme_(true),
+      locale_(LANG_EN),
       researchMode_(false),
       screen_(SCR_L1_CATEGORIES),
       returnScreen_(SCR_L1_CATEGORIES),
@@ -24,7 +32,7 @@ MtAacStateMachine::MtAacStateMachine()
       pendingIsRepair_(false),
       pausedDisconnected_(false),
       historyCount_(0),
-      statusMsg_("L1 Categories - Select a domain") {
+      statusMsg_("MuscleTalk v0.3.0") {
   titleBuf_[0] = '\0';
   pageLabelBuf_[0] = '\0';
   pendingSpeechBuf_[0] = '\0';
@@ -33,30 +41,21 @@ MtAacStateMachine::MtAacStateMachine()
 void MtAacStateMachine::setProfileIndex(uint8_t idx) {
   if (MT_PROFILE_COUNT == 0) return;
   profileIndex_ = static_cast<uint8_t>(idx % MT_PROFILE_COUNT);
-  layoutOverride_ = MT_PROFILES[profileIndex_].uiLayout;
   statusMsg_ = MT_PROFILES[profileIndex_].name;
 }
 
 void MtAacStateMachine::cycleLayout() {
   layoutOverride_ = static_cast<MtUiLayout>((layoutOverride_ + 1) % LAYOUT_COUNT);
-  statusMsg_ = (layoutOverride_ == LAYOUT_CAROUSEL)
-                   ? "Layout: Carousel"
-                   : (layoutOverride_ == LAYOUT_SINGLE_FOCUS)
-                         ? "Layout: Single Focus"
-                         : "Layout: 2x2 Grid";
   pageIndex_ = 0;
   focusIndex_ = 0;
 }
 
 void MtAacStateMachine::setPausedDisconnected(bool paused) {
   pausedDisconnected_ = paused;
-  statusMsg_ = paused ? "Disconnected - Paused safely" : "Connected - Send REST to re-arm";
+  statusMsg_ = paused ? "Disconnected - Paused" : "Connected - Send REST";
 }
 
 const char* MtAacStateMachine::statusLine() const {
-  if (screen_ == SCR_L4_EXTENDED) {
-    return "L4 Offline Stub (LLM Reserved)";
-  }
   if (historyCount_ > 0) {
     return history_[historyCount_ - 1].speechBuf;
   }
@@ -66,23 +65,25 @@ const char* MtAacStateMachine::statusLine() const {
 const char* MtAacStateMachine::screenTitle() const {
   switch (screen_) {
     case SCR_L1_CATEGORIES:
-      return "L1 . Categories";
-    case SCR_L2_SUBCATEGORIES:
-      snprintf(titleBuf_, sizeof(titleBuf_), "L2 . %s",
-               MT_L1_CATEGORIES[activeL1Idx_ % MT_L1_COUNT].label);
-      return titleBuf_;
-    case SCR_L3_EXPRESSIONS:
-      snprintf(titleBuf_, sizeof(titleBuf_), "L3 . %s",
-               MT_L2_SUBCATEGORIES[activeL2Idx_ % MT_L2_COUNT].shortLabel);
-      return titleBuf_;
+      return pick(locale_, "MuscleTalk", "肌语 MuscleTalk");
+    case SCR_L2_SUBCATEGORIES: {
+      const MtL1Category& c = MT_L1_CATEGORIES[activeL1Idx_ % MT_L1_COUNT];
+      return pick(locale_, c.labelEn, c.labelZh);
+    }
+    case SCR_L3_EXPRESSIONS: {
+      const MtL2Subcategory& s = MT_L2_SUBCATEGORIES[activeL2Idx_ % MT_L2_COUNT];
+      return pick(locale_, s.shortLabelEn, s.shortLabelZh);
+    }
     case SCR_L4_EXTENDED:
-      return "L4 . Extended";
+      return pick(locale_, "L4 Extended", "L4 扩展表达");
     case SCR_FOLLOWUP_VIEW:
-      return "Follow-ups";
+      return pick(locale_, "Follow-ups", "后续表达");
     case SCR_FAVOURITES_VIEW:
-      return "* Favourites";
+      return pick(locale_, "Favourites", "常用收藏");
     case SCR_REPAIR_VIEW:
-      return "Conversation Repair";
+      return pick(locale_, "Repair", "沟通澄清");
+    case SCR_SETTINGS:
+      return pick(locale_, "Settings", "系统设置");
   }
   return "MuscleTalk";
 }
@@ -99,40 +100,86 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
 
   if (screen_ == SCR_L1_CATEGORIES) {
     for (size_t i = 0; i < MT_L1_COUNT; ++i) {
+      const MtL1Category& c = MT_L1_CATEGORIES[i];
       pushContent({TGT_L1_ITEM,
                    static_cast<uint8_t>(i),
-                   MT_L1_CATEGORIES[i].id,
-                   MT_L1_CATEGORIES[i].label,
-                   MT_L1_CATEGORIES[i].subtitle,
+                   c.id,
+                   pick(locale_, c.labelEn, c.labelZh),
+                   pick(locale_, c.subtitleEn, c.subtitleZh),
+                   nullptr,
                    nullptr,
                    "L1",
-                   MT_L1_CATEGORIES[i].icon,
-                   MT_L1_CATEGORIES[i].accent,
+                   c.icon,
+                   c.accent,
                    false});
     }
     pushContent({TGT_FAVOURITES_HUB,
                  0,
                  "favourites",
-                 "Favourites",
-                 "Starred expressions",
+                 pick(locale_, "Favourites", "常用收藏"),
+                 pick(locale_, "Starred expressions", "已收藏的常用词条"),
+                 nullptr,
                  nullptr,
                  "FAV",
                  ICON_STAR,
-                 ACCENT_TERRACOTTA,
+                 ACCENT_SAGE,
                  false});
+    pushContent({TGT_SETTINGS_OPEN,
+                 0,
+                 "settings-open",
+                 pick(locale_, "Settings", "系统设置"),
+                 pick(locale_, "Theme, Language & Mode", "主题、语言与交互模式"),
+                 nullptr,
+                 nullptr,
+                 "SYS",
+                 ICON_SETTINGS,
+                 ACCENT_STONE,
+                 false});
+  } else if (screen_ == SCR_SETTINGS) {
+    const char* themeVal = darkTheme_
+                               ? pick(locale_, "Graphite", "石墨黑")
+                               : pick(locale_, "Ceramic", "陶瓷白");
+    const char* layoutVal =
+        (layoutOverride_ == LAYOUT_INDUSTRIAL_LIST)
+            ? pick(locale_, "List", "列表")
+            : (layoutOverride_ == LAYOUT_CAROUSEL)
+                  ? pick(locale_, "Carousel", "轮播")
+                  : (layoutOverride_ == LAYOUT_SINGLE_FOCUS)
+                        ? pick(locale_, "Single", "单卡")
+                        : pick(locale_, "Grid", "宫格");
+    const char* langVal = (locale_ == LANG_ZH_HANS) ? "简体中文" : "English";
+    const char* modeVal =
+        (activeProfile().controlMode == MODE_BINARY_SCAN)
+            ? "SCAN"
+            : (activeProfile().controlMode == MODE_TWO_COMMAND) ? "2-CMD" : "DIR";
+
+    pushContent({TGT_SETTING_ACTION, SET_THEME, "set-theme",
+                 pick(locale_, "Appearance", "界面主题"), nullptr, themeVal,
+                 nullptr, "UI", ICON_SUN, ACCENT_TERRACOTTA, false});
+    pushContent({TGT_SETTING_ACTION, SET_LAYOUT, "set-layout",
+                 pick(locale_, "Layout", "屏幕布局"), nullptr, layoutVal,
+                 nullptr, "UI", ICON_NOTE, ACCENT_MUTED_BLUE, false});
+    pushContent({TGT_SETTING_ACTION, SET_LANG, "set-lang",
+                 pick(locale_, "Language", "语言切换"), nullptr, langVal,
+                 nullptr, "I18N", ICON_COMPASS, ACCENT_SAGE, false});
+    pushContent({TGT_SETTING_ACTION, SET_PROFILE, "set-mode",
+                 pick(locale_, "Input Mode", "控制模式"), nullptr, modeVal,
+                 nullptr, "MODE", ICON_SENSOR, ACCENT_MUTED_BLUE, false});
   } else if (screen_ == SCR_L2_SUBCATEGORIES) {
     const uint8_t safeL1 = static_cast<uint8_t>(activeL1Idx_ % MT_L1_COUNT);
     const MtAccent acc = MT_L1_CATEGORIES[safeL1].accent;
     for (size_t i = 0; i < MT_L2_COUNT; ++i) {
-      if (MT_L2_SUBCATEGORIES[i].l1Index == safeL1) {
+      const MtL2Subcategory& sub = MT_L2_SUBCATEGORIES[i];
+      if (sub.l1Index == safeL1) {
         pushContent({TGT_L2_ITEM,
                      static_cast<uint8_t>(i),
-                     MT_L2_SUBCATEGORIES[i].id,
-                     MT_L2_SUBCATEGORIES[i].shortLabel,
-                     MT_L2_SUBCATEGORIES[i].label,
+                     sub.id,
+                     pick(locale_, sub.shortLabelEn, sub.shortLabelZh),
+                     pick(locale_, sub.labelEn, sub.labelZh),
+                     nullptr,
                      nullptr,
                      "L2",
-                     MT_L2_SUBCATEGORIES[i].icon,
+                     sub.icon,
                      acc,
                      false});
       }
@@ -143,25 +190,28 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
     bool activeMatches = false;
 
     for (size_t i = 0; i < MT_L3_COUNT; ++i) {
+      const MtL3Phrase& ph = MT_L3_PHRASES[i];
       const bool ok = (screen_ == SCR_FAVOURITES_VIEW)
-                          ? MT_L3_PHRASES[i].defaultFavourite
-                          : (MT_L3_PHRASES[i].l2Index == safeL2);
+                          ? ph.defaultFavourite
+                          : (ph.l2Index == safeL2);
       if (!ok) continue;
       if (firstMatchIdx < 0) firstMatchIdx = static_cast<int16_t>(i);
       if (static_cast<int16_t>(i) == activePhraseIdx_) activeMatches = true;
 
       const MtAccent acc =
           (screen_ == SCR_FAVOURITES_VIEW)
-              ? ACCENT_TERRACOTTA
-              : MT_L1_CATEGORIES[MT_L3_PHRASES[i].l1Index % MT_L1_COUNT].accent;
+              ? ACCENT_SAGE
+              : MT_L1_CATEGORIES[ph.l1Index % MT_L1_COUNT].accent;
+      const char* sp = pick(locale_, ph.speechEn, ph.speechZh);
       pushContent({TGT_L3_ITEM,
                    static_cast<uint8_t>(i),
-                   MT_L3_PHRASES[i].id,
-                   MT_L3_PHRASES[i].label,
-                   MT_L3_PHRASES[i].speech,
-                   MT_L3_PHRASES[i].speech,
+                   ph.id,
+                   pick(locale_, ph.labelEn, ph.labelZh),
+                   sp,
+                   nullptr,
+                   sp,
                    "L3",
-                   MT_L3_PHRASES[i].icon,
+                   ph.icon,
                    acc,
                    false});
     }
@@ -169,11 +219,13 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
     const int16_t seedIdx = activeMatches ? activePhraseIdx_ : firstMatchIdx;
     if (seedIdx >= 0 && seedIdx < static_cast<int16_t>(MT_L3_COUNT) &&
         MT_L3_PHRASES[seedIdx].l4Extendable) {
+      const MtL3Phrase& seed = MT_L3_PHRASES[seedIdx];
       pushContent({TGT_L4_OPEN,
                    static_cast<uint8_t>(seedIdx),
                    "l4-open",
-                   "Extend (L4)",
-                   MT_L3_PHRASES[seedIdx].label,
+                   pick(locale_, "Extend (L4)", "扩展表达 (L4)"),
+                   pick(locale_, seed.labelEn, seed.labelZh),
+                   nullptr,
                    nullptr,
                    "L4",
                    ICON_SPARK,
@@ -183,25 +235,33 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
   } else if (screen_ == SCR_L4_EXTENDED && activePhraseIdx_ >= 0 &&
              activePhraseIdx_ < static_cast<int16_t>(MT_L3_COUNT)) {
     const MtL3Phrase& seed = MT_L3_PHRASES[activePhraseIdx_];
+    const char* baseSpeech = pick(locale_, seed.speechEn, seed.speechZh);
     for (size_t i = 0; i < MT_L4_STUB_COUNT; ++i) {
       const MtL4StubTemplate& tpl = MT_L4_STUBS[i];
-      if (tpl.prefix && tpl.prefix[0] != '\0') {
-        char lowered = seed.speech[0];
-        if (!(seed.speech[0] == 'I' &&
-              (seed.speech[1] == ' ' || seed.speech[1] == '\''))) {
-          lowered = static_cast<char>(tolower(static_cast<unsigned char>(seed.speech[0])));
+      const char* pfx = pick(locale_, tpl.prefixEn, tpl.prefixZh);
+      const char* sfx = pick(locale_, tpl.suffixEn, tpl.suffixZh);
+      if (pfx && pfx[0] != '\0') {
+        if (locale_ == LANG_EN &&
+            !(baseSpeech[0] == 'I' &&
+              (baseSpeech[1] == ' ' || baseSpeech[1] == '\''))) {
+          const char lowered =
+              static_cast<char>(tolower(static_cast<unsigned char>(baseSpeech[0])));
+          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s%c%s",
+                   pfx, lowered, baseSpeech + 1);
+        } else {
+          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s%s",
+                   pfx, baseSpeech);
         }
-        snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s%c%s",
-                 tpl.prefix, lowered, seed.speech + 1);
       } else {
         snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s%s",
-                 seed.speech, tpl.suffix ? tpl.suffix : "");
+                 baseSpeech, sfx ? sfx : "");
       }
       pushContent({TGT_L4_CANDIDATE,
                    static_cast<uint8_t>(i),
                    tpl.id,
-                   tpl.label,
+                   pick(locale_, tpl.labelEn, tpl.labelZh),
                    l4SpeechBufs_[i],
+                   nullptr,
                    l4SpeechBufs_[i],
                    "L4",
                    tpl.icon,
@@ -213,14 +273,17 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
     const MtL3Phrase& seed = MT_L3_PHRASES[activePhraseIdx_];
     const MtAccent acc = MT_L1_CATEGORIES[seed.l1Index % MT_L1_COUNT].accent;
     for (uint8_t i = 0; i < seed.followUpCount && i < MT_MAX_FOLLOWUPS; ++i) {
+      const MtFollowUp& fu = seed.followUps[i];
+      const char* sp = pick(locale_, fu.speechEn, fu.speechZh);
       pushContent({TGT_FOLLOWUP_ITEM,
                    i,
-                   seed.followUps[i].id,
-                   seed.followUps[i].label,
-                   seed.followUps[i].speech,
-                   seed.followUps[i].speech,
-                   "L3",
-                   seed.followUps[i].icon,
+                   fu.id,
+                   pick(locale_, fu.labelEn, fu.labelZh),
+                   sp,
+                   nullptr,
+                   sp,
+                   "FU",
+                   fu.icon,
                    acc,
                    false});
     }
@@ -228,8 +291,9 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
       pushContent({TGT_L4_OPEN,
                    static_cast<uint8_t>(activePhraseIdx_),
                    "l4-fu",
-                   "Extend (L4)",
-                   "Offline L4 variations",
+                   pick(locale_, "Extend (L4)", "扩展表达 (L4)"),
+                   pick(locale_, "Offline templates", "离线句式扩展"),
+                   nullptr,
                    nullptr,
                    "L4",
                    ICON_SPARK,
@@ -239,8 +303,9 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
     pushContent({TGT_DOCK_BACK,
                  0,
                  "same-topic",
-                 "Same topic",
-                 "Back to L3 board",
+                 pick(locale_, "Same Topic", "返回本组"),
+                 nullptr,
+                 nullptr,
                  nullptr,
                  "L3",
                  ICON_BACK,
@@ -248,20 +313,22 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
                  false});
   } else if (screen_ == SCR_REPAIR_VIEW) {
     for (uint8_t i = 0; i < MT_REPAIR_COUNT; ++i) {
+      const MtFollowUp& rp = MT_REPAIR_PHRASES[i];
+      const char* sp = pick(locale_, rp.speechEn, rp.speechZh);
       pushContent({TGT_REPAIR_ITEM,
                    i,
-                   MT_REPAIR_PHRASES[i].id,
-                   MT_REPAIR_PHRASES[i].label,
-                   MT_REPAIR_PHRASES[i].speech,
-                   MT_REPAIR_PHRASES[i].speech,
+                   rp.id,
+                   pick(locale_, rp.labelEn, rp.labelZh),
+                   sp,
+                   nullptr,
+                   sp,
                    "REP",
-                   MT_REPAIR_PHRASES[i].icon,
+                   rp.icon,
                    ACCENT_TERRACOTTA,
                    false});
     }
   }
 
-  // Apply 2x2 Grid pagination when activeLayout == LAYOUT_GRID_2X2 and contentCount > 4
   size_t n = 0;
   if (layoutOverride_ == LAYOUT_GRID_2X2 && contentCount > 4) {
     const size_t totalPages = (contentCount + 2) / 3;
@@ -276,7 +343,8 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
                 static_cast<uint8_t>(totalPages),
                 "page-next",
                 pageLabelBuf_,
-                "Next page",
+                nullptr,
+                nullptr,
                 nullptr,
                 "PG",
                 ICON_MORE,
@@ -288,17 +356,22 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
     }
   }
 
-  // Persistent Bottom Utility Dock (Quick Talk, Back, Undo, Repair, Home)
+  const char* lblBack = pick(locale_, "Back", "返回");
+  const char* lblQuick = pick(locale_, "Quick", "快捷");
+  const char* lblUndo = pick(locale_, "Undo", "撤销");
+  const char* lblRepair = pick(locale_, "Repair", "澄清");
+  const char* lblHome = pick(locale_, "Home", "主页");
+
   if (screen_ == SCR_L1_CATEGORIES) {
-    out[n++] = {TGT_DOCK_QUICK, 0, "dock-quick", "Quick", nullptr, nullptr, nullptr, ICON_SPEECH, ACCENT_TERRACOTTA, true};
-    out[n++] = {TGT_DOCK_UNDO, 0, "dock-undo", "Undo", nullptr, nullptr, nullptr, ICON_UNDO, ACCENT_STONE, true};
-    out[n++] = {TGT_DOCK_REPAIR, 0, "dock-repair", "Repair", nullptr, nullptr, nullptr, ICON_QUESTION, ACCENT_TERRACOTTA, true};
+    out[n++] = {TGT_DOCK_QUICK, 0, "dock-quick", lblQuick, nullptr, nullptr, nullptr, nullptr, ICON_SPEECH, ACCENT_TERRACOTTA, true};
+    out[n++] = {TGT_DOCK_UNDO, 0, "dock-undo", lblUndo, nullptr, nullptr, nullptr, nullptr, ICON_UNDO, ACCENT_STONE, true};
+    out[n++] = {TGT_DOCK_REPAIR, 0, "dock-repair", lblRepair, nullptr, nullptr, nullptr, nullptr, ICON_QUESTION, ACCENT_TERRACOTTA, true};
   } else {
-    out[n++] = {TGT_DOCK_BACK, 0, "dock-back", "Back", nullptr, nullptr, nullptr, ICON_BACK, ACCENT_STONE, true};
-    out[n++] = {TGT_DOCK_QUICK, 0, "dock-quick", "Quick", nullptr, nullptr, nullptr, ICON_SPEECH, ACCENT_TERRACOTTA, true};
-    out[n++] = {TGT_DOCK_UNDO, 0, "dock-undo", "Undo", nullptr, nullptr, nullptr, ICON_UNDO, ACCENT_STONE, true};
-    out[n++] = {TGT_DOCK_REPAIR, 0, "dock-repair", "Repair", nullptr, nullptr, nullptr, ICON_QUESTION, ACCENT_TERRACOTTA, true};
-    out[n++] = {TGT_DOCK_HOME, 0, "dock-home", "Home", nullptr, nullptr, nullptr, ICON_HOME, ACCENT_STONE, true};
+    out[n++] = {TGT_DOCK_BACK, 0, "dock-back", lblBack, nullptr, nullptr, nullptr, nullptr, ICON_BACK, ACCENT_STONE, true};
+    out[n++] = {TGT_DOCK_QUICK, 0, "dock-quick", lblQuick, nullptr, nullptr, nullptr, nullptr, ICON_SPEECH, ACCENT_TERRACOTTA, true};
+    out[n++] = {TGT_DOCK_UNDO, 0, "dock-undo", lblUndo, nullptr, nullptr, nullptr, nullptr, ICON_UNDO, ACCENT_STONE, true};
+    out[n++] = {TGT_DOCK_REPAIR, 0, "dock-repair", lblRepair, nullptr, nullptr, nullptr, nullptr, ICON_QUESTION, ACCENT_TERRACOTTA, true};
+    out[n++] = {TGT_DOCK_HOME, 0, "dock-home", lblHome, nullptr, nullptr, nullptr, nullptr, ICON_HOME, ACCENT_STONE, true};
   }
   return n;
 }
@@ -356,7 +429,6 @@ const char* MtAacStateMachine::selectFocused() {
 }
 
 const char* MtAacStateMachine::activateTargetAt(uint8_t targetIdx) {
-  // Reliability Fix #4: Never allow direct background activation while confirm modal is open
   if (confirmPending_) return nullptr;
 
   MtScanTarget targets[MAX_TARGETS];
@@ -432,7 +504,6 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
       screen_ = SCR_L2_SUBCATEGORIES;
       pageIndex_ = 0;
       focusIndex_ = 0;
-      statusMsg_ = "L2 Subcategories";
       return nullptr;
 
     case TGT_L2_ITEM:
@@ -446,14 +517,28 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
       screen_ = SCR_L3_EXPRESSIONS;
       pageIndex_ = 0;
       focusIndex_ = 0;
-      statusMsg_ = "L3 Expressions";
       return nullptr;
 
     case TGT_FAVOURITES_HUB:
       screen_ = SCR_FAVOURITES_VIEW;
       pageIndex_ = 0;
       focusIndex_ = 0;
-      statusMsg_ = "Starred favourites";
+      return nullptr;
+
+    case TGT_SETTINGS_OPEN:
+      openSettings();
+      return nullptr;
+
+    case TGT_SETTING_ACTION:
+      if (tgt.refIndex == SET_THEME) {
+        toggleTheme();
+      } else if (tgt.refIndex == SET_LAYOUT) {
+        cycleLayout();
+      } else if (tgt.refIndex == SET_LANG) {
+        cycleLocale();
+      } else if (tgt.refIndex == SET_PROFILE) {
+        setProfileIndex(profileIndex_ + 1);
+      }
       return nullptr;
 
     case TGT_L4_OPEN:
@@ -522,7 +607,6 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
 void MtAacStateMachine::goBack() {
   if (confirmPending_) {
     confirmPending_ = false;
-    statusMsg_ = "Cancelled";
     return;
   }
   switch (screen_) {
@@ -536,6 +620,7 @@ void MtAacStateMachine::goBack() {
     case SCR_L3_EXPRESSIONS:
       screen_ = SCR_L2_SUBCATEGORIES;
       break;
+    case SCR_SETTINGS:
     case SCR_L2_SUBCATEGORIES:
     case SCR_FAVOURITES_VIEW:
     case SCR_L1_CATEGORIES:
@@ -555,13 +640,11 @@ void MtAacStateMachine::jumpQuickTalk() {
   screen_ = SCR_L3_EXPRESSIONS;
   pageIndex_ = 0;
   focusIndex_ = 0;
-  statusMsg_ = "Quick Talk - Immediate replies";
 }
 
 void MtAacStateMachine::undoLast() {
   if (confirmPending_) {
     confirmPending_ = false;
-    statusMsg_ = "Cancelled pending phrase";
     return;
   }
   if (historyCount_ > 0) {
@@ -585,7 +668,13 @@ void MtAacStateMachine::openRepair() {
   screen_ = SCR_REPAIR_VIEW;
   pageIndex_ = 0;
   focusIndex_ = 0;
-  statusMsg_ = "Conversation Repair";
+}
+
+void MtAacStateMachine::openSettings() {
+  confirmPending_ = false;
+  screen_ = SCR_SETTINGS;
+  pageIndex_ = 0;
+  focusIndex_ = 0;
 }
 
 void MtAacStateMachine::goHome() {
@@ -593,5 +682,4 @@ void MtAacStateMachine::goHome() {
   screen_ = SCR_L1_CATEGORIES;
   pageIndex_ = 0;
   focusIndex_ = 0;
-  statusMsg_ = "L1 Categories";
 }

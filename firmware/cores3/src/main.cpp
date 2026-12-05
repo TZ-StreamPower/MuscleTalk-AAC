@@ -4,6 +4,7 @@
 #include "input_arbiter.h"
 #include "ble_input_adapter.h"
 #include "offline_audio.h"
+#include "haptic_adapter.h"
 
 namespace {
 M5Canvas g_canvas(&M5.Display);
@@ -11,6 +12,7 @@ MtAacStateMachine g_aac;
 MtInputArbiter g_arbiter;
 MtBleInputAdapter g_ble;
 MtOfflineAudio g_audio;
+MtHapticAdapter g_haptics;
 
 enum TouchActionKind : uint8_t {
   TOUCH_TARGET = 0,
@@ -36,161 +38,82 @@ bool g_lastBleActive = false;
 char g_serialLine[96];
 size_t g_serialLen = 0;
 
-uint32_t accentColor(MtAccent acc) {
+uint32_t semanticColor(MtAccent acc) {
   switch (acc) {
     case ACCENT_TERRACOTTA:
-      return COL_TERRACOTTA;
+      return COL_SEM_CORAL;
     case ACCENT_MUTED_BLUE:
-      return COL_MUTED_BLUE;
+      return COL_SEM_BLUE;
     case ACCENT_SAGE:
-      return COL_SAGE;
+      return COL_SEM_EMERALD;
     case ACCENT_STONE:
     default:
-      return COL_STONE;
+      return COL_SEM_SLATE;
   }
 }
 
-void drawVectorIcon(M5Canvas& cv, int cx, int cy, MtIconId icon, uint32_t col) {
-  switch (icon) {
-    case ICON_SPEECH:
-      cv.drawRoundRect(cx - 8, cy - 7, 16, 11, 3, col);
-      cv.drawLine(cx - 4, cy + 4, cx - 7, cy + 8, col);
-      cv.drawLine(cx - 4, cy - 2, cx + 4, cy - 2, col);
-      break;
-    case ICON_CUP:
-      cv.drawRoundRect(cx - 7, cy - 4, 11, 11, 3, col);
-      cv.drawArc(cx + 4, cy + 1, 3, 2, 270, 90, col);
-      cv.drawLine(cx - 4, cy - 8, cx - 4, cy - 6, col);
-      cv.drawLine(cx, cy - 8, cx, cy - 6, col);
-      break;
-    case ICON_MEDICAL:
-      cv.drawRoundRect(cx - 8, cy - 7, 16, 14, 3, col);
-      cv.drawLine(cx, cy - 4, cx, cy + 4, col);
-      cv.drawLine(cx - 4, cy, cx + 4, cy, col);
-      break;
-    case ICON_WAVE:
-    case ICON_HAND:
-      cv.drawRoundRect(cx - 6, cy - 3, 12, 10, 4, col);
-      cv.drawLine(cx - 4, cy - 8, cx - 4, cy - 2, col);
-      cv.drawLine(cx - 1, cy - 9, cx - 1, cy - 2, col);
-      cv.drawLine(cx + 2, cy - 8, cx + 2, cy - 2, col);
-      break;
-    case ICON_COMPASS:
-      cv.drawCircle(cx, cy, 7, col);
-      cv.drawTriangle(cx - 2, cy - 2, cx + 4, cy - 4, cx + 2, cy + 2, col);
-      break;
-    case ICON_CLOCK:
-      cv.drawCircle(cx, cy, 7, col);
-      cv.drawLine(cx, cy - 4, cx, cy, col);
-      cv.drawLine(cx, cy, cx + 4, cy + 2, col);
-      break;
-    case ICON_UNDO:
-    case ICON_BACK:
-      cv.drawLine(cx - 6, cy, cx + 5, cy, col);
-      cv.drawLine(cx - 6, cy, cx - 2, cy - 4, col);
-      cv.drawLine(cx - 6, cy, cx - 2, cy + 4, col);
-      break;
-    case ICON_QUESTION:
-      cv.drawCircle(cx, cy, 7, col);
-      cv.drawArc(cx, cy - 2, 3, 2, 180, 45, col);
-      cv.fillCircle(cx, cy + 4, 1, col);
-      break;
-    case ICON_CHECK:
-      cv.drawCircle(cx, cy, 7, col);
-      cv.drawLine(cx - 4, cy, cx - 1, cy + 3, col);
-      cv.drawLine(cx - 1, cy + 3, cx + 4, cy - 3, col);
-      break;
-    case ICON_STOP:
-      cv.drawRoundRect(cx - 7, cy - 7, 14, 14, 3, col);
-      cv.drawLine(cx - 4, cy, cx + 4, cy, col);
-      break;
-    case ICON_HEART:
-    case ICON_STAR:
-      cv.drawCircle(cx - 3, cy - 2, 4, col);
-      cv.drawCircle(cx + 3, cy - 2, 4, col);
-      cv.drawLine(cx - 7, cy, cx, cy + 7, col);
-      cv.drawLine(cx + 7, cy, cx, cy + 7, col);
-      break;
-    case ICON_SENSOR:
-    case ICON_SPARK:
-      cv.drawLine(cx - 8, cy, cx - 4, cy, col);
-      cv.drawLine(cx - 4, cy, cx - 1, cy - 6, col);
-      cv.drawLine(cx - 1, cy - 6, cx + 2, cy + 6, col);
-      cv.drawLine(cx + 2, cy + 6, cx + 5, cy, col);
-      cv.drawLine(cx + 5, cy, cx + 8, cy, col);
-      break;
-    case ICON_HOME:
-      cv.drawTriangle(cx - 7, cy - 1, cx, cy - 7, cx + 7, cy - 1, col);
-      cv.drawRect(cx - 5, cy - 1, 10, 8, col);
-      break;
-    case ICON_MORE:
-      cv.drawLine(cx - 3, cy - 5, cx + 3, cy, col);
-      cv.drawLine(cx + 3, cy, cx - 3, cy + 5, col);
-      break;
-    default:
-      cv.drawRoundRect(cx - 6, cy - 6, 12, 12, 3, col);
-      cv.fillCircle(cx, cy, 2, col);
-      break;
+void applyLocaleFont(M5Canvas& cv) {
+  if (g_aac.locale() == LANG_ZH_HANS) {
+    cv.setFont(&fonts::efontCN_12);
+  } else {
+    cv.setFont(&fonts::Font2);
   }
 }
 
-void drawThickFocusRect(M5Canvas& cv, int x, int y, int w, int h, int r, uint32_t col) {
-  for (int i = 0; i < 3; ++i) {
-    cv.drawRoundRect(x + i, y + i, w - 2 * i, h - 2 * i, r, col);
-  }
+void drawFocusBorder(M5Canvas& cv, int x, int y, int w, int h, int r, uint32_t col) {
+  cv.drawRoundRect(x, y, w, h, r, col);
+  cv.drawRoundRect(x + 1, y + 1, w - 2, h - 2, r, col);
 }
 
 void renderScreen(uint32_t nowMs) {
-  g_canvas.fillSprite(COL_CANVAS);
+  const MtThemePalette& th = g_aac.theme();
+  const MtProfilePreset& prof = g_aac.activeProfile();
+  const bool isDark = g_aac.isDarkTheme();
+
+  g_canvas.fillSprite(th.canvas);
   g_touchRectCount = 0;
 
-  const MtProfilePreset& prof = g_aac.activeProfile();
+  // 1. Industrial Header Bar (0..26)
+  g_canvas.fillRect(0, 0, 320, 26, th.surface);
+  g_canvas.drawFastHLine(0, 25, 320, th.border);
 
-  // 1. Top Header Bar (0..24)
-  g_canvas.fillRect(0, 0, 320, 24, COL_CARD);
-  g_canvas.drawFastHLine(0, 23, 320, COL_BORDER);
-  g_canvas.setTextColor(COL_INK, COL_CARD);
   g_canvas.setFont(&fonts::Font2);
+  g_canvas.setTextColor(th.focusBorder, th.surface);
   g_canvas.setTextDatum(middle_left);
-  g_canvas.drawString(g_aac.screenTitle(), 7, 12);
+  g_canvas.drawString(">_", 7, 13);
 
+  applyLocaleFont(g_canvas);
+  g_canvas.setTextColor(th.ink, th.surface);
+  g_canvas.drawString(g_aac.screenTitle(), 26, 13);
+
+  // Mode & Link Micro-Pills
+  g_canvas.setFont(&fonts::Font0);
   const char* modeTxt = (prof.controlMode == MODE_BINARY_SCAN)
-                            ? "BIN"
+                            ? "SCAN"
                             : (prof.controlMode == MODE_TWO_COMMAND) ? "2CMD" : "DIR";
-  g_canvas.fillRoundRect(216, 4, 44, 16, 3, COL_MUTED_BLUE_BG);
-  g_canvas.setTextColor(COL_MUTED_BLUE, COL_MUTED_BLUE_BG);
+  g_canvas.fillRoundRect(226, 5, 40, 15, 3, th.rowAlt);
+  g_canvas.setTextColor(COL_SEM_BLUE, th.rowAlt);
   g_canvas.setTextDatum(middle_center);
-  g_canvas.drawString(modeTxt, 238, 12);
+  g_canvas.drawString(modeTxt, 246, 12);
 
-  // Explicit connection badge: PAUSED vs BLE vs SIM
-  const uint32_t linkBg = g_aac.isPausedDisconnected()
-                              ? COL_WARNING_BG
-                              : (g_ble.isLinkActive() ? COL_SAGE_BG : COL_STONE_BG);
-  const uint32_t linkFg = g_aac.isPausedDisconnected()
-                              ? COL_DANGER
-                              : (g_ble.isLinkActive() ? COL_SAGE : COL_STONE);
+  const uint32_t linkCol = g_aac.isPausedDisconnected()
+                               ? COL_SEM_CORAL
+                               : (g_ble.isLinkActive() ? COL_SEM_EMERALD : th.inkSecondary);
   const char* linkTxt = g_aac.isPausedDisconnected()
-                            ? "PAUSED"
+                            ? "PAUS"
                             : (g_ble.isLinkActive() ? "BLE" : "SIM");
-  g_canvas.fillRoundRect(264, 4, 50, 16, 3, linkBg);
-  g_canvas.setTextColor(linkFg, linkBg);
-  g_canvas.drawString(linkTxt, 289, 12);
-
-  // 2. Utterance / Guidance Strip (24..54)
-  g_canvas.fillRect(0, 24, 320, 30, COL_SURFACE);
-  g_canvas.drawFastHLine(0, 53, 320, COL_BORDER);
-  g_canvas.setTextColor(COL_INK, COL_SURFACE);
-  g_canvas.setTextDatum(middle_left);
-  g_canvas.drawString(g_aac.statusLine(), 8, 39);
+  g_canvas.fillRoundRect(270, 5, 44, 15, 3, th.rowAlt);
+  g_canvas.setTextColor(linkCol, th.rowAlt);
+  g_canvas.drawString(linkTxt, 292, 12);
 
   if (prof.controlMode == MODE_BINARY_SCAN && !g_aac.isPausedDisconnected()) {
     const uint32_t elapsed = nowMs - g_lastAutoScanTickMs;
     const int barW = static_cast<int>(
         (elapsed * 320UL) / (prof.scanIntervalMs > 0 ? prof.scanIntervalMs : 1800));
-    g_canvas.fillRect(0, 52, (barW > 320 ? 320 : barW), 2, COL_TERRACOTTA);
+    g_canvas.fillRect(0, 24, (barW > 320 ? 320 : barW), 2, th.focusBorder);
   }
 
-  // 3. Stage Targets & Dock
+  // 2. Partition Content vs Bottom Dock
   MtScanTarget targets[MtAacStateMachine::MAX_TARGETS];
   const size_t totalTargets = g_aac.buildTargets(targets);
   const uint8_t safeFocus =
@@ -225,36 +148,89 @@ void renderScreen(uint32_t nowMs) {
 
   const MtUiLayout layout = g_aac.activeLayout();
 
-  if (cardCount > 0 && layout == LAYOUT_GRID_2X2) {
-    const int pad = 6;
-    const int gap = 6;
+  // 3. Stage Rendering (y = 28 .. 204, height = 176px)
+  if (cardCount > 0 && layout == LAYOUT_INDUSTRIAL_LIST) {
+    const size_t visibleRows = 4;
+    size_t winStart = 0;
+    if (cardCount > visibleRows) {
+      const size_t maxStart = cardCount - visibleRows;
+      const size_t ideal = (displayOrdinal > 1) ? (displayOrdinal - 1) : 0;
+      winStart = (ideal > maxStart) ? maxStart : ideal;
+    }
+
+    for (size_t r = 0; r < visibleRows && (winStart + r) < cardCount; ++r) {
+      const size_t tIdx = cardIndices[winStart + r];
+      const MtScanTarget& item = targets[tIdx];
+      const int rx = 6;
+      const int ry = 31 + static_cast<int>(r) * 43;
+      const int rw = 308;
+      const int rh = 39;
+      const bool focused = (!g_aac.hasPendingConfirm() && safeFocus == tIdx);
+
+      const uint32_t rowBg = focused ? th.focusBg : th.row;
+      g_canvas.fillRoundRect(rx, ry, rw, rh, 5, rowBg);
+      if (focused) {
+        drawFocusBorder(g_canvas, rx, ry, rw, rh, 5, th.focusBorder);
+      } else {
+        g_canvas.drawRoundRect(rx, ry, rw, rh, 5, th.border);
+      }
+
+      const uint32_t dotCol = focused ? th.focusTag : semanticColor(item.accent);
+      if (isDark) {
+        g_canvas.fillCircle(rx + 11, ry + rh / 2, 3, dotCol);
+        g_canvas.setFont(&fonts::Font0);
+        g_canvas.setTextColor(focused ? th.focusTag : th.inkMuted, rowBg);
+        g_canvas.setTextDatum(middle_left);
+        g_canvas.drawString(item.levelTag ? item.levelTag : "AAC", rx + 19, ry + rh / 2);
+        g_canvas.drawFastVLine(rx + 52, ry + 6, rh - 12, th.border);
+      } else {
+        // Ceramic Light hollow ring indicator (Reference Image 3)
+        g_canvas.drawCircle(rx + 14, ry + rh / 2, 4, dotCol);
+      }
+
+      const int textX = isDark ? (rx + 60) : (rx + 26);
+      applyLocaleFont(g_canvas);
+      g_canvas.setTextColor(focused ? th.focusInk : th.ink, rowBg);
+      g_canvas.setTextDatum(middle_left);
+      g_canvas.drawString(item.label, textX, ry + rh / 2);
+
+      if (item.valueBadge) {
+        g_canvas.setTextColor(th.inkSecondary, rowBg);
+        g_canvas.setTextDatum(middle_right);
+        g_canvas.drawString(item.valueBadge, rx + rw - 8, ry + rh / 2);
+      }
+
+      g_touchRects[g_touchRectCount++] = {
+          static_cast<int16_t>(rx), static_cast<int16_t>(ry),
+          static_cast<int16_t>(rw), static_cast<int16_t>(rh),
+          TOUCH_TARGET, static_cast<uint8_t>(tIdx)};
+    }
+  } else if (cardCount > 0 && layout == LAYOUT_GRID_2X2) {
+    const int pad = 6, gap = 6;
     const int cardW = (320 - pad * 2 - gap) / 2;
-    const int cardH = (150 - pad * 2 - gap) / 2;
+    const int cardH = (176 - pad * 2 - gap) / 2;
     const size_t visibleCards = (cardCount > 4) ? 4 : cardCount;
 
     for (size_t c = 0; c < visibleCards; ++c) {
       const size_t tIdx = cardIndices[c];
       const MtScanTarget& tgt = targets[tIdx];
-      const int row = static_cast<int>(c) / 2;
-      const int col = static_cast<int>(c) % 2;
-      const int x = pad + col * (cardW + gap);
-      const int y = 54 + pad + row * (cardH + gap);
+      const int x = pad + static_cast<int>(c % 2) * (cardW + gap);
+      const int y = 28 + pad + static_cast<int>(c / 2) * (cardH + gap);
       const bool focused = (!g_aac.hasPendingConfirm() && safeFocus == tIdx);
+      const uint32_t bg = focused ? th.focusBg : th.row;
 
-      g_canvas.fillRoundRect(x, y, cardW, cardH, 7, focused ? COL_SURFACE : COL_CARD);
+      g_canvas.fillRoundRect(x, y, cardW, cardH, 6, bg);
       if (focused) {
-        drawThickFocusRect(g_canvas, x, y, cardW, cardH, 7, COL_TERRACOTTA);
+        drawFocusBorder(g_canvas, x, y, cardW, cardH, 6, th.focusBorder);
       } else {
-        g_canvas.drawRoundRect(x, y, cardW, cardH, 7, COL_BORDER);
+        g_canvas.drawRoundRect(x, y, cardW, cardH, 6, th.border);
       }
 
-      drawVectorIcon(g_canvas, x + 16, y + 18, tgt.icon,
-                     focused ? COL_TERRACOTTA : COL_INK);
-      g_canvas.fillCircle(x + cardW - 10, y + 12, 3, accentColor(tgt.accent));
-
-      g_canvas.setTextColor(COL_INK, focused ? COL_SURFACE : COL_CARD);
+      g_canvas.fillCircle(x + cardW - 10, y + 12, 3, semanticColor(tgt.accent));
+      applyLocaleFont(g_canvas);
+      g_canvas.setTextColor(focused ? th.focusInk : th.ink, bg);
       g_canvas.setTextDatum(bottom_left);
-      g_canvas.drawString(tgt.label, x + 8, y + cardH - 7);
+      g_canvas.drawString(tgt.label, x + 8, y + cardH - 8);
 
       g_touchRects[g_touchRectCount++] = {
           static_cast<int16_t>(x), static_cast<int16_t>(y),
@@ -264,39 +240,34 @@ void renderScreen(uint32_t nowMs) {
   } else if (cardCount > 0 && layout == LAYOUT_SINGLE_FOCUS) {
     const size_t centerTIdx = cardIndices[displayOrdinal];
     const MtScanTarget& center = targets[centerTIdx];
-    const int x = 12, y = 62, w = 296, h = 134;
-    const uint32_t bg = cardFocused ? COL_SURFACE : COL_CARD;
+    const int x = 12, y = 38, w = 296, h = 156;
+    const uint32_t bg = cardFocused ? th.focusBg : th.row;
 
     g_canvas.fillRoundRect(x, y, w, h, 8, bg);
     if (cardFocused) {
-      drawThickFocusRect(g_canvas, x, y, w, h, 8, COL_TERRACOTTA);
+      drawFocusBorder(g_canvas, x, y, w, h, 8, th.focusBorder);
     } else {
-      g_canvas.drawRoundRect(x, y, w, h, 8, COL_BORDER_STRONG);
+      g_canvas.drawRoundRect(x, y, w, h, 8, th.borderStrong);
     }
 
     char posBuf[32];
-    snprintf(posBuf, sizeof(posBuf), "< %u of %u >",
+    snprintf(posBuf, sizeof(posBuf), "%u / %u",
              static_cast<unsigned>(displayOrdinal + 1),
              static_cast<unsigned>(cardCount));
-    g_canvas.setTextColor(COL_INK_MUTED, bg);
+    g_canvas.setFont(&fonts::Font0);
+    g_canvas.setTextColor(th.inkMuted, bg);
     g_canvas.setTextDatum(top_right);
-    g_canvas.drawString(posBuf, x + w - 10, y + 8);
+    g_canvas.drawString(posBuf, x + w - 10, y + 10);
 
-    if (center.levelTag) {
-      g_canvas.setTextDatum(top_left);
-      g_canvas.drawString(center.levelTag, x + 10, y + 8);
-    }
-
-    drawVectorIcon(g_canvas, x + 22, y + 54, center.icon,
-                   cardFocused ? COL_TERRACOTTA : COL_INK);
-    g_canvas.setTextColor(COL_INK, bg);
+    applyLocaleFont(g_canvas);
+    g_canvas.setTextColor(cardFocused ? th.focusInk : th.ink, bg);
     g_canvas.setTextDatum(middle_left);
-    g_canvas.drawString(center.label, x + 40, y + 54);
+    g_canvas.drawString(center.label, x + 16, y + 72);
 
     if (center.sublabel) {
-      g_canvas.setTextColor(COL_INK_SECONDARY, bg);
+      g_canvas.setTextColor(th.inkSecondary, bg);
       g_canvas.setTextDatum(bottom_left);
-      g_canvas.drawString(center.sublabel, x + 12, y + h - 10);
+      g_canvas.drawString(center.sublabel, x + 16, y + h - 12);
     }
 
     g_touchRects[g_touchRectCount++] = {
@@ -304,93 +275,82 @@ void renderScreen(uint32_t nowMs) {
         static_cast<int16_t>(w), static_cast<int16_t>(h),
         TOUCH_TARGET, static_cast<uint8_t>(centerTIdx)};
   } else if (cardCount > 0) {
-    // Focus-Centred Carousel (Left Peek + Centre Hero + Right Peek)
-    const size_t prevOrd = (displayOrdinal + cardCount - 1) % cardCount;
-    const size_t nextOrd = (displayOrdinal + 1) % cardCount;
-    const MtScanTarget& prevItem = targets[cardIndices[prevOrd]];
-    const MtScanTarget& centerItem = targets[cardIndices[displayOrdinal]];
-    const MtScanTarget& nextItem = targets[cardIndices[nextOrd]];
+    // CAROUSEL
+    const size_t centerTIdx = cardIndices[displayOrdinal];
+    const MtScanTarget& centerItem = targets[centerTIdx];
 
-    // Left Peek (x=6, y=72, w=56, h=112)
-    g_canvas.fillRoundRect(6, 72, 56, 112, 7, COL_CARD_MUTED);
-    g_canvas.drawRoundRect(6, 72, 56, 112, 7, COL_BORDER);
-    g_canvas.setTextColor(COL_INK_SECONDARY, COL_CARD_MUTED);
-    g_canvas.setTextDatum(top_center);
-    g_canvas.drawString("< PREV", 34, 78);
-    drawVectorIcon(g_canvas, 34, 124, prevItem.icon, COL_INK_SECONDARY);
-    g_touchRects[g_touchRectCount++] = {6, 72, 56, 112, TOUCH_STEP_PREV, 0};
+    g_canvas.fillRoundRect(6, 52, 52, 128, 6, th.rowAlt);
+    g_canvas.drawRoundRect(6, 52, 52, 128, 6, th.border);
+    g_canvas.setFont(&fonts::Font2);
+    g_canvas.setTextColor(th.inkSecondary, th.rowAlt);
+    g_canvas.setTextDatum(middle_center);
+    g_canvas.drawString("<", 32, 116);
+    g_touchRects[g_touchRectCount++] = {6, 52, 52, 128, TOUCH_STEP_PREV, 0};
 
-    // Centre Hero (x=68, y=62, w=184, h=134)
-    const uint32_t heroBg = cardFocused ? COL_SURFACE : COL_CARD;
-    g_canvas.fillRoundRect(68, 62, 184, 134, 8, heroBg);
+    const uint32_t heroBg = cardFocused ? th.focusBg : th.row;
+    g_canvas.fillRoundRect(64, 40, 192, 152, 7, heroBg);
     if (cardFocused) {
-      drawThickFocusRect(g_canvas, 68, 62, 184, 134, 8, COL_TERRACOTTA);
+      drawFocusBorder(g_canvas, 64, 40, 192, 152, 7, th.focusBorder);
     } else {
-      g_canvas.drawRoundRect(68, 62, 184, 134, 8, COL_BORDER_STRONG);
+      g_canvas.drawRoundRect(64, 40, 192, 152, 7, th.borderStrong);
     }
 
     char countBuf[32];
     snprintf(countBuf, sizeof(countBuf), "%u/%u",
              static_cast<unsigned>(displayOrdinal + 1),
              static_cast<unsigned>(cardCount));
-    g_canvas.setTextColor(COL_INK_MUTED, heroBg);
+    g_canvas.setFont(&fonts::Font0);
+    g_canvas.setTextColor(th.inkMuted, heroBg);
     g_canvas.setTextDatum(top_right);
-    g_canvas.drawString(countBuf, 242, 70);
-    if (centerItem.levelTag) {
-      g_canvas.setTextDatum(top_left);
-      g_canvas.drawString(centerItem.levelTag, 78, 70);
-    }
+    g_canvas.drawString(countBuf, 246, 50);
 
-    drawVectorIcon(g_canvas, 90, 116, centerItem.icon,
-                   cardFocused ? COL_TERRACOTTA : COL_INK);
-    g_canvas.fillCircle(240, 116, 3, accentColor(centerItem.accent));
-    g_canvas.setTextColor(COL_INK, heroBg);
+    applyLocaleFont(g_canvas);
+    g_canvas.setTextColor(cardFocused ? th.focusInk : th.ink, heroBg);
     g_canvas.setTextDatum(middle_left);
-    g_canvas.drawString(centerItem.label, 108, 116);
+    g_canvas.drawString(centerItem.label, 76, 108);
 
     if (centerItem.sublabel) {
-      g_canvas.setTextColor(COL_INK_SECONDARY, heroBg);
+      g_canvas.setTextColor(th.inkSecondary, heroBg);
       g_canvas.setTextDatum(bottom_left);
-      g_canvas.drawString(centerItem.sublabel, 78, 186);
+      g_canvas.drawString(centerItem.sublabel, 76, 180);
     }
 
     g_touchRects[g_touchRectCount++] = {
-        68, 62, 184, 134, TOUCH_TARGET,
-        static_cast<uint8_t>(cardIndices[displayOrdinal])};
+        64, 40, 192, 152, TOUCH_TARGET, static_cast<uint8_t>(centerTIdx)};
 
-    // Right Peek (x=258, y=72, w=56, h=112)
-    g_canvas.fillRoundRect(258, 72, 56, 112, 7, COL_CARD_MUTED);
-    g_canvas.drawRoundRect(258, 72, 56, 112, 7, COL_BORDER);
-    g_canvas.setTextColor(COL_INK_SECONDARY, COL_CARD_MUTED);
-    g_canvas.setTextDatum(top_center);
-    g_canvas.drawString("NEXT >", 286, 78);
-    drawVectorIcon(g_canvas, 286, 124, nextItem.icon, COL_INK_SECONDARY);
-    g_touchRects[g_touchRectCount++] = {258, 72, 56, 112, TOUCH_STEP_NEXT, 0};
+    g_canvas.fillRoundRect(262, 52, 52, 128, 6, th.rowAlt);
+    g_canvas.drawRoundRect(262, 52, 52, 128, 6, th.border);
+    g_canvas.setFont(&fonts::Font2);
+    g_canvas.setTextColor(th.inkSecondary, th.rowAlt);
+    g_canvas.setTextDatum(middle_center);
+    g_canvas.drawString(">", 288, 116);
+    g_touchRects[g_touchRectCount++] = {262, 52, 52, 128, TOUCH_STEP_NEXT, 0};
   }
 
-  // 4. Persistent Bottom Utility Dock (204..240)
-  g_canvas.fillRect(0, 204, 320, 36, COL_STONE_BG);
-  g_canvas.drawFastHLine(0, 204, 320, COL_BORDER);
+  // 4. Precision Bottom Dock (206..240)
+  g_canvas.fillRect(0, 206, 320, 34, th.rowAlt);
+  g_canvas.drawFastHLine(0, 206, 320, th.border);
   if (dockCount > 0) {
     const int dockW = (320 - 10 - static_cast<int>(dockCount - 1) * 4) /
                       static_cast<int>(dockCount);
+    applyLocaleFont(g_canvas);
     for (size_t d = 0; d < dockCount; ++d) {
       const size_t tIdx = dockIndices[d];
       const MtScanTarget& dt = targets[tIdx];
       const int dx = 5 + static_cast<int>(d) * (dockW + 4);
-      const int dy = 208;
-      const int dh = 28;
+      const int dy = 210;
+      const int dh = 26;
       const bool focused = (!g_aac.hasPendingConfirm() && safeFocus == tIdx);
 
-      const uint32_t bg = focused ? COL_TERRACOTTA_BG : COL_SURFACE;
-      g_canvas.fillRoundRect(dx, dy, dockW, dh, 5, bg);
+      const uint32_t bg = focused ? th.focusBg : th.row;
+      g_canvas.fillRoundRect(dx, dy, dockW, dh, 4, bg);
       if (focused) {
-        drawThickFocusRect(g_canvas, dx, dy, dockW, dh, 5, COL_TERRACOTTA);
+        drawFocusBorder(g_canvas, dx, dy, dockW, dh, 4, th.focusBorder);
       } else {
-        g_canvas.drawRoundRect(dx, dy, dockW, dh, 5, COL_BORDER);
+        g_canvas.drawRoundRect(dx, dy, dockW, dh, 4, th.border);
       }
 
-      g_canvas.setTextColor(COL_INK, bg);
+      g_canvas.setTextColor(focused ? th.focusInk : th.inkSecondary, bg);
       g_canvas.setTextDatum(middle_center);
       g_canvas.drawString(dt.label, dx + dockW / 2, dy + dh / 2);
 
@@ -401,53 +361,57 @@ void renderScreen(uint32_t nowMs) {
     }
   }
 
-  // 5. Explicit Confirmation Modal Overlay
+  // 5. Explicit Confirmation Modal
   if (g_aac.hasPendingConfirm()) {
-    g_canvas.fillRect(0, 24, 320, 216, COL_CANVAS);
-    g_canvas.fillRoundRect(12, 34, 296, 110, 8, COL_SURFACE);
-    g_canvas.drawRoundRect(12, 34, 296, 110, 8, COL_BORDER_STRONG);
+    g_canvas.fillRect(0, 26, 320, 214, th.surface);
+    g_canvas.fillRoundRect(12, 36, 296, 108, 6, th.row);
+    g_canvas.drawRoundRect(12, 36, 296, 108, 6, th.borderStrong);
 
-    g_canvas.setTextColor(COL_TERRACOTTA, COL_SURFACE);
+    g_canvas.setFont(&fonts::Font0);
+    g_canvas.setTextColor(th.focusTag, th.row);
     g_canvas.setTextDatum(top_left);
     g_canvas.drawString(g_aac.isResearchMode()
-                            ? "CONFIRM OUTPUT (RESEARCH LOCK):"
-                            : "CONFIRM PHRASE OUTPUT:",
-                        22, 44);
+                            ? "CONFIRM SPEECH . RESEARCH LOCK"
+                            : "CONFIRM SPEECH",
+                        22, 46);
 
-    g_canvas.setTextColor(COL_INK, COL_SURFACE);
-    g_canvas.drawString(g_aac.pendingConfirmSpeech(), 22, 72);
+    applyLocaleFont(g_canvas);
+    g_canvas.setTextColor(th.ink, th.row);
+    g_canvas.drawString(g_aac.pendingConfirmSpeech(), 22, 74);
 
     const bool focSpeak = (g_aac.confirmFocusIndex() == 0);
-    g_canvas.fillRoundRect(12, 158, 144, 62, 7, focSpeak ? COL_SAGE_BG : COL_CARD);
+    const uint32_t spkBg = focSpeak ? th.focusBg : th.row;
+    g_canvas.fillRoundRect(12, 160, 144, 58, 6, spkBg);
     if (focSpeak) {
-      drawThickFocusRect(g_canvas, 12, 158, 144, 62, 7, COL_TERRACOTTA);
+      drawFocusBorder(g_canvas, 12, 160, 144, 58, 6, th.focusBorder);
     } else {
-      g_canvas.drawRoundRect(12, 158, 144, 62, 7, COL_BORDER);
+      g_canvas.drawRoundRect(12, 160, 144, 58, 6, th.border);
     }
-    g_canvas.setTextColor(COL_INK, focSpeak ? COL_SAGE_BG : COL_CARD);
+    g_canvas.setTextColor(focSpeak ? th.focusInk : th.ink, spkBg);
     g_canvas.setTextDatum(middle_center);
-    g_canvas.drawString("Speak Now", 84, 189);
+    g_canvas.drawString(g_aac.locale() == LANG_ZH_HANS ? "确认播报" : "Speak", 84, 189);
 
     const bool focCancel = (g_aac.confirmFocusIndex() == 1);
-    g_canvas.fillRoundRect(164, 158, 144, 62, 7,
-                           focCancel ? COL_TERRACOTTA_BG : COL_CARD);
+    const uint32_t canBg = focCancel ? th.focusBg : th.row;
+    g_canvas.fillRoundRect(164, 160, 144, 58, 6, canBg);
     if (focCancel) {
-      drawThickFocusRect(g_canvas, 164, 158, 144, 62, 7, COL_TERRACOTTA);
+      drawFocusBorder(g_canvas, 164, 160, 144, 58, 6, th.focusBorder);
     } else {
-      g_canvas.drawRoundRect(164, 158, 144, 62, 7, COL_BORDER);
+      g_canvas.drawRoundRect(164, 160, 144, 58, 6, th.border);
     }
-    g_canvas.setTextColor(COL_INK, focCancel ? COL_TERRACOTTA_BG : COL_CARD);
-    g_canvas.drawString("Cancel", 236, 189);
+    g_canvas.setTextColor(focCancel ? th.focusInk : th.ink, canBg);
+    g_canvas.drawString(g_aac.locale() == LANG_ZH_HANS ? "取消" : "Cancel", 236, 189);
   }
 
-  // 6. Disconnection Safety Banner
+  // 6. Disconnection Pause Banner
   if (g_aac.isPausedDisconnected()) {
-    g_canvas.fillRoundRect(14, 70, 292, 68, 8, COL_WARNING_BG);
-    drawThickFocusRect(g_canvas, 14, 70, 292, 68, 8, COL_WARNING);
-    g_canvas.setTextColor(COL_INK, COL_WARNING_BG);
+    g_canvas.fillRoundRect(14, 72, 292, 66, 6, th.surface);
+    drawFocusBorder(g_canvas, 14, 72, 292, 66, 6, COL_SEM_CORAL);
+    g_canvas.setFont(&fonts::Font2);
+    g_canvas.setTextColor(th.ink, th.surface);
     g_canvas.setTextDatum(middle_center);
-    g_canvas.drawString("Input Disconnected - Paused", 160, 94);
-    g_canvas.setTextColor(COL_INK_SECONDARY, COL_WARNING_BG);
+    g_canvas.drawString("Disconnected - Scanning Paused", 160, 94);
+    g_canvas.setTextColor(th.inkSecondary, th.surface);
     g_canvas.drawString("Send REST after reconnect to re-arm.", 160, 118);
   }
 
@@ -459,6 +423,7 @@ void dispatchPacket(const MtInputPacket& pkt, uint32_t nowMs) {
   const MtArbiterResult res = g_arbiter.evaluate(pkt, prof);
 
   if (!res.accepted) {
+    g_haptics.trigger(HAPTIC_REJECT);
     g_audio.playEarcon(EARCON_REJECT);
     Serial.printf("[ARBITER] REJECTED reason=%u\n", res.rejectReason);
     return;
@@ -467,18 +432,22 @@ void dispatchPacket(const MtInputPacket& pkt, uint32_t nowMs) {
   if (res.command == CMD_NEXT) {
     g_aac.stepNext();
     g_lastAutoScanTickMs = nowMs;
+    g_haptics.trigger(HAPTIC_TICK);
     g_audio.playEarcon(EARCON_NEXT);
   } else if (res.command == CMD_PREVIOUS) {
     g_aac.stepPrevious();
     g_lastAutoScanTickMs = nowMs;
+    g_haptics.trigger(HAPTIC_TICK);
     g_audio.playEarcon(EARCON_PREV);
   } else if (res.command == CMD_SELECT) {
     const char* spokenId = g_aac.selectFocused();
     g_lastAutoScanTickMs = nowMs;
     if (spokenId != nullptr) {
+      g_haptics.trigger(HAPTIC_CONFIRM);
       g_audio.speakPhraseClip(spokenId);
       Serial.printf("[SPEAK] id=%s text=\"%s\"\n", spokenId, g_aac.statusLine());
     } else {
+      g_haptics.trigger(HAPTIC_SELECT);
       g_audio.playEarcon(EARCON_SELECT);
     }
   }
@@ -495,6 +464,12 @@ void pollSerialSim(uint32_t nowMs) {
           g_audio.playEarcon(EARCON_SELECT);
         } else if (strcasecmp(g_serialLine, "LAYOUT") == 0) {
           g_aac.cycleLayout();
+          g_audio.playEarcon(EARCON_SELECT);
+        } else if (strcasecmp(g_serialLine, "THEME") == 0) {
+          g_aac.toggleTheme();
+          g_audio.playEarcon(EARCON_SELECT);
+        } else if (strcasecmp(g_serialLine, "LANG") == 0) {
+          g_aac.cycleLocale();
           g_audio.playEarcon(EARCON_SELECT);
         } else if (strcasecmp(g_serialLine, "BENCH") == 0) {
           g_aac.setResearchMode(!g_aac.isResearchMode());
@@ -532,8 +507,8 @@ void setup() {
   g_ble.begin();
   g_lastAutoScanTickMs = millis();
 
-  Serial.println("MuscleTalk-AAC v0.2.0 CoreS3 Native Firmware Ready.");
-  Serial.println("Commands: SIM:CLENCH | SIM:OPEN | SIM:LEFT | SIM:RIGHT | SIM:REST | PROFILE | LAYOUT | BENCH");
+  Serial.println("MuscleTalk-AAC v0.3.0 Industrial CoreS3 Firmware Ready.");
+  Serial.println("Commands: SIM:CLENCH | SIM:LEFT | SIM:RIGHT | SIM:REST | THEME | LANG | LAYOUT | PROFILE | BENCH");
   renderScreen(millis());
 }
 
@@ -542,7 +517,6 @@ void loop() {
   const uint32_t nowMs = millis();
   const MtProfilePreset& prof = g_aac.activeProfile();
 
-  // 1. Poll BLE EMG adapter & enforce safe reconnect re-arming
   g_ble.poll(nowMs);
   if (g_ble.isRemotePaired()) {
     const bool active = g_ble.isLinkActive();
@@ -558,10 +532,8 @@ void loop() {
     dispatchPacket(blePkt, nowMs);
   }
 
-  // 2. Poll USB-CDC Serial simulator commands
   pollSerialSim(nowMs);
 
-  // 3. CoreS3 Bezel Touch Buttons
   if (M5.BtnA.wasPressed()) {
     if (prof.controlMode == MODE_DIRECTIONAL) {
       g_aac.stepPrevious();
@@ -582,7 +554,7 @@ void loop() {
     }
   }
   if (M5.BtnC.pressedFor(700)) {
-    g_aac.setProfileIndex(g_aac.profileIndex() + 1);
+    g_aac.openSettings();
     g_audio.playEarcon(EARCON_SELECT);
     delay(250);
   } else if (M5.BtnC.wasReleased()) {
@@ -590,11 +562,10 @@ void loop() {
     g_audio.playEarcon(EARCON_SELECT);
   }
 
-  // 4. Direct Capacitive Screen Touch
   const auto touch = M5.Touch.getDetail();
   if (touch.wasPressed() && touch.y < 240) {
     if (g_aac.hasPendingConfirm()) {
-      if (touch.y >= 154) {
+      if (touch.y >= 156) {
         const bool confirm = (touch.x < 160);
         const char* spokenId = g_aac.confirmModalDirect(confirm);
         if (spokenId) {
@@ -615,7 +586,6 @@ void loop() {
             g_aac.stepNext();
             g_audio.playEarcon(EARCON_NEXT);
           } else {
-            // Check if Undo dock button is tapped so active audio stops silently
             MtScanTarget tmpTargets[MtAacStateMachine::MAX_TARGETS];
             const size_t cnt = g_aac.buildTargets(tmpTargets);
             const bool isUndo =
@@ -638,7 +608,6 @@ void loop() {
     }
   }
 
-  // 5. Binary Auto-Scanning Tick
   if (prof.controlMode == MODE_BINARY_SCAN && !g_aac.isPausedDisconnected()) {
     if ((nowMs - g_lastAutoScanTickMs) >= prof.scanIntervalMs) {
       g_lastAutoScanTickMs = nowMs;

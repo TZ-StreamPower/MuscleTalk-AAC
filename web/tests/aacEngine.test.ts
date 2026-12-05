@@ -84,19 +84,19 @@ describe('v0.2.0 L1-L4 Hierarchical Conversation & Reliability Engine', () => {
     const gridCtx = makeCtx({ uiLayout: 'GRID_2X2', explicitConfirmation: false });
     let state = createInitialAacState();
 
-    // L1 has 8 categories + 1 Favourites = 9 items -> 3 pages in GRID_2X2
+    // L1 has 8 categories + Favourites + Settings = 10 items -> 4 pages in GRID_2X2
     let targets = getVisibleScanTargets(state, gridCtx);
     expect(targets[3].kind).toBe('PAGE_NEXT');
-    expect(targets[3].label).toBe('More (1/3)');
+    expect(targets[3].label).toBe('More (1/4)');
 
-    // Activate PAGE_NEXT -> page 2/3
+    // Activate PAGE_NEXT -> page 2/4
     state = aacReducer(
       state,
       { type: 'DIRECT_ACTIVATE_INDEX', index: 3, timestampMs: 1000 },
       gridCtx
     );
     targets = getVisibleScanTargets(state, gridCtx);
-    expect(targets[3].label).toBe('More (2/3)');
+    expect(targets[3].label).toBe('More (2/4)');
 
     // PREVIOUS from focusIndex 0 wraps cleanly to the last dock target
     state = aacReducer(state, { type: 'PREVIOUS' }, gridCtx);

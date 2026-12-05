@@ -1,3 +1,11 @@
+import {
+  getLanguageDescriptor,
+  localizeFollowUp,
+  localizeL1,
+  localizeL2,
+  localizePhrase,
+  tUi,
+} from './i18n';
 import { LlmExpansionAdapter } from './llmAdapter';
 import {
   AacState,
@@ -6,7 +14,12 @@ import {
   L1Category,
   L2Subcategory,
   L3Phrase,
+  LanguagePreferences,
+  LocaleCode,
   ScanTarget,
+  SemanticDot,
+  SettingsGroupId,
+  ThemeMode,
   UserProfile,
   UtteranceEntry,
   WorkspaceMode,
@@ -18,6 +31,8 @@ export interface AacDataContext {
   l3Phrases: L3Phrase[];
   repairPhrases: FollowUpItem[];
   profile: UserProfile;
+  themeMode?: ThemeMode;
+  languages?: LanguagePreferences;
   workspaceMode?: WorkspaceMode;
   llmAdapter?: LlmExpansionAdapter;
 }
@@ -33,11 +48,17 @@ export type AacAction =
   | { type: 'UNDO' }
   | { type: 'JUMP_QUICK_TALK' }
   | { type: 'OPEN_REPAIR' }
+  | { type: 'OPEN_SETTINGS' }
   | { type: 'GO_HOME' }
   | { type: 'SET_CONNECTION'; connected: boolean };
 
+const DEFAULT_LANGS: LanguagePreferences = {
+  uiLocale: 'en',
+  commLocale: 'en',
+  voiceLocale: 'en',
+};
+
 export function requiresExplicitConfirmation(ctx: AacDataContext): boolean {
-  // Reliability Fix #4: Research / Engineering Bench mode strictly enforces confirmation
   return Boolean(
     ctx.profile.explicitConfirmation || ctx.workspaceMode === 'ENGINEERING_BENCH'
   );
@@ -49,16 +70,33 @@ export function createInitialAacState(): AacState {
     returnScreen: 'L1_CATEGORIES',
     activeL1Id: 'l1-quick-talk',
     activeL2Id: 'l2-qt-responses',
+    activeSettingsGroup: 'appearance',
     pageIndex: 0,
     focusIndex: 0,
     activePhrase: null,
     pendingConfirm: null,
     pausedDisconnected: false,
-    statusBanner: 'L1 Categories — Select a topic',
+    statusBanner: 'L1 · Select category',
     utteranceHistory: [],
     lastSpoken: null,
     speechEventSeq: 0,
+    pendingSettingMutation: null,
+    mutationSeq: 0,
   };
+}
+
+function accentToDot(accent?: AccentKey): SemanticDot {
+  switch (accent) {
+    case 'terracotta':
+      return 'coral';
+    case 'mutedBlue':
+      return 'blue';
+    case 'sage':
+      return 'emerald';
+    case 'stone':
+    default:
+      return 'slate';
+  }
 }
 
 function getL1Accent(ctx: AacDataContext, l1Id: string): AccentKey {
@@ -102,45 +140,209 @@ function paginateIfGrid<T>(
     id: 'page-next',
     label: `More (${safePage + 1}/${totalPages})`,
     sublabel: 'Next page',
+    semanticDot: 'slate',
     icon: 'more',
     accent: 'stone',
+    hasChevron: true,
   });
 
   return targets;
 }
 
-/**
- * Builds the ordered, deterministic ring of scan targets for the active screen & layout.
- * Guarantees Quick Talk, Back, Undo, Repair, and Home remain reachable in all modes.
- */
+function buildSettingsGroupTargets(
+  group: SettingsGroupId,
+  ctx: AacDataContext,
+  uiLoc: LocaleCode,
+  langs: LanguagePreferences
+): Omit<ScanTarget, 'index'>[] {
+  const theme = ctx.themeMode ?? 'dark';
+  const prof = ctx.profile;
+
+  if (group === 'appearance') {
+    return [
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-theme',
+        label: tUi('settings.theme', uiLoc),
+        valueBadge:
+          theme === 'dark'
+            ? tUi('settings.themeDark', uiLoc)
+            : tUi('settings.themeLight', uiLoc),
+        levelTag: 'UI',
+        semanticDot: 'amber',
+        icon: 'sun',
+        settingMutation: 'TOGGLE_THEME',
+      },
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-layout',
+        label: tUi('settings.layout', uiLoc),
+        valueBadge:
+          prof.uiLayout === 'INDUSTRIAL_LIST'
+            ? tUi('layout.list', uiLoc)
+            : prof.uiLayout === 'CAROUSEL'
+              ? tUi('layout.carousel', uiLoc)
+              : prof.uiLayout === 'SINGLE_FOCUS'
+                ? tUi('layout.single', uiLoc)
+                : tUi('layout.grid', uiLoc),
+        levelTag: 'UI',
+        semanticDot: 'blue',
+        icon: 'note',
+        settingMutation: 'CYCLE_LAYOUT',
+      },
+    ];
+  }
+
+  if (group === 'languageVoice') {
+    return [
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-ui-lang',
+        label: tUi('settings.uiLang', uiLoc),
+        valueBadge: getLanguageDescriptor(langs.uiLocale).nativeName,
+        levelTag: 'I18N',
+        semanticDot: 'blue',
+        icon: 'compass',
+        settingMutation: 'CYCLE_UI_LOCALE',
+      },
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-comm-lang',
+        label: tUi('settings.commLang', uiLoc),
+        valueBadge: getLanguageDescriptor(langs.commLocale).nativeName,
+        levelTag: 'AAC',
+        semanticDot: 'emerald',
+        icon: 'speech',
+        settingMutation: 'CYCLE_COMM_LOCALE',
+      },
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-voice-lang',
+        label: tUi('settings.voiceLang', uiLoc),
+        valueBadge: getLanguageDescriptor(langs.voiceLocale).nativeName,
+        levelTag: 'TTS',
+        semanticDot: 'amber',
+        icon: 'ear',
+        settingMutation: 'CYCLE_VOICE_LOCALE',
+      },
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-earcons',
+        label: tUi('settings.earcons', uiLoc),
+        valueBadge: prof.audioEarcons ? 'ON' : 'OFF',
+        levelTag: 'SND',
+        semanticDot: prof.audioEarcons ? 'emerald' : 'slate',
+        icon: 'music',
+        settingMutation: 'TOGGLE_EARCONS',
+      },
+    ];
+  }
+
+  if (group === 'interaction') {
+    return [
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-ctrl-mode',
+        label: tUi('settings.controlMode', uiLoc),
+        valueBadge:
+          prof.controlMode === 'BINARY_SCAN'
+            ? tUi('ctrl.binary', uiLoc)
+            : prof.controlMode === 'TWO_COMMAND'
+              ? tUi('ctrl.twoCmd', uiLoc)
+              : tUi('ctrl.directional', uiLoc),
+        levelTag: 'MODE',
+        semanticDot: 'blue',
+        icon: 'sensor',
+        settingMutation: 'CYCLE_CONTROL_MODE',
+      },
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-scan-speed',
+        label: tUi('settings.scanSpeed', uiLoc),
+        valueBadge: `${prof.scanIntervalMs} ms`,
+        levelTag: 'SCAN',
+        semanticDot: 'amber',
+        icon: 'clock',
+        settingMutation: 'CYCLE_SCAN_SPEED',
+      },
+    ];
+  }
+
+  // accessibility
+  return [
+    {
+      kind: 'SETTING_TOGGLE_ITEM',
+      id: 'set-confirm',
+      label: tUi('settings.confirm', uiLoc),
+      valueBadge: requiresExplicitConfirmation(ctx) ? 'ON' : 'OFF',
+      levelTag: 'SAFE',
+      semanticDot: requiresExplicitConfirmation(ctx) ? 'emerald' : 'coral',
+      icon: 'check',
+      settingMutation: 'TOGGLE_CONFIRM',
+    },
+    {
+      kind: 'SETTING_TOGGLE_ITEM',
+      id: 'set-rest-rearm',
+      label: tUi('settings.restRearm', uiLoc),
+      valueBadge: prof.requireRestBetweenActions ? 'ON' : 'OFF',
+      levelTag: 'REST',
+      semanticDot: prof.requireRestBetweenActions ? 'emerald' : 'slate',
+      icon: 'rest',
+      settingMutation: 'TOGGLE_REST_REARM',
+    },
+  ];
+}
+
 export function getVisibleScanTargets(
   state: AacState,
   ctx: AacDataContext
 ): ScanTarget[] {
+  const langs = ctx.languages ?? DEFAULT_LANGS;
+  const uiLoc = langs.uiLocale;
+  const commLoc = langs.commLocale;
+
   if (state.screen === 'L1_CATEGORIES') {
-    type L1OrFav =
-      | { isFav: false; cat: L1Category }
-      | { isFav: true; favCount: number };
+    type L1Entry =
+      | { type: 'CAT'; cat: L1Category }
+      | { type: 'FAV'; count: number }
+      | { type: 'SET' };
 
-    const combined: L1OrFav[] = ctx.l1Categories.map((cat) => ({
-      isFav: false,
-      cat,
+    const entries: L1Entry[] = ctx.l1Categories.map((rawCat) => ({
+      type: 'CAT',
+      cat: localizeL1(rawCat, commLoc),
     }));
-    combined.push({
-      isFav: true,
-      favCount: ctx.l3Phrases.filter((p) => p.favourite).length,
+    entries.push({
+      type: 'FAV',
+      count: ctx.l3Phrases.filter((p) => p.favourite).length,
     });
+    entries.push({ type: 'SET' });
 
-    const targets = paginateIfGrid(combined, state, ctx, (entry) => {
-      if (entry.isFav) {
+    const targets = paginateIfGrid(entries, state, ctx, (entry) => {
+      if (entry.type === 'FAV') {
         return {
           kind: 'FAVOURITES_HUB',
           id: 'favourites',
-          label: 'Favourites',
-          sublabel: `${entry.favCount} starred phrases`,
+          label: tUi('nav.favourites', uiLoc),
+          sublabel: `${entry.count}`,
+          valueBadge: `${entry.count}`,
           levelTag: 'FAV',
+          semanticDot: 'emerald',
           icon: 'star',
-          accent: 'terracotta',
+          accent: 'sage',
+          hasChevron: true,
+        };
+      }
+      if (entry.type === 'SET') {
+        return {
+          kind: 'SETTINGS_OPEN',
+          id: 'settings-hub',
+          label: tUi('nav.settings', uiLoc),
+          sublabel: tUi('settings.appearance', uiLoc),
+          levelTag: 'SYS',
+          semanticDot: 'slate',
+          icon: 'settings',
+          accent: 'stone',
+          hasChevron: true,
         };
       }
       return {
@@ -149,8 +351,10 @@ export function getVisibleScanTargets(
         label: entry.cat.shortLabel,
         sublabel: entry.cat.subtitle,
         levelTag: 'L1',
+        semanticDot: accentToDot(entry.cat.accent),
         icon: entry.cat.icon,
         accent: entry.cat.accent,
+        hasChevron: true,
       };
     });
 
@@ -158,7 +362,7 @@ export function getVisibleScanTargets(
       index: targets.length,
       kind: 'DOCK_QUICK_TALK',
       id: 'dock-quick',
-      label: 'Quick',
+      label: tUi('nav.quick', uiLoc),
       icon: 'speech',
       accent: 'terracotta',
       isDock: true,
@@ -167,7 +371,7 @@ export function getVisibleScanTargets(
       index: targets.length,
       kind: 'DOCK_UNDO',
       id: 'dock-undo',
-      label: 'Undo',
+      label: tUi('nav.undo', uiLoc),
       icon: 'undo',
       isDock: true,
     });
@@ -175,7 +379,7 @@ export function getVisibleScanTargets(
       index: targets.length,
       kind: 'DOCK_REPAIR',
       id: 'dock-repair',
-      label: 'Repair',
+      label: tUi('nav.repair', uiLoc),
       icon: 'question',
       accent: 'terracotta',
       isDock: true,
@@ -185,8 +389,35 @@ export function getVisibleScanTargets(
 
   let targets: ScanTarget[] = [];
 
-  if (state.screen === 'L2_SUBCATEGORIES') {
-    const subs = ctx.l2Subcategories.filter((s) => s.l1Id === state.activeL1Id);
+  if (state.screen === 'SETTINGS_ROOT') {
+    const groups: Array<{ id: SettingsGroupId; key: string; dot: SemanticDot; icon: ScanTarget['icon'] }> = [
+      { id: 'appearance', key: 'settings.appearance', dot: 'amber', icon: 'sun' },
+      { id: 'languageVoice', key: 'settings.languageVoice', dot: 'blue', icon: 'compass' },
+      { id: 'interaction', key: 'settings.interaction', dot: 'emerald', icon: 'sensor' },
+      { id: 'accessibility', key: 'settings.accessibility', dot: 'coral', icon: 'check' },
+    ];
+    targets = paginateIfGrid(groups, state, ctx, (g) => ({
+      kind: 'SETTINGS_GROUP_ITEM',
+      id: `set-grp-${g.id}`,
+      label: tUi(g.key, uiLoc),
+      levelTag: 'SET',
+      semanticDot: g.dot,
+      icon: g.icon,
+      hasChevron: true,
+      settingsGroupRef: g.id,
+    }));
+  } else if (state.screen === 'SETTINGS_GROUP') {
+    const items = buildSettingsGroupTargets(
+      state.activeSettingsGroup,
+      ctx,
+      uiLoc,
+      langs
+    );
+    targets = paginateIfGrid(items, state, ctx, (it) => it);
+  } else if (state.screen === 'L2_SUBCATEGORIES') {
+    const subs = ctx.l2Subcategories
+      .filter((s) => s.l1Id === state.activeL1Id)
+      .map((s) => localizeL2(s, commLoc));
     const accent = getL1Accent(ctx, state.activeL1Id);
     targets = paginateIfGrid(subs, state, ctx, (sub) => ({
       kind: 'L2_ITEM',
@@ -194,19 +425,22 @@ export function getVisibleScanTargets(
       label: sub.shortLabel,
       sublabel: sub.subtitle ?? sub.label,
       levelTag: 'L2',
+      semanticDot: accentToDot(accent),
       icon: sub.icon,
       accent,
+      hasChevron: true,
     }));
   } else if (state.screen === 'L3_EXPRESSIONS' || state.screen === 'FAVOURITES_VIEW') {
-    const list =
+    const rawList =
       state.screen === 'FAVOURITES_VIEW'
         ? ctx.l3Phrases.filter((p) => p.favourite)
         : ctx.l3Phrases.filter((p) => p.l2Id === state.activeL2Id);
+    const list = rawList.map((p) => localizePhrase(p, commLoc));
 
     const fallbackSeed = list[0] ?? null;
     const seedForL4 =
       state.activePhrase && list.some((p) => p.id === state.activePhrase?.id)
-        ? state.activePhrase
+        ? localizePhrase(state.activePhrase, commLoc)
         : fallbackSeed;
 
     type L3OrExtend =
@@ -223,15 +457,19 @@ export function getVisibleScanTargets(
         return {
           kind: 'L4_OPEN',
           id: `l4-open-${entry.seed.id}`,
-          label: 'Extend (L4)',
-          sublabel: `Nuance "${entry.seed.label}"`,
+          label: tUi('nav.extendL4', uiLoc),
+          sublabel: entry.seed.label,
           levelTag: 'L4',
+          semanticDot: 'blue',
           icon: 'spark',
           accent: 'mutedBlue',
+          hasChevron: true,
           phraseRef: entry.seed,
         };
       }
       const p = entry.phrase;
+      const accent =
+        state.screen === 'FAVOURITES_VIEW' ? 'sage' : getL1Accent(ctx, p.l1Id);
       return {
         kind: 'L3_ITEM',
         id: p.id,
@@ -239,40 +477,26 @@ export function getVisibleScanTargets(
         sublabel: p.speech,
         speech: p.speech,
         levelTag: 'L3',
+        semanticDot: accentToDot(accent),
         icon: p.icon,
-        accent: state.screen === 'FAVOURITES_VIEW' ? 'terracotta' : getL1Accent(ctx, p.l1Id),
+        accent,
         phraseRef: p,
       };
     });
   } else if (state.screen === 'L4_EXTENDED' && state.activePhrase) {
-    const seed = state.activePhrase;
+    const localizedSeed = localizePhrase(state.activePhrase, commLoc);
     const candidates = ctx.llmAdapter
       ? ctx.llmAdapter.expandSeed({
-          seedPhrase: seed,
+          seedPhrase: localizedSeed,
+          locale: commLoc,
           recentUtterances: state.utteranceHistory.slice(-3).map((u) => u.speech),
         })
       : [
           {
-            id: `${seed.id}-l4-polite`,
-            label: 'Softer / Polite',
-            speech: `When you have a moment, ${seed.speech.charAt(0).toLowerCase()}${seed.speech.slice(1)}`,
+            id: `${localizedSeed.id}-l4-polite`,
+            label: 'Polite',
+            speech: localizedSeed.speech,
             icon: 'heart' as const,
-            sourceAdapterId: 'builtin-stub',
-            isOfflineStub: true,
-          },
-          {
-            id: `${seed.id}-l4-now`,
-            label: 'Prompt / Now',
-            speech: `This is important right now — ${seed.speech.charAt(0).toLowerCase()}${seed.speech.slice(1)}`,
-            icon: 'alert' as const,
-            sourceAdapterId: 'builtin-stub',
-            isOfflineStub: true,
-          },
-          {
-            id: `${seed.id}-l4-discuss`,
-            label: 'Invite Discussion',
-            speech: `${seed.speech} Could we talk about this together?`,
-            icon: 'speech' as const,
             sourceAdapterId: 'builtin-stub',
             isOfflineStub: true,
           },
@@ -285,11 +509,12 @@ export function getVisibleScanTargets(
       sublabel: cand.speech,
       speech: cand.speech,
       levelTag: 'L4',
+      semanticDot: 'blue',
       icon: cand.icon,
       accent: 'mutedBlue',
     }));
   } else if (state.screen === 'FOLLOWUP_VIEW' && state.activePhrase) {
-    const seed = state.activePhrase;
+    const seed = localizePhrase(state.activePhrase, commLoc);
     const accent = getL1Accent(ctx, seed.l1Id);
 
     type FollowEntry =
@@ -311,7 +536,8 @@ export function getVisibleScanTargets(
           label: entry.fu.label,
           sublabel: entry.fu.speech,
           speech: entry.fu.speech,
-          levelTag: 'L3',
+          levelTag: 'FU',
+          semanticDot: accentToDot(accent),
           icon: entry.fu.icon,
           accent,
         };
@@ -320,42 +546,49 @@ export function getVisibleScanTargets(
         return {
           kind: 'L4_OPEN',
           id: `l4-fu-${entry.seed.id}`,
-          label: 'Extend (L4)',
-          sublabel: 'Offline L4 variations',
+          label: tUi('nav.extendL4', uiLoc),
+          sublabel: entry.seed.label,
           levelTag: 'L4',
+          semanticDot: 'blue',
           icon: 'spark',
           accent: 'mutedBlue',
+          hasChevron: true,
           phraseRef: entry.seed,
         };
       }
       return {
         kind: 'DOCK_BACK',
         id: 'followup-same-topic',
-        label: 'Same topic',
-        sublabel: 'Return to expressions',
+        label: tUi('nav.sameTopic', uiLoc),
+        levelTag: 'L3',
+        semanticDot: 'slate',
         icon: 'back',
         accent: 'stone',
       };
     });
   } else if (state.screen === 'REPAIR_VIEW') {
-    targets = paginateIfGrid(ctx.repairPhrases, state, ctx, (rp) => ({
+    const localizedRepairs = ctx.repairPhrases.map((rp) =>
+      localizeFollowUp(rp, commLoc)
+    );
+    targets = paginateIfGrid(localizedRepairs, state, ctx, (rp) => ({
       kind: 'REPAIR_ITEM',
       id: rp.id,
       label: rp.label,
       sublabel: rp.speech,
       speech: rp.speech,
       levelTag: 'REP',
+      semanticDot: 'coral',
       icon: rp.icon,
       accent: 'terracotta',
     }));
   }
 
-  // Persistent 5-slot bottom dock ensuring Back, Quick Talk, Undo, Repair & Home in all modes
+  // Persistent 5-slot bottom dock across all inner screens
   targets.push({
     index: targets.length,
     kind: 'DOCK_BACK',
     id: 'dock-back',
-    label: 'Back',
+    label: tUi('nav.back', uiLoc),
     icon: 'back',
     isDock: true,
   });
@@ -363,7 +596,7 @@ export function getVisibleScanTargets(
     index: targets.length,
     kind: 'DOCK_QUICK_TALK',
     id: 'dock-quick',
-    label: 'Quick',
+    label: tUi('nav.quick', uiLoc),
     icon: 'speech',
     accent: 'terracotta',
     isDock: true,
@@ -372,7 +605,7 @@ export function getVisibleScanTargets(
     index: targets.length,
     kind: 'DOCK_UNDO',
     id: 'dock-undo',
-    label: 'Undo',
+    label: tUi('nav.undo', uiLoc),
     icon: 'undo',
     isDock: true,
   });
@@ -380,7 +613,7 @@ export function getVisibleScanTargets(
     index: targets.length,
     kind: 'DOCK_REPAIR',
     id: 'dock-repair',
-    label: 'Repair',
+    label: tUi('nav.repair', uiLoc),
     icon: 'question',
     accent: 'terracotta',
     isDock: true,
@@ -389,7 +622,7 @@ export function getVisibleScanTargets(
     index: targets.length,
     kind: 'DOCK_HOME',
     id: 'dock-home',
-    label: 'Home',
+    label: tUi('nav.home', uiLoc),
     icon: 'home',
     isDock: true,
   });
@@ -415,6 +648,7 @@ function commitUtterance(
     phraseId: string;
     label: string;
     speech: string;
+    locale: LocaleCode;
     level: 'L3' | 'L4' | 'FOLLOWUP' | 'REPAIR';
     sourcePhrase?: L3Phrase;
     isRepair?: boolean;
@@ -426,6 +660,7 @@ function commitUtterance(
     phraseId: payload.phraseId,
     label: payload.label,
     speech: payload.speech,
+    locale: payload.locale,
     timestampMs,
     level: payload.level,
     isRepair: payload.isRepair,
@@ -463,7 +698,7 @@ function commitUtterance(
       utteranceHistory: nextHistory,
       lastSpoken: entry,
       speechEventSeq: nextSpeechSeq,
-      statusBanner: `Repair spoken: "${payload.label}"`,
+      statusBanner: `Repair: "${payload.label}"`,
     };
   }
 
@@ -497,17 +732,25 @@ function performBack(state: AacState): AacState {
     return {
       ...state,
       pendingConfirm: null,
-      statusBanner: 'Selection cancelled',
+      statusBanner: 'Cancelled',
     };
   }
   switch (state.screen) {
+    case 'SETTINGS_GROUP':
+      return {
+        ...state,
+        screen: 'SETTINGS_ROOT',
+        pageIndex: 0,
+        focusIndex: 0,
+        statusBanner: 'Settings',
+      };
     case 'REPAIR_VIEW':
       return {
         ...state,
         screen: state.returnScreen,
         pageIndex: 0,
         focusIndex: 0,
-        statusBanner: 'Returned from Repair',
+        statusBanner: 'Returned',
       };
     case 'L4_EXTENDED':
     case 'FOLLOWUP_VIEW':
@@ -526,6 +769,7 @@ function performBack(state: AacState): AacState {
         focusIndex: 0,
         statusBanner: 'L2 Subcategories',
       };
+    case 'SETTINGS_ROOT':
     case 'L2_SUBCATEGORIES':
     case 'FAVOURITES_VIEW':
     case 'L1_CATEGORIES':
@@ -556,7 +800,6 @@ function performUndo(state: AacState): AacState {
   }
   const removed = state.utteranceHistory[state.utteranceHistory.length - 1];
   const remaining = state.utteranceHistory.slice(0, -1);
-  // Reliability Fix #3: speechEventSeq is intentionally NOT incremented on UNDO
   return {
     ...state,
     utteranceHistory: remaining,
@@ -584,12 +827,12 @@ function jumpQuickTalk(state: AacState, ctx: AacDataContext): AacState {
     screen: 'L3_EXPRESSIONS',
     pageIndex: 0,
     focusIndex: 0,
-    statusBanner: 'Quick Talk — Immediate replies',
+    statusBanner: 'Quick Talk',
   };
 }
 
 function countPageableItems(state: AacState, ctx: AacDataContext): number {
-  if (state.screen === 'L1_CATEGORIES') return ctx.l1Categories.length + 1;
+  if (state.screen === 'L1_CATEGORIES') return ctx.l1Categories.length + 2;
   if (state.screen === 'L2_SUBCATEGORIES') {
     return ctx.l2Subcategories.filter((s) => s.l1Id === state.activeL1Id).length;
   }
@@ -612,6 +855,8 @@ function activateTarget(
   ctx: AacDataContext,
   timestampMs: number
 ): AacState {
+  const commLoc = ctx.languages?.commLocale ?? 'en';
+
   switch (target.kind) {
     case 'L1_ITEM': {
       const firstSub = ctx.l2Subcategories.find((s) => s.l1Id === target.id);
@@ -622,7 +867,7 @@ function activateTarget(
         activeL2Id: firstSub ? firstSub.id : state.activeL2Id,
         pageIndex: 0,
         focusIndex: 0,
-        statusBanner: `${target.label} — Choose L2 topic`,
+        statusBanner: target.label,
       };
     }
 
@@ -635,7 +880,7 @@ function activateTarget(
         activePhrase: firstPhrase,
         pageIndex: 0,
         focusIndex: 0,
-        statusBanner: `${target.label} — Choose L3 phrase`,
+        statusBanner: target.label,
       };
     }
 
@@ -647,9 +892,37 @@ function activateTarget(
         activePhrase: firstFav,
         pageIndex: 0,
         focusIndex: 0,
-        statusBanner: 'Favourites — Starred expressions',
+        statusBanner: target.label,
       };
     }
+
+    case 'SETTINGS_OPEN':
+      return {
+        ...state,
+        screen: 'SETTINGS_ROOT',
+        pageIndex: 0,
+        focusIndex: 0,
+        statusBanner: target.label,
+      };
+
+    case 'SETTINGS_GROUP_ITEM':
+      return {
+        ...state,
+        screen: 'SETTINGS_GROUP',
+        activeSettingsGroup: target.settingsGroupRef ?? 'appearance',
+        pageIndex: 0,
+        focusIndex: 0,
+        statusBanner: target.label,
+      };
+
+    case 'SETTING_TOGGLE_ITEM':
+      if (!target.settingMutation) return state;
+      return {
+        ...state,
+        pendingSettingMutation: target.settingMutation,
+        mutationSeq: state.mutationSeq + 1,
+        statusBanner: `${target.label} updated`,
+      };
 
     case 'L4_OPEN': {
       const seed = target.phraseRef ?? state.activePhrase;
@@ -660,7 +933,7 @@ function activateTarget(
         activePhrase: seed,
         pageIndex: 0,
         focusIndex: 0,
-        statusBanner: `L4 Extended (Offline Stub) · ${seed.label}`,
+        statusBanner: `L4 · ${seed.label}`,
       };
     }
 
@@ -672,7 +945,7 @@ function activateTarget(
         ...state,
         pageIndex: nextPage,
         focusIndex: 0,
-        statusBanner: `Page ${nextPage + 1} of ${totalPages}`,
+        statusBanner: `Page ${nextPage + 1}/${totalPages}`,
       };
     }
 
@@ -699,13 +972,14 @@ function activateTarget(
             phraseId: target.id,
             label: target.label,
             speech,
+            locale: commLoc,
             icon: target.icon,
             level,
             sourcePhrase: target.phraseRef,
             isRepair,
             modalFocusIndex: 0,
           },
-          statusBanner: 'Confirm output? SELECT: Speak · NEXT/PREV: Switch',
+          statusBanner: target.label,
         };
       }
 
@@ -715,6 +989,7 @@ function activateTarget(
           phraseId: target.id,
           label: target.label,
           speech,
+          locale: commLoc,
           level,
           sourcePhrase: target.phraseRef,
           isRepair,
@@ -740,7 +1015,7 @@ function activateTarget(
         pageIndex: 0,
         focusIndex: 0,
         pendingConfirm: null,
-        statusBanner: 'Conversation Repair',
+        statusBanner: 'Repair',
       };
 
     case 'DOCK_HOME':
@@ -750,7 +1025,7 @@ function activateTarget(
         pageIndex: 0,
         focusIndex: 0,
         pendingConfirm: null,
-        statusBanner: 'L1 Categories',
+        statusBanner: 'Home',
       };
   }
 }
@@ -765,12 +1040,11 @@ export function aacReducer(
       ...state,
       pausedDisconnected: !action.connected,
       statusBanner: action.connected
-        ? 'Connection restored — Resumed safely'
-        : 'Input disconnected — Scanning paused',
+        ? 'Connected — Resumed'
+        : 'Disconnected — Paused',
     };
   }
 
-  // Freeze sensor-driven navigation & selection when disconnected
   if (
     state.pausedDisconnected &&
     (action.type === 'NEXT' || action.type === 'PREVIOUS' || action.type === 'SELECT')
@@ -794,6 +1068,17 @@ export function aacReducer(
     return jumpQuickTalk(state, ctx);
   }
 
+  if (action.type === 'OPEN_SETTINGS') {
+    return {
+      ...state,
+      screen: 'SETTINGS_ROOT',
+      pageIndex: 0,
+      focusIndex: 0,
+      pendingConfirm: null,
+      statusBanner: 'Settings',
+    };
+  }
+
   if (action.type === 'OPEN_REPAIR') {
     return {
       ...state,
@@ -802,7 +1087,7 @@ export function aacReducer(
       pageIndex: 0,
       focusIndex: 0,
       pendingConfirm: null,
-      statusBanner: 'Conversation Repair',
+      statusBanner: 'Repair',
     };
   }
 
@@ -813,18 +1098,18 @@ export function aacReducer(
       pageIndex: 0,
       focusIndex: 0,
       pendingConfirm: null,
-      statusBanner: 'L1 Categories',
+      statusBanner: 'Home',
     };
   }
 
-  // Strict Confirmation Modal Gate: NEVER fall through to background targets
+  // Strict Confirmation Modal Gate
   if (state.pendingConfirm) {
     if (action.type === 'CONFIRM_MODAL_DIRECT') {
       if (!action.confirm) {
         return {
           ...state,
           pendingConfirm: null,
-          statusBanner: 'Selection cancelled',
+          statusBanner: 'Cancelled',
         };
       }
       return commitUtterance(
@@ -833,6 +1118,7 @@ export function aacReducer(
           phraseId: state.pendingConfirm.phraseId,
           label: state.pendingConfirm.label,
           speech: state.pendingConfirm.speech,
+          locale: state.pendingConfirm.locale,
           level: state.pendingConfirm.level,
           sourcePhrase: state.pendingConfirm.sourcePhrase,
           isRepair: state.pendingConfirm.isRepair,
@@ -849,8 +1135,6 @@ export function aacReducer(
           ...state.pendingConfirm,
           modalFocusIndex: nextModalIdx,
         },
-        statusBanner:
-          nextModalIdx === 0 ? 'Focus: Speak Now' : 'Focus: Cancel Selection',
       };
     }
 
@@ -859,7 +1143,7 @@ export function aacReducer(
         return {
           ...state,
           pendingConfirm: null,
-          statusBanner: 'Selection cancelled',
+          statusBanner: 'Cancelled',
         };
       }
       return commitUtterance(
@@ -868,6 +1152,7 @@ export function aacReducer(
           phraseId: state.pendingConfirm.phraseId,
           label: state.pendingConfirm.label,
           speech: state.pendingConfirm.speech,
+          locale: state.pendingConfirm.locale,
           level: state.pendingConfirm.level,
           sourcePhrase: state.pendingConfirm.sourcePhrase,
           isRepair: state.pendingConfirm.isRepair,
@@ -876,7 +1161,6 @@ export function aacReducer(
       );
     }
 
-    // Block DIRECT_ACTIVATE_INDEX or any other action from bypassing modal
     return state;
   }
 
@@ -894,7 +1178,7 @@ export function aacReducer(
       ...state,
       focusIndex: nextIdx,
       activePhrase: syncActivePhraseOnFocus(state, targets, nextIdx),
-      statusBanner: `Focus: ${targets[nextIdx].label}`,
+      statusBanner: targets[nextIdx].label,
     };
   }
 
@@ -904,7 +1188,7 @@ export function aacReducer(
       ...state,
       focusIndex: prevIdx,
       activePhrase: syncActivePhraseOnFocus(state, targets, prevIdx),
-      statusBanner: `Focus: ${targets[prevIdx].label}`,
+      statusBanner: targets[prevIdx].label,
     };
   }
 

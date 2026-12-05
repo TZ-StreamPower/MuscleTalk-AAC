@@ -10,6 +10,7 @@
 #include "shared_aac_data.h"
 #include "input_arbiter.h"
 #include "aac_state_machine.h"
+#include "haptic_adapter.h"
 
 static void testMissingConfidenceAndExperimentalGuardrails() {
   MtInputArbiter arb;
@@ -90,11 +91,22 @@ static void testL1ToL4AndResearchConfirmationLock() {
   assert(spoken != nullptr && strcmp(spoken, "l3-hc-pain") == 0);
   assert(sm.screen() == SCR_FOLLOWUP_VIEW);
 
-  // Quick Talk jump & Undo safety
+  // Quick Talk jump, Settings, Bilingual switch & Haptic stub safety
   sm.jumpQuickTalk();
   assert(sm.screen() == SCR_L3_EXPRESSIONS);
   sm.undoLast();
   assert(strcmp(sm.statusLine(), "Undid last utterance") == 0);
+
+  sm.openSettings();
+  assert(sm.screen() == SCR_SETTINGS);
+  sm.toggleTheme();
+  assert(!sm.isDarkTheme());
+  sm.cycleLocale();
+  assert(sm.locale() == LANG_ZH_HANS);
+
+  MtHapticAdapter hap;
+  assert(!hap.isHardwareAttached());
+  assert(!hap.trigger(HAPTIC_SELECT));
 }
 
 int main() {

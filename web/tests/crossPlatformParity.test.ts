@@ -18,7 +18,7 @@ import {
 
 describe('Cross-Platform Web <-> Native CoreS3 Firmware Parity & Memory Bounds', () => {
   it('keeps firmware shared_aac_data.h in 1:1 structural parity with shared/*.json', () => {
-    expect(firmwareHeader).toContain('#define MT_SPEC_VERSION "0.2.0"');
+    expect(firmwareHeader).toContain('#define MT_SPEC_VERSION "0.3.0"');
     expect(firmwareHeader).toContain(
       `static constexpr size_t MT_L1_COUNT = ${rawVocab.l1Categories.length};`
     );
@@ -42,7 +42,12 @@ describe('Cross-Platform Web <-> Native CoreS3 Firmware Parity & Memory Bounds',
 
   it('guarantees every screen across all L1/L2/L3 nodes and all 3 layouts fits strictly within firmware MAX_TARGETS (24)', () => {
     const FIRMWARE_MAX_TARGETS = 24;
-    const layouts: UiLayout[] = ['CAROUSEL', 'SINGLE_FOCUS', 'GRID_2X2'];
+    const layouts: UiLayout[] = [
+      'INDUSTRIAL_LIST',
+      'CAROUSEL',
+      'SINGLE_FOCUS',
+      'GRID_2X2',
+    ];
 
     for (const uiLayout of layouts) {
       const ctx: AacDataContext = {

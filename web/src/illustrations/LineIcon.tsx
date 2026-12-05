@@ -9,14 +9,11 @@ interface LineIconProps {
   className?: string;
 }
 
-/**
- * Original minimalist black-line illustrations designed for post-stroke adult AAC clarity.
- */
 export const LineIcon: React.FC<LineIconProps> = ({
   icon,
-  size = 22,
-  stroke = '#191816',
-  strokeWidth = 1.8,
+  size = 20,
+  stroke = 'currentColor',
+  strokeWidth = 1.75,
   className,
 }) => {
   const renderPaths = () => {
@@ -258,6 +255,13 @@ export const LineIcon: React.FC<LineIconProps> = ({
         return (
           <>
             <path d="M12 4.5 13.8 9.8 19.2 11.5 13.8 13.2 12 18.5 10.2 13.2 4.8 11.5 10.2 9.8Z" />
+          </>
+        );
+      case 'settings':
+        return (
+          <>
+            <circle cx="12" cy="12" r="3.2" />
+            <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18" />
           </>
         );
     }

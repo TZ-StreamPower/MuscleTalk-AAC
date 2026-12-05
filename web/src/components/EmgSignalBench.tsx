@@ -117,7 +117,7 @@ export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
             className="emg-btn rest"
             onClick={() => onSendPacket('REST', 0.99)}
           >
-            <span className="emg-btn-title">REST → IDLE</span>
+            <span className="emg-btn-title">REST → REARM (IDLE)</span>
             <span className="emg-btn-sub">
               Baseline relax · {arbiter.armedByRest ? 'Armed ✓' : 'Disarmed (Send REST)'}
             </span>
@@ -207,7 +207,7 @@ export const EmgSignalBench: React.FC<EmgSignalBenchProps> = ({
             marginBottom: 6,
           }}
         >
-          v0.2.0 Reliability &amp; Safety Verification:
+          v0.3.0 Reliability &amp; Safety Verification:
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <button

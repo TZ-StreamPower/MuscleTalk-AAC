@@ -1,7 +1,6 @@
-/**
- * Browser Speech Synthesis & subtle tactile Web Audio earcons.
- * Includes cancelSpeech() so Undo halts speech cleanly without re-speaking history.
- */
+import { getLanguageDescriptor } from './i18n';
+import { LocaleCode } from './types';
+
 let sharedAudioCtx: AudioContext | null = null;
 
 function getAudioCtx(): AudioContext | null {
@@ -16,6 +15,9 @@ function getAudioCtx(): AudioContext | null {
   return sharedAudioCtx;
 }
 
+/**
+ * Restrained iPod-inspired precision click-wheel & tactile selection earcons.
+ */
 export function playEarcon(
   kind: 'NEXT' | 'PREVIOUS' | 'SELECT' | 'CONFIRM' | 'REJECT' | 'UNDO'
 ): void {
@@ -27,28 +29,31 @@ export function playEarcon(
     }
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'sine';
 
     const now = ctx.currentTime;
+    const isTick = kind === 'NEXT' || kind === 'PREVIOUS';
+    osc.type = isTick ? 'triangle' : 'sine';
+
     const freqMap: Record<typeof kind, number> = {
-      NEXT: 520,
-      PREVIOUS: 466,
-      SELECT: 660,
-      CONFIRM: 784,
-      REJECT: 240,
-      UNDO: 392,
+      NEXT: 1080,
+      PREVIOUS: 960,
+      SELECT: 720,
+      CONFIRM: 880,
+      REJECT: 230,
+      UNDO: 420,
     };
 
+    const durationSec = isTick ? 0.022 : 0.065;
     osc.frequency.setValueAtTime(freqMap[kind], now);
-    gain.gain.setValueAtTime(0.045, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+    gain.gain.setValueAtTime(isTick ? 0.035 : 0.045, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.08);
+    osc.stop(now + durationSec + 0.005);
   } catch {
-    // Ignore audio context autoplay blocks
+    // Ignore autoplay blocks
   }
 }
 
@@ -65,7 +70,12 @@ export function cancelSpeech(): void {
 
 export function speakUtterance(
   text: string,
-  options: { rate?: number; pitch?: number; voiceURI?: string } = {}
+  options: {
+    rate?: number;
+    pitch?: number;
+    voiceURI?: string;
+    voiceLocale?: LocaleCode;
+  } = {}
 ): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     return false;
@@ -73,18 +83,28 @@ export function speakUtterance(
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = options.rate ?? 0.92;
+    const desc = getLanguageDescriptor(options.voiceLocale ?? 'en');
+    utter.rate = options.rate ?? 0.94;
     utter.pitch = options.pitch ?? 1.0;
-    utter.lang = 'en-GB';
+    utter.lang = desc.webVoiceBcp47;
 
+    const voices = window.speechSynthesis.getVoices();
     if (options.voiceURI) {
-      const match = window.speechSynthesis
-        .getVoices()
-        .find((v) => v.voiceURI === options.voiceURI);
-      if (match) {
-        utter.voice = match;
+      const explicit = voices.find((v) => v.voiceURI === options.voiceURI);
+      if (explicit) {
+        utter.voice = explicit;
       }
     }
+    if (!utter.voice && voices.length > 0) {
+      const prefix = desc.webVoiceBcp47.split('-')[0].toLowerCase();
+      const autoMatch =
+        voices.find((v) => v.lang.toLowerCase() === desc.webVoiceBcp47.toLowerCase()) ??
+        voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+      if (autoMatch) {
+        utter.voice = autoMatch;
+      }
+    }
+
     window.speechSynthesis.speak(utter);
     return true;
   } catch {

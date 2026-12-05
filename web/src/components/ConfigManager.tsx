@@ -10,11 +10,15 @@ import {
   L1Category,
   L2Subcategory,
   L3Phrase,
+  LanguagePreferences,
   MuscleTalkConfigBundle,
+  ThemeMode,
   UserProfile,
 } from '../engine/types';
 
 interface ConfigManagerProps {
+  themeMode?: ThemeMode;
+  languages?: LanguagePreferences;
   activeProfileId: string;
   profiles: UserProfile[];
   l1Categories: L1Category[];
@@ -27,6 +31,8 @@ interface ConfigManagerProps {
 }
 
 export const ConfigManager: React.FC<ConfigManagerProps> = ({
+  themeMode,
+  languages,
   activeProfileId,
   profiles,
   l1Categories,
@@ -55,6 +61,8 @@ export const ConfigManager: React.FC<ConfigManagerProps> = ({
 
   const handleExportBundle = () => {
     const bundle = exportMuscleTalkBundle({
+      themeMode,
+      languages,
       activeProfileId,
       profiles,
       l1Categories,
@@ -62,9 +70,9 @@ export const ConfigManager: React.FC<ConfigManagerProps> = ({
       l3Phrases: phrases,
       repairPhrases,
     });
-    downloadJson('muscletalk-config-v0.2.0.json', bundle);
+    downloadJson('muscletalk-config-v0.3.0.json', bundle);
     setIsError(false);
-    setStatusMsg('Exported MuscleTalk v0.2.0 hierarchical configuration bundle.');
+    setStatusMsg('Exported MuscleTalk v0.3.0 configuration bundle.');
   };
 
   const handleExportObf = () => {
@@ -93,7 +101,7 @@ export const ConfigManager: React.FC<ConfigManagerProps> = ({
         onApplyBundle(bundle);
         setIsError(false);
         setStatusMsg(
-          `Restored v0.2.0 bundle (${bundle.l3Phrases.length} L3 phrases, ${bundle.profiles.length} profiles).`
+          `Restored ${bundle.version} bundle (${bundle.l3Phrases.length} L3 phrases, ${bundle.profiles.length} profiles).`
         );
       }
     } catch (err) {
@@ -115,7 +123,7 @@ export const ConfigManager: React.FC<ConfigManagerProps> = ({
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
         <button type="button" className="btn btn-primary" onClick={handleExportBundle}>
-          Export MuscleTalk v0.2.0 (.json)
+          Export MuscleTalk v0.3.0 (.json)
         </button>
         <button type="button" className="btn" onClick={handleExportObf}>
           Export Open Board Format (.obf)
@@ -135,7 +143,7 @@ export const ConfigManager: React.FC<ConfigManagerProps> = ({
           onChange={handleImportFile}
         />
         <button type="button" className="btn btn-danger" onClick={onResetDefaults}>
-          Reset v0.2.0 Demo Defaults
+          Reset v0.3.0 Demo Defaults
         </button>
       </div>
 

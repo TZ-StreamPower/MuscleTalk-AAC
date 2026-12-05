@@ -44,7 +44,7 @@ describe('v0.2.0 Hierarchical Bundle & Open Board Format (.obf) Interoperability
     });
 
     const parsed = parseMuscleTalkBundle(JSON.stringify(bundle));
-    expect(parsed.version).toBe('0.2.0');
+    expect(parsed.version).toBe('0.3.0');
     expect(parsed.activeProfileId).toBe('directional-sim');
     expect(parsed.profiles[0].uiLayout).toBe('SINGLE_FOCUS');
     expect(parsed.l1Categories).toHaveLength(8);

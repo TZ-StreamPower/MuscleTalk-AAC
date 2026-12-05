@@ -1,17 +1,35 @@
 export type AccentKey = 'terracotta' | 'mutedBlue' | 'sage' | 'stone';
 
+export type SemanticDot = 'amber' | 'emerald' | 'blue' | 'coral' | 'slate';
+
+export type ThemeMode = 'dark' | 'light';
+
+export type LocaleCode =
+  | 'en'
+  | 'zh-Hans'
+  | 'es'
+  | 'fr'
+  | 'de'
+  | 'pt'
+  | 'ja'
+  | 'ko'
+  | 'ar'
+  | 'hi';
+
+export interface LanguagePreferences {
+  uiLocale: LocaleCode;
+  commLocale: LocaleCode;
+  voiceLocale: LocaleCode;
+}
+
 export type IconId =
   | 'speech' | 'cup' | 'medical' | 'wave' | 'compass'
   | 'clock' | 'undo' | 'question' | 'ear' | 'check'
   | 'stop' | 'rest' | 'hand' | 'chair' | 'sensor'
   | 'heart' | 'note' | 'plate' | 'door' | 'sun'
   | 'glasses' | 'pill' | 'alert' | 'bell' | 'music'
-  | 'star' | 'back' | 'home' | 'more' | 'prev' | 'spark';
+  | 'star' | 'back' | 'home' | 'more' | 'prev' | 'spark' | 'settings';
 
-/**
- * Raw muscle / switch / simulated directional signals.
- * Note: LEFT and RIGHT are experimental wrist-deviation inputs (simulated only in v0.2.0).
- */
 export type MuscleSignal =
   | 'REST'
   | 'OPEN'
@@ -23,14 +41,15 @@ export type MuscleSignal =
 
 export type CanonicalSignal = 'REST' | 'OPEN' | 'CLENCH' | 'SWITCH' | 'LEFT' | 'RIGHT';
 
-/**
- * Decoupled navigation commands consumed by the AAC state machine.
- */
 export type NavCommand = 'IDLE' | 'SELECT' | 'NEXT' | 'PREVIOUS';
 
 export type ControlMode = 'BINARY_SCAN' | 'TWO_COMMAND' | 'DIRECTIONAL';
 
-export type UiLayout = 'CAROUSEL' | 'SINGLE_FOCUS' | 'GRID_2X2';
+export type UiLayout =
+  | 'INDUSTRIAL_LIST'
+  | 'CAROUSEL'
+  | 'SINGLE_FOCUS'
+  | 'GRID_2X2';
 
 export type WorkspaceMode = 'COMMUNICATION' | 'ENGINEERING_BENCH';
 
@@ -85,6 +104,7 @@ export interface L3Phrase {
   favourite: boolean;
   personalised?: boolean;
   l4Extendable?: boolean;
+  translations?: Partial<Record<LocaleCode, { label: string; speech: string }>>;
   followUps: FollowUpItem[];
 }
 
@@ -146,6 +166,24 @@ export interface InputEvaluation {
   nextArbiter: InputArbiterState;
 }
 
+export type SettingsGroupId =
+  | 'appearance'
+  | 'languageVoice'
+  | 'interaction'
+  | 'accessibility';
+
+export type SettingMutationKey =
+  | 'TOGGLE_THEME'
+  | 'CYCLE_LAYOUT'
+  | 'CYCLE_UI_LOCALE'
+  | 'CYCLE_COMM_LOCALE'
+  | 'CYCLE_VOICE_LOCALE'
+  | 'CYCLE_CONTROL_MODE'
+  | 'CYCLE_SCAN_SPEED'
+  | 'TOGGLE_CONFIRM'
+  | 'TOGGLE_EARCONS'
+  | 'TOGGLE_REST_REARM';
+
 export type ScreenId =
   | 'L1_CATEGORIES'
   | 'L2_SUBCATEGORIES'
@@ -153,13 +191,16 @@ export type ScreenId =
   | 'L4_EXTENDED'
   | 'FOLLOWUP_VIEW'
   | 'REPAIR_VIEW'
-  | 'FAVOURITES_VIEW';
+  | 'FAVOURITES_VIEW'
+  | 'SETTINGS_ROOT'
+  | 'SETTINGS_GROUP';
 
 export interface UtteranceEntry {
   id: string;
   phraseId: string;
   label: string;
   speech: string;
+  locale: LocaleCode;
   timestampMs: number;
   level: 'L3' | 'L4' | 'FOLLOWUP' | 'REPAIR';
   isRepair?: boolean;
@@ -169,16 +210,20 @@ export interface PendingConfirmation {
   phraseId: string;
   label: string;
   speech: string;
+  locale: LocaleCode;
   icon: IconId;
   level: 'L3' | 'L4' | 'FOLLOWUP' | 'REPAIR';
   sourcePhrase?: L3Phrase;
   isRepair?: boolean;
-  modalFocusIndex: 0 | 1; // 0 = Speak Now, 1 = Cancel
+  modalFocusIndex: 0 | 1;
 }
 
 export type ScanTargetKind =
   | 'L1_ITEM'
   | 'FAVOURITES_HUB'
+  | 'SETTINGS_OPEN'
+  | 'SETTINGS_GROUP_ITEM'
+  | 'SETTING_TOGGLE_ITEM'
   | 'L2_ITEM'
   | 'L3_ITEM'
   | 'L4_OPEN'
@@ -198,12 +243,17 @@ export interface ScanTarget {
   id: string;
   label: string;
   sublabel?: string;
+  valueBadge?: string;
   speech?: string;
-  levelTag?: 'L1' | 'L2' | 'L3' | 'L4' | 'FAV' | 'REP';
+  levelTag?: string;
+  semanticDot?: SemanticDot;
   icon: IconId;
   accent?: AccentKey;
   isDock?: boolean;
+  hasChevron?: boolean;
   phraseRef?: L3Phrase;
+  settingsGroupRef?: SettingsGroupId;
+  settingMutation?: SettingMutationKey;
 }
 
 export interface AacState {
@@ -211,6 +261,7 @@ export interface AacState {
   returnScreen: ScreenId;
   activeL1Id: string;
   activeL2Id: string;
+  activeSettingsGroup: SettingsGroupId;
   pageIndex: number;
   focusIndex: number;
   activePhrase: L3Phrase | null;
@@ -219,11 +270,9 @@ export interface AacState {
   statusBanner: string;
   utteranceHistory: UtteranceEntry[];
   lastSpoken: UtteranceEntry | null;
-  /**
-   * Monotonic counter incremented ONLY when a new utterance is committed to speech.
-   * Prevents UNDO or state hydration from triggering unintended speech synthesis.
-   */
   speechEventSeq: number;
+  pendingSettingMutation: SettingMutationKey | null;
+  mutationSeq: number;
 }
 
 export interface TelemetryEvent {
@@ -237,8 +286,10 @@ export interface TelemetryEvent {
 }
 
 export interface MuscleTalkConfigBundle {
-  version: '0.2.0';
+  version: '0.3.0' | '0.2.0';
   exportedAt: string;
+  themeMode?: ThemeMode;
+  languages?: LanguagePreferences;
   activeProfileId: string;
   profiles: UserProfile[];
   l1Categories: L1Category[];

@@ -9,24 +9,34 @@ enum MtScreenId : uint8_t {
   SCR_L4_EXTENDED = 3,
   SCR_FOLLOWUP_VIEW = 4,
   SCR_REPAIR_VIEW = 5,
-  SCR_FAVOURITES_VIEW = 6
+  SCR_FAVOURITES_VIEW = 6,
+  SCR_SETTINGS = 7
 };
 
 enum MtTargetKind : uint8_t {
   TGT_L1_ITEM = 0,
   TGT_FAVOURITES_HUB = 1,
-  TGT_L2_ITEM = 2,
-  TGT_L3_ITEM = 3,
-  TGT_L4_OPEN = 4,
-  TGT_L4_CANDIDATE = 5,
-  TGT_FOLLOWUP_ITEM = 6,
-  TGT_REPAIR_ITEM = 7,
-  TGT_PAGE_NEXT = 8,
-  TGT_DOCK_BACK = 9,
-  TGT_DOCK_QUICK = 10,
-  TGT_DOCK_UNDO = 11,
-  TGT_DOCK_REPAIR = 12,
-  TGT_DOCK_HOME = 13
+  TGT_SETTINGS_OPEN = 2,
+  TGT_SETTING_ACTION = 3,
+  TGT_L2_ITEM = 4,
+  TGT_L3_ITEM = 5,
+  TGT_L4_OPEN = 6,
+  TGT_L4_CANDIDATE = 7,
+  TGT_FOLLOWUP_ITEM = 8,
+  TGT_REPAIR_ITEM = 9,
+  TGT_PAGE_NEXT = 10,
+  TGT_DOCK_BACK = 11,
+  TGT_DOCK_QUICK = 12,
+  TGT_DOCK_UNDO = 13,
+  TGT_DOCK_REPAIR = 14,
+  TGT_DOCK_HOME = 15
+};
+
+enum MtSettingItem : uint8_t {
+  SET_THEME = 0,
+  SET_LAYOUT = 1,
+  SET_LANG = 2,
+  SET_PROFILE = 3
 };
 
 struct MtScanTarget {
@@ -35,6 +45,7 @@ struct MtScanTarget {
   const char* id;
   const char* label;
   const char* sublabel;
+  const char* valueBadge;
   const char* speech;
   const char* levelTag;
   MtIconId icon;
@@ -54,6 +65,18 @@ public:
   void setProfileIndex(uint8_t idx);
   uint8_t profileIndex() const { return profileIndex_; }
   const MtProfilePreset& activeProfile() const { return MT_PROFILES[profileIndex_]; }
+
+  void toggleTheme() { darkTheme_ = !darkTheme_; }
+  bool isDarkTheme() const { return darkTheme_; }
+  const MtThemePalette& theme() const {
+    return darkTheme_ ? MT_THEME_DARK : MT_THEME_LIGHT;
+  }
+
+  void cycleLocale() {
+    locale_ = static_cast<MtLangLocale>((locale_ + 1) % LANG_COUNT);
+  }
+  void setLocale(MtLangLocale loc) { locale_ = loc; }
+  MtLangLocale locale() const { return locale_; }
 
   void cycleLayout();
   MtUiLayout activeLayout() const { return layoutOverride_; }
@@ -86,6 +109,7 @@ public:
   void jumpQuickTalk();
   void undoLast();
   void openRepair();
+  void openSettings();
   void goHome();
 
 private:
@@ -102,6 +126,8 @@ private:
 
   uint8_t profileIndex_;
   MtUiLayout layoutOverride_;
+  bool darkTheme_;
+  MtLangLocale locale_;
   bool researchMode_;
 
   MtScreenId screen_;
@@ -126,14 +152,14 @@ private:
   struct HistoryItem {
     const char* id;
     const char* label;
-    char speechBuf[144];
+    char speechBuf[160];
   };
   HistoryItem history_[MAX_HISTORY];
   uint8_t historyCount_;
   const char* statusMsg_;
 
-  mutable char titleBuf_[32];
+  mutable char titleBuf_[48];
   mutable char pageLabelBuf_[32];
-  mutable char l4SpeechBufs_[MT_L4_STUB_COUNT][144];
-  char pendingSpeechBuf_[144];
+  mutable char l4SpeechBufs_[MT_L4_STUB_COUNT][160];
+  char pendingSpeechBuf_[160];
 };

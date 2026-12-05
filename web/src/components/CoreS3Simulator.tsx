@@ -1,9 +1,10 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AacDataContext,
   getVisibleScanTargets,
 } from '../engine/aacEngine';
-import { AacState, ConnectionState, ScanTarget } from '../engine/types';
+import { localizeL1, localizeL2, tUi } from '../engine/i18n';
+import { AacState, ConnectionState } from '../engine/types';
 import { LineIcon } from '../illustrations/LineIcon';
 
 interface CoreS3SimulatorProps {
@@ -11,12 +12,11 @@ interface CoreS3SimulatorProps {
   ctx: AacDataContext;
   connectionState: ConnectionState;
   scale15: boolean;
-  onToggleScale: () => void;
   scanProgressPct: number;
   onTouchTarget: (index: number) => void;
   onStepDirection: (dir: 'PREVIOUS' | 'NEXT') => void;
   onTouchConfirmModal: (confirm: boolean) => void;
-  onHardwareBtn: (btn: 'A' | 'B' | 'C') => void;
+  onDeckAction: (action: 'BACK' | 'SELECT' | 'REPAIR' | 'LEFT' | 'RIGHT' | 'REST') => void;
 }
 
 export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
@@ -24,13 +24,22 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
   ctx,
   connectionState,
   scale15,
-  onToggleScale,
   scanProgressPct,
   onTouchTarget,
   onStepDirection,
   onTouchConfirmModal,
-  onHardwareBtn,
+  onDeckAction,
 }) => {
+  const [pressedId, setPressedId] = useState<string | null>(null);
+  const uiLoc = ctx.languages?.uiLocale ?? 'en';
+  const commLoc = ctx.languages?.commLocale ?? 'en';
+
+  const pulsePress = (id: string, cb: () => void) => {
+    setPressedId(id);
+    window.setTimeout(() => setPressedId((cur) => (cur === id ? null : cur)), 110);
+    cb();
+  };
+
   const targets = getVisibleScanTargets(state, ctx);
   const safeFocus =
     targets.length > 0
@@ -40,7 +49,6 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
   const cardTargets = targets.filter((t) => !t.isDock);
   const dockTargets = targets.filter((t) => t.isDock);
 
-  // Remember last focused card index when focus visits bottom dock so Carousel/Single stays steady
   const lastCardOrdinalRef = useRef<number>(0);
   const activeCardOrdinal = cardTargets.findIndex((c) => c.index === safeFocus);
   if (activeCardOrdinal >= 0) {
@@ -58,64 +66,94 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
   const screenTitle = (() => {
     switch (state.screen) {
       case 'L1_CATEGORIES':
-        return 'L1 · Categories';
+        return tUi('app.title', uiLoc);
       case 'L2_SUBCATEGORIES': {
-        const l1 = ctx.l1Categories.find((c) => c.id === state.activeL1Id);
-        return `L2 · ${l1?.shortLabel ?? 'Topics'}`;
+        const raw = ctx.l1Categories.find((c) => c.id === state.activeL1Id);
+        return raw ? localizeL1(raw, commLoc).shortLabel : 'L2';
       }
       case 'L3_EXPRESSIONS': {
-        const l2 = ctx.l2Subcategories.find((s) => s.id === state.activeL2Id);
-        return `L3 · ${l2?.shortLabel ?? 'Phrases'}`;
+        const raw = ctx.l2Subcategories.find((s) => s.id === state.activeL2Id);
+        return raw ? localizeL2(raw, commLoc).shortLabel : 'L3';
       }
       case 'L4_EXTENDED':
-        return `L4 · ${state.activePhrase?.label ?? 'Extended'}`;
+        return `L4 · ${state.activePhrase?.label ?? ''}`;
       case 'FOLLOWUP_VIEW':
-        return `Follow-up · ${state.activePhrase?.label ?? ''}`;
+        return state.activePhrase?.label ?? 'Follow-up';
       case 'FAVOURITES_VIEW':
-        return '★ Favourites';
+        return tUi('nav.favourites', uiLoc);
       case 'REPAIR_VIEW':
-        return 'Conversation Repair';
+        return tUi('nav.repair', uiLoc);
+      case 'SETTINGS_ROOT':
+        return tUi('settings.title', uiLoc);
+      case 'SETTINGS_GROUP':
+        return tUi(`settings.${state.activeSettingsGroup}`, uiLoc);
     }
   })();
 
-  const modeShortLabel =
+  const modeBadge =
     ctx.profile.controlMode === 'BINARY_SCAN'
-      ? 'BIN·SCAN'
+      ? tUi('ctrl.binary', uiLoc)
       : ctx.profile.controlMode === 'TWO_COMMAND'
-        ? '2-CMD'
-        : 'DIR·SIM';
+        ? tUi('ctrl.twoCmd', uiLoc)
+        : tUi('ctrl.directional', uiLoc);
 
-  const linkBadge = (() => {
+  const linkPill = (() => {
     if (connectionState === 'DISCONNECTED' || state.pausedDisconnected) {
-      return { text: 'PAUSED', cls: 'link-paused' };
+      return { text: tUi('conn.paused', uiLoc), cls: 'paused' };
     }
     if (connectionState === 'BLE_CONNECTED') {
-      return { text: 'BLE', cls: 'link-ble' };
+      return { text: tUi('conn.ble', uiLoc), cls: 'ble' };
     }
-    return { text: 'SIM', cls: 'link-sim' };
+    return { text: tUi('conn.sim', uiLoc), cls: 'sim' };
   })();
 
-  const renderGridCard = (t: ScanTarget) => {
-    const isFocused = !state.pendingConfirm && safeFocus === t.index;
-    const accentClass = `cs3-accent-${t.accent ?? 'stone'}`;
+  const renderIndustrialList = () => {
+    const visibleRows = 4;
+    const total = cardTargets.length;
+    let windowStart = 0;
+    if (total > visibleRows) {
+      windowStart = Math.min(
+        Math.max(0, displayOrdinal - 1),
+        total - visibleRows
+      );
+    }
+    const slice = cardTargets.slice(windowStart, windowStart + visibleRows);
+
     return (
-      <button
-        key={t.id}
-        type="button"
-        className={`cs3-card ${isFocused ? 'focused' : ''}`}
-        onClick={() => onTouchTarget(t.index)}
-        title={t.speech ?? t.sublabel ?? t.label}
-      >
-        <div className="cs3-card-top">
-          <LineIcon
-            icon={t.icon}
-            size={20}
-            stroke={isFocused ? '#C96442' : '#191816'}
-          />
-          <span className={`cs3-accent-dot ${accentClass}`} />
-        </div>
-        <span className="cs3-card-label">{t.label}</span>
-      </button>
+      <div className="cs3-stage-list">
+        {slice.map((item) => {
+          const focused = !state.pendingConfirm && safeFocus === item.index;
+          const isPressed = pressedId === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`cs3-list-row ${focused ? 'focused' : ''} ${
+                isPressed ? 'pressed' : ''
+              }`}
+              onClick={() => pulsePress(item.id, () => onTouchTarget(item.index))}
+              title={item.speech ?? item.sublabel ?? item.label}
+            >
+              <div className="cs3-row-tag-zone">
+                <span className={`cs3-dot ${item.semanticDot ?? 'slate'}`} />
+                <span className="cs3-row-tag-text">{item.levelTag ?? 'AAC'}</span>
+              </div>
+
+              <div className="cs3-row-main">
+                <span className="cs3-row-label">{item.label}</span>
+                {item.sublabel && !item.valueBadge && (
+                  <span className="cs3-row-sub">{item.sublabel}</span>
+                )}
+              </div>
+
+              <div className="cs3-row-right">
+                {item.valueBadge && <span>{item.valueBadge}</span>}
+                {item.hasChevron && <span>›</span>}
+              </div>
+            </button>
+          );
+        })}
+      </div>
     );
   };
 
@@ -124,7 +162,7 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
       return (
         <div className="cs3-stage-single">
           <div className="cs3-single-card">
-            <span className="cs3-hero-sub">No items in this category yet.</span>
+            <span className="cs3-hero-sub">—</span>
           </div>
         </div>
       );
@@ -132,8 +170,32 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
 
     const layout = ctx.profile.uiLayout;
 
+    if (layout === 'INDUSTRIAL_LIST') {
+      return renderIndustrialList();
+    }
+
     if (layout === 'GRID_2X2') {
-      return <div className="cs3-grid-2x2">{cardTargets.slice(0, 4).map(renderGridCard)}</div>;
+      return (
+        <div className="cs3-grid-2x2">
+          {cardTargets.slice(0, 4).map((t) => {
+            const isFocused = !state.pendingConfirm && safeFocus === t.index;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                className={`cs3-card ${isFocused ? 'focused' : ''}`}
+                onClick={() => pulsePress(t.id, () => onTouchTarget(t.index))}
+              >
+                <div className="cs3-card-top">
+                  <LineIcon icon={t.icon} size={18} />
+                  <span className={`cs3-dot ${t.semanticDot ?? 'slate'}`} />
+                </div>
+                <span className="cs3-card-label">{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      );
     }
 
     const centerItem = cardTargets[displayOrdinal];
@@ -144,35 +206,31 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
           <button
             type="button"
             className={`cs3-single-card ${isCardFocused ? 'focused' : ''}`}
-            onClick={() => onTouchTarget(centerItem.index)}
+            onClick={() =>
+              pulsePress(centerItem.id, () => onTouchTarget(centerItem.index))
+            }
           >
             <div className="cs3-hero-meta">
-              <span className="cs3-level-tag">{centerItem.levelTag ?? 'ITEM'}</span>
+              <span>{centerItem.levelTag ?? 'AAC'}</span>
               <span>
-                ‹ {displayOrdinal + 1} of {cardTargets.length} ›
+                {displayOrdinal + 1} / {cardTargets.length}
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <LineIcon
-                icon={centerItem.icon}
-                size={28}
-                stroke={isCardFocused ? '#C96442' : '#191816'}
-              />
-              <span className="cs3-hero-label" style={{ fontSize: '16px' }}>
+              <LineIcon icon={centerItem.icon} size={24} />
+              <span className="cs3-hero-label" style={{ fontSize: '15.5px' }}>
                 {centerItem.label}
               </span>
             </div>
             <div className="cs3-hero-sub">
-              {centerItem.speech
-                ? `“${centerItem.speech}”`
-                : centerItem.sublabel ?? 'Select to open'}
+              {centerItem.valueBadge ?? centerItem.speech ?? centerItem.sublabel ?? ''}
             </div>
           </button>
         </div>
       );
     }
 
-    // Default Layout: CAROUSEL (Focus-Centred with Previous & Next peek cards)
+    // CAROUSEL
     const prevOrdinal = (displayOrdinal + cardTargets.length - 1) % cardTargets.length;
     const nextOrdinal = (displayOrdinal + 1) % cardTargets.length;
     const prevItem = cardTargets[prevOrdinal];
@@ -183,49 +241,42 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
         <button
           type="button"
           className="cs3-peek-card"
-          onClick={() => onStepDirection('PREVIOUS')}
-          title={`Previous: ${prevItem.label}`}
+          onClick={() => pulsePress('peek-prev', () => onStepDirection('PREVIOUS'))}
         >
-          <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)' }}>‹ PREV</span>
-          <LineIcon icon={prevItem.icon} size={16} stroke="#5C5852" />
+          <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)' }}>‹</span>
+          <LineIcon icon={prevItem.icon} size={15} />
           <span className="cs3-peek-label">{prevItem.label}</span>
         </button>
 
         <button
           type="button"
           className={`cs3-hero-card ${isCardFocused ? 'focused' : ''}`}
-          onClick={() => onTouchTarget(centerItem.index)}
-          title={centerItem.speech ?? centerItem.label}
+          onClick={() =>
+            pulsePress(centerItem.id, () => onTouchTarget(centerItem.index))
+          }
         >
           <div className="cs3-hero-meta">
-            <span className="cs3-level-tag">{centerItem.levelTag ?? 'ITEM'}</span>
+            <span>{centerItem.levelTag ?? 'AAC'}</span>
             <span>
               {displayOrdinal + 1}/{cardTargets.length}
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <LineIcon
-              icon={centerItem.icon}
-              size={24}
-              stroke={isCardFocused ? '#C96442' : '#191816'}
-            />
+            <LineIcon icon={centerItem.icon} size={21} />
             <span className="cs3-hero-label">{centerItem.label}</span>
           </div>
           <div className="cs3-hero-sub">
-            {centerItem.speech
-              ? `“${centerItem.speech}”`
-              : centerItem.sublabel ?? 'Select to enter'}
+            {centerItem.valueBadge ?? centerItem.speech ?? centerItem.sublabel ?? ''}
           </div>
         </button>
 
         <button
           type="button"
           className="cs3-peek-card"
-          onClick={() => onStepDirection('NEXT')}
-          title={`Next: ${nextItem.label}`}
+          onClick={() => pulsePress('peek-next', () => onStepDirection('NEXT'))}
         >
-          <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)' }}>NEXT ›</span>
-          <LineIcon icon={nextItem.icon} size={16} stroke="#5C5852" />
+          <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)' }}>›</span>
+          <LineIcon icon={nextItem.icon} size={15} />
           <span className="cs3-peek-label">{nextItem.label}</span>
         </button>
       </div>
@@ -234,158 +285,208 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
 
   return (
     <div className={`cores3-stage ${scale15 ? 'cores3-scale-15' : 'cores3-scale-10'}`}>
-      <div className="cores3-bezel">
-        <div className="cores3-top-chin">
-          <span>M5STACK CORES3 · 320×240 IPS</span>
-          <span className="camera-dot" title="CoreS3 front sensor & mic" />
-          <button
-            type="button"
-            onClick={onToggleScale}
-            style={{
-              background: 'transparent',
-              border: '1px solid #4A4742',
-              color: '#C5BFB3',
-              borderRadius: 4,
-              fontSize: '0.66rem',
-              padding: '1px 6px',
-              cursor: 'pointer',
-            }}
-          >
-            {scale15 ? '1.5× View' : '1.0× Native'}
-          </button>
-        </div>
-
-        <div className="cores3-viewport-wrapper">
-          <div className="cores3-screen" role="region" aria-label="CoreS3 AAC Display">
-            {/* Top Status Bar */}
-            <div className="cs3-topbar">
-              <span className="cs3-title-truncate">{screenTitle}</span>
-              <div className="cs3-status-cluster">
-                <span className="cs3-badge mode">{modeShortLabel}</span>
-                <span className={`cs3-badge ${linkBadge.cls}`}>{linkBadge.text}</span>
+      <div className="ind-device-chassis">
+        {/* Top Display Lid */}
+        <div className="ind-screen-lid">
+          <div className="cores3-viewport-wrapper">
+            <div className="cores3-screen" role="region" aria-label="CoreS3 AAC Display">
+              {/* Precision Industrial Header */}
+              <div className="cs3-topbar">
+                <div className="cs3-header-left">
+                  <span
+                    style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: 9,
+                      color: 'var(--focus-border)',
+                      fontWeight: 700,
+                    }}
+                  >
+                    &gt;_
+                  </span>
+                  <span className="cs3-title-truncate">{screenTitle}</span>
+                </div>
+                <div className="cs3-status-cluster">
+                  {cardTargets.length > 0 && (
+                    <span className="cs3-count-label">
+                      {displayOrdinal + 1}/{cardTargets.length}
+                    </span>
+                  )}
+                  <span className="cs3-pill mode">{modeBadge}</span>
+                  <span className={`cs3-pill ${linkPill.cls}`}>{linkPill.text}</span>
+                </div>
               </div>
-            </div>
 
-            {/* Utterance / Guidance Strip */}
-            <div className="cs3-utterance-strip">
-              <span className="cs3-utterance-text">
-                {state.screen === 'L4_EXTENDED'
-                  ? 'L4 Offline Stub · Reserved LLM Interface'
-                  : state.lastSpoken
-                    ? `“${state.lastSpoken.speech}”`
-                    : state.statusBanner}
-              </span>
-            </div>
+              {/* Binary Auto-Scan Progress Hairline */}
+              {ctx.profile.controlMode === 'BINARY_SCAN' &&
+                !state.pausedDisconnected && (
+                  <div className="cs3-scan-progress">
+                    <div
+                      className="cs3-scan-progress-fill"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, scanProgressPct))}%`,
+                      }}
+                    />
+                  </div>
+                )}
 
-            {/* Auto-scan progress indicator */}
-            {ctx.profile.controlMode === 'BINARY_SCAN' &&
-              !state.pausedDisconnected && (
-                <div className="cs3-scan-bar">
-                  <div
-                    className="cs3-scan-bar-fill"
-                    style={{ width: `${Math.min(100, Math.max(0, scanProgressPct))}%` }}
-                  />
+              {/* 180px Stage */}
+              {renderStage()}
+
+              {/* 34px Persistent Action Dock */}
+              <div className="cs3-dock">
+                {dockTargets.map((dt) => {
+                  const isFocused = !state.pendingConfirm && safeFocus === dt.index;
+                  return (
+                    <button
+                      key={dt.id}
+                      type="button"
+                      className={`cs3-dock-btn ${isFocused ? 'focused' : ''}`}
+                      onClick={() => pulsePress(dt.id, () => onTouchTarget(dt.index))}
+                    >
+                      <LineIcon icon={dt.icon} size={11} />
+                      <span>{dt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Explicit Confirmation Overlay */}
+              {state.pendingConfirm && (
+                <div className="cs3-overlay" role="dialog" aria-label="Confirm speech">
+                  <div className="cs3-confirm-box">
+                    <div className="cs3-confirm-tag">
+                      {tUi('confirm.header', uiLoc)}
+                      {ctx.workspaceMode === 'ENGINEERING_BENCH'
+                        ? ` · ${tUi('confirm.researchLock', uiLoc)}`
+                        : ''}
+                    </div>
+                    <div className="cs3-confirm-speech">
+                      “{state.pendingConfirm.speech}”
+                    </div>
+                  </div>
+                  <div className="cs3-confirm-actions">
+                    <button
+                      type="button"
+                      className={`cs3-confirm-btn ${
+                        state.pendingConfirm.modalFocusIndex === 0 ? 'focused' : ''
+                      }`}
+                      onClick={() => onTouchConfirmModal(true)}
+                    >
+                      <LineIcon icon="check" size={15} />
+                      <span>{tUi('confirm.speak', uiLoc)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`cs3-confirm-btn ${
+                        state.pendingConfirm.modalFocusIndex === 1 ? 'focused' : ''
+                      }`}
+                      onClick={() => onTouchConfirmModal(false)}
+                    >
+                      <LineIcon icon="stop" size={15} />
+                      <span>{tUi('confirm.cancel', uiLoc)}</span>
+                    </button>
+                  </div>
                 </div>
               )}
 
-            {/* Main 150px Stage */}
-            {renderStage()}
-
-            {/* Persistent Bottom Utility Dock */}
-            <div className="cs3-dock">
-              {dockTargets.map((dt) => {
-                const isFocused = !state.pendingConfirm && safeFocus === dt.index;
-                return (
-                  <button
-                    key={dt.id}
-                    type="button"
-                    className={`cs3-dock-btn ${isFocused ? 'focused' : ''}`}
-                    onClick={() => onTouchTarget(dt.index)}
-                  >
-                    <LineIcon icon={dt.icon} size={12} />
-                    <span>{dt.label}</span>
-                  </button>
-                );
-              })}
+              {/* Disconnection Pause Banner */}
+              {state.pausedDisconnected && (
+                <div className="cs3-paused-banner" role="status">
+                  <div style={{ fontWeight: 700, fontSize: 11, marginBottom: 3 }}>
+                    {tUi('conn.pausedFull', uiLoc)}
+                  </div>
+                  <div style={{ fontSize: 9.4, color: 'var(--ink-secondary)' }}>
+                    Focus preserved. Send REST after reconnect to re-arm.
+                  </div>
+                </div>
+              )}
             </div>
-
-            {/* Explicit Confirmation Overlay */}
-            {state.pendingConfirm && (
-              <div className="cs3-overlay" role="dialog" aria-label="Confirm selection">
-                <div className="cs3-confirm-box">
-                  <div className="cs3-confirm-tag">
-                    Confirm {state.pendingConfirm.level} Output
-                    {ctx.workspaceMode === 'ENGINEERING_BENCH' ? ' · Research Lock' : ''}
-                  </div>
-                  <div className="cs3-confirm-speech">
-                    “{state.pendingConfirm.speech}”
-                  </div>
-                </div>
-                <div className="cs3-confirm-actions">
-                  <button
-                    type="button"
-                    className={`cs3-confirm-btn ${
-                      state.pendingConfirm.modalFocusIndex === 0 ? 'focused' : ''
-                    }`}
-                    onClick={() => onTouchConfirmModal(true)}
-                  >
-                    <LineIcon icon="check" size={16} stroke="#3F5947" />
-                    <span>Speak Now</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`cs3-confirm-btn cancel ${
-                      state.pendingConfirm.modalFocusIndex === 1 ? 'focused' : ''
-                    }`}
-                    onClick={() => onTouchConfirmModal(false)}
-                  >
-                    <LineIcon icon="stop" size={16} stroke="#9E482B" />
-                    <span>Cancel</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Disconnection Safety Pause Banner */}
-            {state.pausedDisconnected && (
-              <div className="cs3-paused-banner" role="status">
-                <div style={{ fontWeight: 700, fontSize: 11.2, marginBottom: 3 }}>
-                  Input Disconnected — Scanning Paused
-                </div>
-                <div style={{ fontSize: 9.8, color: '#5C5852' }}>
-                  Focus preserved. Upon reconnect, send REST first to re-arm.
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
-        {/* Capacitive Bezel Touch Zones (BtnA, BtnB, BtnC on CoreS3) */}
-        <div className="cs3-touch-bar">
-          <button
-            type="button"
-            className="cs3-hw-btn"
-            onClick={() => onHardwareBtn('A')}
-            title="CoreS3 Touch Zone A -> PREVIOUS / NEXT"
-          >
-            ○ BtnA · {ctx.profile.controlMode === 'DIRECTIONAL' ? 'PREV' : 'NEXT'}
-          </button>
-          <button
-            type="button"
-            className="cs3-hw-btn"
-            onClick={() => onHardwareBtn('B')}
-            title="CoreS3 Touch Zone B -> SELECT"
-          >
-            ○ BtnB · SELECT
-          </button>
-          <button
-            type="button"
-            className="cs3-hw-btn"
-            onClick={() => onHardwareBtn('C')}
-            title="CoreS3 Touch Zone C -> REPAIR"
-          >
-            ○ BtnC · REPAIR
-          </button>
+        {/* Sculpted Hinge + Micro-Grooved Deck */}
+        <div className="ind-hinge-barrel" aria-hidden="true" />
+        <div className="ind-groove-deck" aria-hidden="true" />
+
+        {/* Lower Tactile Hardware Deck: 3 Piano Keys + Directional Wheel */}
+        <div className="ind-lower-deck">
+          <div className="ind-paddle-bank">
+            <button
+              type="button"
+              className={`ind-paddle-key ${pressedId === 'pad-back' ? 'pressed' : ''}`}
+              onClick={() => pulsePress('pad-back', () => onDeckAction('BACK'))}
+              title="Back / Cancel (Esc)"
+            >
+              <span style={{ fontSize: '0.95rem' }}>⊘</span>
+              <span className="ind-paddle-caption">{tUi('nav.back', uiLoc)}</span>
+            </button>
+            <button
+              type="button"
+              className={`ind-paddle-key ${pressedId === 'pad-sel' ? 'pressed' : ''}`}
+              onClick={() => pulsePress('pad-sel', () => onDeckAction('SELECT'))}
+              title="Clench / Select (Enter / C)"
+            >
+              <span style={{ fontSize: '0.95rem' }}>↩</span>
+              <span className="ind-paddle-caption">CLENCH</span>
+            </button>
+            <button
+              type="button"
+              className={`ind-paddle-key ${pressedId === 'pad-rep' ? 'pressed' : ''}`}
+              onClick={() => pulsePress('pad-rep', () => onDeckAction('REPAIR'))}
+              title="Conversation Repair"
+            >
+              <span style={{ fontSize: '0.85rem', fontFamily: 'var(--font-mono)' }}>
+                |||·
+              </span>
+              <span className="ind-paddle-caption">{tUi('nav.repair', uiLoc)}</span>
+            </button>
+          </div>
+
+          <div className="ind-wheel-module">
+            <div className="ind-wheel-ring">
+              <button
+                type="button"
+                className="ind-wheel-dir left"
+                onClick={() => pulsePress('whl-l', () => onDeckAction('LEFT'))}
+                title="Simulated Left / Previous (←)"
+              >
+                ◀
+              </button>
+              <button
+                type="button"
+                className={`ind-wheel-center ${
+                  pressedId === 'whl-c' ? 'pressed' : ''
+                }`}
+                onClick={() => pulsePress('whl-c', () => onDeckAction('SELECT'))}
+                title="Centre Select (Enter)"
+                aria-label="Wheel Select"
+              />
+              <button
+                type="button"
+                className="ind-wheel-dir right"
+                onClick={() => pulsePress('whl-r', () => onDeckAction('RIGHT'))}
+                title="Simulated Right / Next (→)"
+              >
+                ▶
+              </button>
+              <button
+                type="button"
+                className="ind-wheel-dir bottom"
+                onClick={() => pulsePress('whl-rest', () => onDeckAction('REST'))}
+                title="REST Re-arm (Space)"
+              >
+                REST
+              </button>
+            </div>
+            <span
+              className={`ind-status-led ${
+                state.pausedDisconnected ? 'paused' : ''
+              }`}
+              title={
+                state.pausedDisconnected ? 'Paused / Disconnected' : 'Simulated Ready'
+              }
+            />
+          </div>
         </div>
       </div>
     </div>

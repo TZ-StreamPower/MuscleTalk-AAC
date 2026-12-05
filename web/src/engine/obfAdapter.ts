@@ -4,7 +4,9 @@ import {
   L1Category,
   L2Subcategory,
   L3Phrase,
+  LanguagePreferences,
   MuscleTalkConfigBundle,
+  ThemeMode,
   UserProfile,
 } from './types';
 
@@ -36,6 +38,8 @@ export interface OpenBoardFormatFile {
 }
 
 export function exportMuscleTalkBundle(params: {
+  themeMode?: ThemeMode;
+  languages?: LanguagePreferences;
   activeProfileId: string;
   profiles: UserProfile[];
   l1Categories: L1Category[];
@@ -44,8 +48,10 @@ export function exportMuscleTalkBundle(params: {
   repairPhrases: FollowUpItem[];
 }): MuscleTalkConfigBundle {
   return {
-    version: '0.2.0',
+    version: '0.3.0',
     exportedAt: new Date().toISOString(),
+    themeMode: params.themeMode,
+    languages: params.languages,
     activeProfileId: params.activeProfileId,
     profiles: params.profiles,
     l1Categories: params.l1Categories,
@@ -73,20 +79,8 @@ export function parseMuscleTalkBundle(
     throw new Error('Configuration root must be a JSON object.');
   }
 
-  const obj = parsed as Partial<MuscleTalkConfigBundle> & {
-    version?: string;
-    phrases?: Array<{
-      id: string;
-      scenarioId?: string;
-      label: string;
-      speech: string;
-      icon: IconId;
-      favourite?: boolean;
-      followUps?: FollowUpItem[];
-    }>;
-  };
-
-  if (obj.version !== '0.2.0') {
+  const obj = parsed as Partial<MuscleTalkConfigBundle> & { version?: string };
+  if (obj.version !== '0.3.0' && obj.version !== '0.2.0') {
     throw new Error(`Unsupported MuscleTalk bundle version: ${String(obj.version)}`);
   }
 
@@ -135,8 +129,10 @@ export function parseMuscleTalkBundle(
     : obj.profiles[0].id;
 
   return {
-    version: '0.2.0',
+    version: '0.3.0',
     exportedAt: obj.exportedAt ?? new Date().toISOString(),
+    themeMode: obj.themeMode,
+    languages: obj.languages,
     activeProfileId,
     profiles: obj.profiles,
     l1Categories,
@@ -154,7 +150,8 @@ export function parseMuscleTalkBundle(
 export function exportToOpenBoardFormat(
   phrases: L3Phrase[],
   l1Categories: L1Category[],
-  l1Filter?: string
+  l1Filter?: string,
+  locale = 'en-GB'
 ): OpenBoardFormatFile {
   const selected = l1Filter
     ? phrases.filter((p) => p.l1Id === l1Filter)
@@ -175,21 +172,21 @@ export function exportToOpenBoardFormat(
 
   const boardName = l1Filter
     ? l1Categories.find((c) => c.id === l1Filter)?.label ?? l1Filter
-    : 'MuscleTalk-AAC v0.2.0 Hierarchical Vocabulary';
+    : 'MuscleTalk-AAC v0.3.0 Vocabulary';
 
   return {
     format: 'open-board-0.1',
-    id: l1Filter ? `muscletalk-${l1Filter}` : 'muscletalk-root-0.2.0',
-    locale: 'en-GB',
+    id: l1Filter ? `muscletalk-${l1Filter}` : 'muscletalk-root-0.3.0',
+    locale,
     name: boardName,
     description_html:
-      '<p>Exported from MuscleTalk-AAC v0.2.0 (L1-L3 adult hierarchy compatible with Open Board Format 0.1).</p>',
+      '<p>Exported from MuscleTalk-AAC v0.3.0 (compatible with Open Board Format 0.1).</p>',
     buttons: selected.map((p) => ({
       id: p.id,
       label: p.label,
       vocalization: p.speech,
-      background_color: '#F3F1EA',
-      border_color: '#DFDBD2',
+      background_color: '#FFFFFF',
+      border_color: '#E3E6EC',
       ext_muscletalk_l1: p.l1Id,
       ext_muscletalk_l2: p.l2Id,
       ext_muscletalk_icon: p.icon,

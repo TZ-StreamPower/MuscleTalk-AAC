@@ -6,6 +6,12 @@ import {
   aacReducer,
   createInitialAacState,
 } from './engine/aacEngine';
+import { ReservedNoopHapticAdapter } from './engine/hapticAdapter';
+import {
+  DEVICE_SUPPORTED_LOCALES,
+  getLanguageDescriptor,
+  tUi,
+} from './engine/i18n';
 import {
   createInitialArbiterState,
   evaluateInputPacket,
@@ -16,6 +22,7 @@ import { cancelSpeech, playEarcon, speakUtterance } from './engine/speech';
 import {
   AacState,
   ConnectionState,
+  ControlMode,
   FollowUpItem,
   InputArbiterState,
   InputSource,
@@ -23,25 +30,29 @@ import {
   L2Subcategory,
   L3Phrase,
   L4StubTemplate,
+  LanguagePreferences,
+  LocaleCode,
   MuscleSignal,
   MuscleTalkConfigBundle,
   TelemetryEvent,
+  ThemeMode,
   UiLayout,
   UserProfile,
   WorkspaceMode,
 } from './engine/types';
 import { CoreS3Simulator } from './components/CoreS3Simulator';
 import { EmgSignalBench } from './components/EmgSignalBench';
+import { SettingsHierarchyPanel } from './components/SettingsHierarchyPanel';
 import { VocabularyEditor } from './components/VocabularyEditor';
-import { ProfileSettings } from './components/ProfileSettings';
-import { ConfigManager } from './components/ConfigManager';
 import { LineIcon } from './illustrations/LineIcon';
 
-const STORAGE_KEY = 'muscletalk-aac-state-v0.2.0';
+const STORAGE_KEY = 'muscletalk-aac-state-v0.3.0';
 
-type CompanionTab = 'vocabulary' | 'profiles' | 'config';
+type CompanionSection = 'settings' | 'vocabulary';
 
 interface PersistedConfig {
+  themeMode: ThemeMode;
+  languages: LanguagePreferences;
   activeProfileId: string;
   profiles: UserProfile[];
   l1Categories: L1Category[];
@@ -53,7 +64,14 @@ interface PersistedConfig {
 
 function getDefaultConfig(): PersistedConfig {
   return {
-    activeProfileId: (rawProfiles[1] as UserProfile)?.id ?? (rawProfiles[0] as UserProfile).id,
+    themeMode: 'dark',
+    languages: {
+      uiLocale: 'en',
+      commLocale: 'en',
+      voiceLocale: 'en',
+    },
+    activeProfileId:
+      (rawProfiles[2] as UserProfile)?.id ?? (rawProfiles[0] as UserProfile).id,
     profiles: structuredClone(rawProfiles) as UserProfile[],
     l1Categories: structuredClone(rawVocab.l1Categories) as L1Category[],
     l2Subcategories: structuredClone(rawVocab.l2Subcategories) as L2Subcategory[],
@@ -77,6 +95,12 @@ function loadPersistedConfig(): PersistedConfig {
       return getDefaultConfig();
     }
     return {
+      themeMode: parsed.themeMode === 'light' ? 'light' : 'dark',
+      languages: parsed.languages ?? {
+        uiLocale: 'en',
+        commLocale: 'en',
+        voiceLocale: 'en',
+      },
       activeProfileId: parsed.activeProfileId ?? rawProfiles[0].id,
       profiles: parsed.profiles,
       l1Categories: parsed.l1Categories,
@@ -92,10 +116,15 @@ function loadPersistedConfig(): PersistedConfig {
   }
 }
 
+function cycleInArray<T>(arr: readonly T[], current: T): T {
+  const idx = arr.indexOf(current);
+  return arr[(idx + 1) % arr.length];
+}
+
 export const App: React.FC = () => {
   const [config, setConfig] = useState<PersistedConfig>(() => loadPersistedConfig());
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('COMMUNICATION');
-  const [activeTab, setActiveTab] = useState<CompanionTab>('vocabulary');
+  const [section, setSection] = useState<CompanionSection>('settings');
   const [scale15, setScale15] = useState<boolean>(true);
 
   const [aacState, setAacState] = useState<AacState>(() => createInitialAacState());
@@ -107,6 +136,7 @@ export const App: React.FC = () => {
 
   const seqCounterRef = useRef<number>(1);
   const lastHandledSpeechSeqRef = useRef<number>(0);
+  const lastHandledMutationSeqRef = useRef<number>(0);
   const prevHistoryLenRef = useRef<number>(0);
 
   const llmAdapter = useMemo(
@@ -116,6 +146,7 @@ export const App: React.FC = () => {
       ),
     []
   );
+  const hapticAdapter = useMemo(() => new ReservedNoopHapticAdapter(), []);
 
   const activeProfile = useMemo(
     () =>
@@ -124,6 +155,7 @@ export const App: React.FC = () => {
     [config.profiles, config.activeProfileId]
   );
 
+  const uiLoc = config.languages.uiLocale;
   const connectionState: ConnectionState = arbiter.connected
     ? 'SIMULATED'
     : 'DISCONNECTED';
@@ -135,12 +167,24 @@ export const App: React.FC = () => {
       l3Phrases: config.l3Phrases,
       repairPhrases: config.repairPhrases,
       profile: activeProfile,
+      themeMode: config.themeMode,
+      languages: config.languages,
       workspaceMode,
       llmAdapter,
     }),
     [config, activeProfile, workspaceMode, llmAdapter]
   );
 
+  // Sync root data-theme and dir attribute for RTL readiness
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', config.themeMode);
+    document.documentElement.setAttribute(
+      'dir',
+      getLanguageDescriptor(config.languages.uiLocale).dir
+    );
+  }, [config.themeMode, config.languages.uiLocale]);
+
+  // Persist preferences
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
@@ -149,7 +193,122 @@ export const App: React.FC = () => {
     }
   }, [config]);
 
-  // Reliability Fix #3: Only speak when speechEventSeq advances; silence TTS if history shrinks on Undo
+  // Apply on-device muscle-navigated Settings mutations
+  useEffect(() => {
+    if (
+      aacState.mutationSeq <= lastHandledMutationSeqRef.current ||
+      !aacState.pendingSettingMutation
+    ) {
+      return;
+    }
+    lastHandledMutationSeqRef.current = aacState.mutationSeq;
+    const mut = aacState.pendingSettingMutation;
+
+    setConfig((prev) => {
+      const prof =
+        prev.profiles.find((p) => p.id === prev.activeProfileId) ??
+        prev.profiles[0];
+
+      const updateProf = (patch: Partial<UserProfile>): PersistedConfig => ({
+        ...prev,
+        profiles: prev.profiles.map((p) =>
+          p.id === prof.id ? { ...p, ...patch } : p
+        ),
+      });
+
+      switch (mut) {
+        case 'TOGGLE_THEME':
+          return {
+            ...prev,
+            themeMode: prev.themeMode === 'dark' ? 'light' : 'dark',
+          };
+        case 'CYCLE_LAYOUT': {
+          const layouts: UiLayout[] = [
+            'INDUSTRIAL_LIST',
+            'CAROUSEL',
+            'SINGLE_FOCUS',
+            'GRID_2X2',
+          ];
+          return updateProf({ uiLayout: cycleInArray(layouts, prof.uiLayout) });
+        }
+        case 'CYCLE_UI_LOCALE':
+          return {
+            ...prev,
+            languages: {
+              ...prev.languages,
+              uiLocale: cycleInArray(
+                DEVICE_SUPPORTED_LOCALES,
+                prev.languages.uiLocale
+              ),
+            },
+          };
+        case 'CYCLE_COMM_LOCALE': {
+          const nextComm = cycleInArray(
+            DEVICE_SUPPORTED_LOCALES,
+            prev.languages.commLocale
+          );
+          return {
+            ...prev,
+            languages: {
+              ...prev.languages,
+              commLocale: nextComm,
+              voiceLocale: nextComm,
+            },
+          };
+        }
+        case 'CYCLE_VOICE_LOCALE':
+          return {
+            ...prev,
+            languages: {
+              ...prev.languages,
+              voiceLocale: cycleInArray(
+                DEVICE_SUPPORTED_LOCALES,
+                prev.languages.voiceLocale
+              ),
+            },
+          };
+        case 'CYCLE_CONTROL_MODE': {
+          const modes: ControlMode[] = [
+            'BINARY_SCAN',
+            'TWO_COMMAND',
+            'DIRECTIONAL',
+          ];
+          const nextMode = cycleInArray(modes, prof.controlMode);
+          const bindings: UserProfile['bindings'] =
+            nextMode === 'BINARY_SCAN'
+              ? { CLENCH: 'SELECT', CLOSE: 'SELECT', SWITCH: 'SELECT', REST: 'IDLE' }
+              : nextMode === 'TWO_COMMAND'
+                ? { CLENCH: 'SELECT', CLOSE: 'SELECT', OPEN: 'NEXT', REST: 'IDLE' }
+                : {
+                    CLENCH: 'SELECT',
+                    CLOSE: 'SELECT',
+                    LEFT: 'PREVIOUS',
+                    RIGHT: 'NEXT',
+                    REST: 'IDLE',
+                  };
+          return updateProf({ controlMode: nextMode, bindings });
+        }
+        case 'CYCLE_SCAN_SPEED': {
+          const speeds = [1200, 1600, 2000, 2600];
+          return updateProf({
+            scanIntervalMs: cycleInArray(speeds, prof.scanIntervalMs),
+          });
+        }
+        case 'TOGGLE_CONFIRM':
+          return updateProf({
+            explicitConfirmation: !prof.explicitConfirmation,
+          });
+        case 'TOGGLE_EARCONS':
+          return updateProf({ audioEarcons: !prof.audioEarcons });
+        case 'TOGGLE_REST_REARM':
+          return updateProf({
+            requireRestBetweenActions: !prof.requireRestBetweenActions,
+          });
+      }
+    });
+  }, [aacState.mutationSeq, aacState.pendingSettingMutation]);
+
+  // Speak committed utterances cleanly; silence TTS on Undo
   useEffect(() => {
     if (aacState.utteranceHistory.length < prevHistoryLenRef.current) {
       cancelSpeech();
@@ -163,6 +322,7 @@ export const App: React.FC = () => {
       return;
     }
     lastHandledSpeechSeqRef.current = aacState.speechEventSeq;
+    hapticAdapter.trigger('CONFIRM');
     if (activeProfile.audioEarcons) {
       playEarcon('CONFIRM');
     }
@@ -170,6 +330,7 @@ export const App: React.FC = () => {
       rate: activeProfile.speechRate,
       pitch: activeProfile.speechPitch,
       voiceURI: config.selectedVoiceURI,
+      voiceLocale: config.languages.voiceLocale,
     });
   }, [
     aacState.speechEventSeq,
@@ -177,6 +338,8 @@ export const App: React.FC = () => {
     aacState.utteranceHistory.length,
     activeProfile,
     config.selectedVoiceURI,
+    config.languages.voiceLocale,
+    hapticAdapter,
   ]);
 
   // Binary Auto-Scanning Timer
@@ -271,17 +434,21 @@ export const App: React.FC = () => {
         });
 
         if (!evalRes.accepted) {
+          hapticAdapter.trigger('REJECT', now);
           if (activeProfile.audioEarcons) playEarcon('REJECT');
           return evalRes.nextArbiter;
         }
 
         if (evalRes.command === 'NEXT') {
+          hapticAdapter.trigger('TICK', now);
           if (activeProfile.audioEarcons) playEarcon('NEXT');
           setAacState((prev) => aacReducer(prev, { type: 'NEXT' }, dataCtx));
         } else if (evalRes.command === 'PREVIOUS') {
+          hapticAdapter.trigger('TICK', now);
           if (activeProfile.audioEarcons) playEarcon('PREVIOUS');
           setAacState((prev) => aacReducer(prev, { type: 'PREVIOUS' }, dataCtx));
         } else if (evalRes.command === 'SELECT') {
+          hapticAdapter.trigger('SELECT', now);
           if (activeProfile.audioEarcons) playEarcon('SELECT');
           setAacState((prev) =>
             aacReducer(prev, { type: 'SELECT', timestampMs: now }, dataCtx)
@@ -312,26 +479,39 @@ export const App: React.FC = () => {
         return evalRes.nextArbiter;
       });
     },
-    [activeProfile, appendTelemetry, dataCtx]
+    [activeProfile, appendTelemetry, dataCtx, hapticAdapter]
   );
 
-  // Keyboard shortcuts respecting active mode
+  // Intuitive keyboard simulation: ArrowUp/ArrowLeft = PREVIOUS, ArrowDown/ArrowRight = NEXT, Enter/C = CLENCH, Esc = BACK, Space = REST
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-      if (e.key === 'c' || e.key === 'C' || e.key === 's' || e.key === 'S' || e.key === 'Enter') {
+      if (e.key === 'c' || e.key === 'C' || e.key === 'Enter') {
         e.preventDefault();
-        handleSendPacket('CLENCH', 0.9, { autoRestAfterMs: 120 });
-      } else if (e.key === 'n' || e.key === 'N' || e.key === 'ArrowRight') {
+        handleSendPacket('CLENCH', 0.9, { autoRestAfterMs: 110 });
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'n' || e.key === 'N') {
         e.preventDefault();
-        const sig: MuscleSignal =
-          activeProfile.controlMode === 'DIRECTIONAL' ? 'RIGHT' : 'OPEN';
-        handleSendPacket(sig, 0.9, { autoRestAfterMs: 120 });
-      } else if (e.key === 'ArrowLeft') {
+        if (activeProfile.controlMode === 'DIRECTIONAL') {
+          handleSendPacket('RIGHT', 0.9, { autoRestAfterMs: 110 });
+        } else if (activeProfile.controlMode === 'TWO_COMMAND') {
+          handleSendPacket('OPEN', 0.9, { autoRestAfterMs: 110 });
+        } else {
+          if (activeProfile.audioEarcons) playEarcon('NEXT');
+          setAacState((prev) => aacReducer(prev, { type: 'NEXT' }, dataCtx));
+        }
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
         e.preventDefault();
-        handleSendPacket('LEFT', 0.9, { autoRestAfterMs: 120 });
+        if (activeProfile.controlMode === 'DIRECTIONAL') {
+          handleSendPacket('LEFT', 0.9, { autoRestAfterMs: 110 });
+        } else {
+          if (activeProfile.audioEarcons) playEarcon('PREVIOUS');
+          setAacState((prev) => aacReducer(prev, { type: 'PREVIOUS' }, dataCtx));
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        setAacState((prev) => aacReducer(prev, { type: 'BACK' }, dataCtx));
       } else if (e.key === ' ') {
         e.preventDefault();
         handleSendPacket('REST', 0.99);
@@ -339,7 +519,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeProfile.controlMode, handleSendPacket]);
+  }, [activeProfile.controlMode, activeProfile.audioEarcons, dataCtx, handleSendPacket]);
 
   const handleToggleConnection = () => {
     const nextConnected = !arbiter.connected;
@@ -369,40 +549,46 @@ export const App: React.FC = () => {
     }));
   };
 
-  const handleTouchTarget = (index: number) => {
-    const now = Date.now();
-    if (activeProfile.audioEarcons) playEarcon('SELECT');
-    setAacState((prev) =>
-      aacReducer(prev, { type: 'DIRECT_ACTIVATE_INDEX', index, timestampMs: now }, dataCtx)
-    );
+  const handleQuickLocaleSwitch = (loc: LocaleCode) => {
+    setConfig((prev) => ({
+      ...prev,
+      languages: {
+        uiLocale: loc,
+        commLocale: loc,
+        voiceLocale: loc,
+      },
+    }));
   };
 
-  const handleStepDirection = (dir: 'PREVIOUS' | 'NEXT') => {
-    if (activeProfile.audioEarcons) playEarcon(dir);
-    setAacState((prev) => aacReducer(prev, { type: dir }, dataCtx));
-  };
-
-  const handleTouchConfirmModal = (confirm: boolean) => {
-    const now = Date.now();
-    setAacState((prev) =>
-      aacReducer(prev, { type: 'CONFIRM_MODAL_DIRECT', confirm, timestampMs: now }, dataCtx)
-    );
-  };
-
-  const handleHardwareBtn = (btn: 'A' | 'B' | 'C') => {
-    const now = Date.now();
-    if (btn === 'A') {
-      const stepType =
-        activeProfile.controlMode === 'DIRECTIONAL' ? 'PREVIOUS' : 'NEXT';
-      if (activeProfile.audioEarcons) playEarcon(stepType);
-      setAacState((prev) => aacReducer(prev, { type: stepType }, dataCtx));
-    } else if (btn === 'B') {
+  const handleDeckAction = (
+    action: 'BACK' | 'SELECT' | 'REPAIR' | 'LEFT' | 'RIGHT' | 'REST'
+  ) => {
+    if (action === 'BACK') {
+      if (activeProfile.audioEarcons) playEarcon('UNDO');
+      setAacState((prev) => aacReducer(prev, { type: 'BACK' }, dataCtx));
+    } else if (action === 'REPAIR') {
       if (activeProfile.audioEarcons) playEarcon('SELECT');
-      setAacState((prev) =>
-        aacReducer(prev, { type: 'SELECT', timestampMs: now }, dataCtx)
-      );
-    } else {
       setAacState((prev) => aacReducer(prev, { type: 'OPEN_REPAIR' }, dataCtx));
+    } else if (action === 'SELECT') {
+      handleSendPacket('CLENCH', 0.92, { autoRestAfterMs: 110 });
+    } else if (action === 'REST') {
+      handleSendPacket('REST', 0.99);
+    } else if (action === 'LEFT') {
+      if (activeProfile.controlMode === 'DIRECTIONAL') {
+        handleSendPacket('LEFT', 0.92, { autoRestAfterMs: 110 });
+      } else {
+        if (activeProfile.audioEarcons) playEarcon('PREVIOUS');
+        setAacState((prev) => aacReducer(prev, { type: 'PREVIOUS' }, dataCtx));
+      }
+    } else if (action === 'RIGHT') {
+      if (activeProfile.controlMode === 'DIRECTIONAL') {
+        handleSendPacket('RIGHT', 0.92, { autoRestAfterMs: 110 });
+      } else if (activeProfile.controlMode === 'TWO_COMMAND') {
+        handleSendPacket('OPEN', 0.92, { autoRestAfterMs: 110 });
+      } else {
+        if (activeProfile.audioEarcons) playEarcon('NEXT');
+        setAacState((prev) => aacReducer(prev, { type: 'NEXT' }, dataCtx));
+      }
     }
   };
 
@@ -411,92 +597,140 @@ export const App: React.FC = () => {
       <header className="top-header">
         <div className="brand-group">
           <div className="brand-emblem">
-            <LineIcon icon="sensor" size={22} stroke="#C96442" />
+            <LineIcon icon="sensor" size={19} />
           </div>
           <div>
             <h1 className="brand-title">
-              MuscleTalk-AAC <span className="version-pill">v0.2.0</span>
+              {tUi('app.title', uiLoc)} <span className="version-pill">v0.3.0</span>
               <span
-                className={`connection-pill ${
+                className={`status-tag ${
                   connectionState === 'DISCONNECTED' ? 'paused' : 'sim'
                 }`}
               >
                 {connectionState === 'DISCONNECTED'
-                  ? '○ Disconnected · Paused'
-                  : '● Simulated Input (No BLE Hardware)'}
+                  ? tUi('conn.pausedFull', uiLoc)
+                  : tUi('conn.simFull', uiLoc)}
               </span>
             </h1>
-            <p className="brand-subtitle">
-              Decoupled 3-mode input &amp; L1–L4 hierarchical AAC prototype for post-stroke aphasia · M5Stack CoreS3
-            </p>
+            <p className="brand-subtitle">{tUi('app.subtitle', uiLoc)}</p>
           </div>
         </div>
 
         <div className="header-controls">
-          {/* Primary Separation: Communication Mode vs Engineering Signal Bench */}
-          <div className="mode-switch" role="group" aria-label="Workspace mode">
+          {/* Quick Bilingual Switch (EN / 简体中文) */}
+          <div className="segmented" role="group" aria-label="Quick language switch">
             <button
               type="button"
-              className={`mode-switch-btn ${
+              className={`seg-btn ${
+                config.languages.commLocale === 'en' ? 'active' : ''
+              }`}
+              onClick={() => handleQuickLocaleSwitch('en')}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              className={`seg-btn ${
+                config.languages.commLocale === 'zh-Hans' ? 'active' : ''
+              }`}
+              onClick={() => handleQuickLocaleSwitch('zh-Hans')}
+            >
+              中文
+            </button>
+          </div>
+
+          {/* Theme Switch (Graphite Dark / Ceramic Light) */}
+          <div className="segmented" role="group" aria-label="Theme">
+            <button
+              type="button"
+              className={`seg-btn ${config.themeMode === 'dark' ? 'active' : ''}`}
+              onClick={() =>
+                setConfig((prev) => ({ ...prev, themeMode: 'dark' }))
+              }
+            >
+              ● Graphite
+            </button>
+            <button
+              type="button"
+              className={`seg-btn ${config.themeMode === 'light' ? 'active' : ''}`}
+              onClick={() =>
+                setConfig((prev) => ({ ...prev, themeMode: 'light' }))
+              }
+            >
+              ○ Ceramic
+            </button>
+          </div>
+
+          {/* Communication vs Research Bench */}
+          <div className="segmented" role="group" aria-label="Workspace mode">
+            <button
+              type="button"
+              className={`seg-btn ${
                 workspaceMode === 'COMMUNICATION' ? 'active' : ''
               }`}
               onClick={() => setWorkspaceMode('COMMUNICATION')}
             >
-              Communication Mode
+              {tUi('mode.communication', uiLoc)}
             </button>
             <button
               type="button"
-              className={`mode-switch-btn bench ${
+              className={`seg-btn ${
                 workspaceMode === 'ENGINEERING_BENCH' ? 'active' : ''
               }`}
               onClick={() => setWorkspaceMode('ENGINEERING_BENCH')}
             >
-              Engineering Signal Bench
+              {tUi('mode.research', uiLoc)}
             </button>
           </div>
         </div>
       </header>
 
       <main className="workbench-grid">
-        {/* Left Column: Native 320x240 CoreS3 Simulator + Clean Action Pad + Conversation Strip */}
+        {/* Left Column: Industrial CoreS3 Instrument + Spoken Conversation Strip */}
         <section className="stack-col">
           <div className="panel-card stack-col">
-            <div className="panel-header" style={{ marginBottom: 0 }}>
+            <div className="panel-header" style={{ marginBottom: 2 }}>
               <div>
-                <h2 className="panel-title">CoreS3 320×240 Display</h2>
-                <p className="panel-caption">
-                  Profile: <strong>{activeProfile.name}</strong>
-                </p>
+                <h2 className="panel-title">CoreS3 · 320×240</h2>
+                <p className="panel-caption">{activeProfile.name}</p>
               </div>
 
-              {/* Quick CoreS3 Display Layout Selector */}
-              <div className="tab-nav" aria-label="CoreS3 display layout">
+              <div className="segmented" aria-label="Display layout">
                 <button
                   type="button"
-                  className={`tab-btn ${
+                  className={`seg-btn ${
+                    activeProfile.uiLayout === 'INDUSTRIAL_LIST' ? 'active' : ''
+                  }`}
+                  onClick={() => handleSetLayout('INDUSTRIAL_LIST')}
+                >
+                  {tUi('layout.list', uiLoc)}
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${
                     activeProfile.uiLayout === 'CAROUSEL' ? 'active' : ''
                   }`}
                   onClick={() => handleSetLayout('CAROUSEL')}
                 >
-                  Carousel
+                  {tUi('layout.carousel', uiLoc)}
                 </button>
                 <button
                   type="button"
-                  className={`tab-btn ${
+                  className={`seg-btn ${
                     activeProfile.uiLayout === 'SINGLE_FOCUS' ? 'active' : ''
                   }`}
                   onClick={() => handleSetLayout('SINGLE_FOCUS')}
                 >
-                  Single
+                  {tUi('layout.single', uiLoc)}
                 </button>
                 <button
                   type="button"
-                  className={`tab-btn ${
+                  className={`seg-btn ${
                     activeProfile.uiLayout === 'GRID_2X2' ? 'active' : ''
                   }`}
                   onClick={() => handleSetLayout('GRID_2X2')}
                 >
-                  2×2 Grid
+                  {tUi('layout.grid', uiLoc)}
                 </button>
               </div>
             </div>
@@ -506,132 +740,66 @@ export const App: React.FC = () => {
               ctx={dataCtx}
               connectionState={connectionState}
               scale15={scale15}
-              onToggleScale={() => setScale15((v) => !v)}
               scanProgressPct={scanProgressPct}
-              onTouchTarget={handleTouchTarget}
-              onStepDirection={handleStepDirection}
-              onTouchConfirmModal={handleTouchConfirmModal}
-              onHardwareBtn={handleHardwareBtn}
+              onTouchTarget={(index) => {
+                if (activeProfile.audioEarcons) playEarcon('SELECT');
+                setAacState((prev) =>
+                  aacReducer(
+                    prev,
+                    { type: 'DIRECT_ACTIVATE_INDEX', index, timestampMs: Date.now() },
+                    dataCtx
+                  )
+                );
+              }}
+              onStepDirection={(dir) => {
+                if (activeProfile.audioEarcons) playEarcon(dir);
+                setAacState((prev) => aacReducer(prev, { type: dir }, dataCtx));
+              }}
+              onTouchConfirmModal={(confirm) => {
+                setAacState((prev) =>
+                  aacReducer(
+                    prev,
+                    {
+                      type: 'CONFIRM_MODAL_DIRECT',
+                      confirm,
+                      timestampMs: Date.now(),
+                    },
+                    dataCtx
+                  )
+                );
+              }}
+              onDeckAction={handleDeckAction}
             />
-
-            {/* Clean Communication Trigger Pad (Mode-Adaptive) */}
-            {workspaceMode === 'COMMUNICATION' && (
-              <div
-                style={{
-                  background: 'var(--bg-canvas)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 10,
-                  padding: '10px 12px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: 8,
-                    fontSize: '0.77rem',
-                    color: 'var(--ink-secondary)',
-                  }}
-                >
-                  <span>
-                    <strong>Simulated Switch / Gesture Pad</strong> ({activeProfile.controlMode})
-                  </span>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      type="button"
-                      className="btn"
-                      style={{ padding: '3px 8px', fontSize: '0.74rem' }}
-                      onClick={() =>
-                        setAacState((prev) =>
-                          aacReducer(prev, { type: 'JUMP_QUICK_TALK' }, dataCtx)
-                        )
-                      }
-                    >
-                      ⚡ Quick Talk
-                    </button>
-                    <button
-                      type="button"
-                      className="btn"
-                      style={{ padding: '3px 8px', fontSize: '0.74rem' }}
-                      onClick={() => {
-                        if (activeProfile.audioEarcons) playEarcon('UNDO');
-                        setAacState((prev) =>
-                          aacReducer(prev, { type: 'UNDO' }, dataCtx)
-                        );
-                      }}
-                    >
-                      ↺ Undo
-                    </button>
-                  </div>
-                </div>
-
-                <div className="emg-pad-grid">
-                  {activeProfile.controlMode === 'DIRECTIONAL' && (
-                    <button
-                      type="button"
-                      className="emg-btn exp"
-                      onClick={() =>
-                        handleSendPacket('LEFT', 0.9, { autoRestAfterMs: 120 })
-                      }
-                    >
-                      <span className="emg-btn-title">◀ LEFT · Previous</span>
-                      <span className="emg-btn-sub">Simulated wrist-dev</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    className="emg-btn select"
-                    onClick={() =>
-                      handleSendPacket('CLENCH', 0.9, { autoRestAfterMs: 120 })
-                    }
-                  >
-                    <span className="emg-btn-title">● CLENCH · Select</span>
-                    <span className="emg-btn-sub">Activate / Confirm</span>
-                  </button>
-
-                  {activeProfile.controlMode === 'TWO_COMMAND' && (
-                    <button
-                      type="button"
-                      className="emg-btn next"
-                      onClick={() =>
-                        handleSendPacket('OPEN', 0.9, { autoRestAfterMs: 120 })
-                      }
-                    >
-                      <span className="emg-btn-title">OPEN · Next ▶</span>
-                      <span className="emg-btn-sub">Advance focus</span>
-                    </button>
-                  )}
-
-                  {activeProfile.controlMode === 'DIRECTIONAL' && (
-                    <button
-                      type="button"
-                      className="emg-btn exp"
-                      onClick={() =>
-                        handleSendPacket('RIGHT', 0.9, { autoRestAfterMs: 120 })
-                      }
-                    >
-                      <span className="emg-btn-title">RIGHT · Next ▶</span>
-                      <span className="emg-btn-sub">Simulated wrist-dev</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
 
-          {/* Spoken Conversation Strip */}
+          {/* Recent Utterances Strip */}
           <div className="panel-card">
             <div className="panel-header" style={{ marginBottom: 8 }}>
-              <h3 className="panel-title">Spoken Conversation Strip</h3>
-              <span style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-                {aacState.utteranceHistory.length} utterance(s)
-              </span>
+              <h3 className="panel-title">{tUi('history.title', uiLoc)}</h3>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <span style={{ fontSize: '0.73rem', color: 'var(--ink-muted)' }}>
+                  {aacState.utteranceHistory.length}
+                </span>
+                {aacState.utteranceHistory.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ padding: '2px 8px', fontSize: '0.72rem' }}
+                    onClick={() => {
+                      if (activeProfile.audioEarcons) playEarcon('UNDO');
+                      setAacState((prev) =>
+                        aacReducer(prev, { type: 'UNDO' }, dataCtx)
+                      );
+                    }}
+                  >
+                    {tUi('nav.undo', uiLoc)}
+                  </button>
+                )}
+              </div>
             </div>
             {aacState.utteranceHistory.length === 0 ? (
-              <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-                Navigate L1 → L2 → L3 (or Quick Talk) and confirm an expression to speak aloud.
+              <div style={{ fontSize: '0.79rem', color: 'var(--ink-muted)' }}>
+                {tUi('history.empty', uiLoc)}
               </div>
             ) : (
               <div className="utterance-chip-list">
@@ -641,16 +809,16 @@ export const App: React.FC = () => {
                     type="button"
                     className="utterance-chip"
                     style={{ cursor: 'pointer' }}
-                    title="Click to repeat aloud"
                     onClick={() =>
                       speakUtterance(u.speech, {
                         rate: activeProfile.speechRate,
                         pitch: activeProfile.speechPitch,
                         voiceURI: config.selectedVoiceURI,
+                        voiceLocale: u.locale ?? config.languages.voiceLocale,
                       })
                     }
                   >
-                    🔊 [{u.level}] {u.speech}
+                    🔊 {u.speech}
                   </button>
                 ))}
               </div>
@@ -658,7 +826,7 @@ export const App: React.FC = () => {
           </div>
         </section>
 
-        {/* Right Column: Separated Communication Companion vs Engineering Signal Bench */}
+        {/* Right Column: iPod/HIG Grouped Settings, Vocabulary Editor, or Engineering Bench */}
         <section className="stack-col">
           {workspaceMode === 'ENGINEERING_BENCH' ? (
             <EmgSignalBench
@@ -672,86 +840,59 @@ export const App: React.FC = () => {
             />
           ) : (
             <>
-              <div className="panel-card" style={{ padding: '12px 16px' }}>
+              <div className="panel-card" style={{ padding: '10px 14px' }}>
                 <div
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    flexWrap: 'wrap',
                     gap: 10,
                   }}
                 >
-                  <span style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                    Companion Customisation
+                  <span style={{ fontSize: '0.8rem', fontWeight: 620 }}>
+                    Companion Console
                   </span>
-                  <nav className="tab-nav" aria-label="Companion configuration">
+                  <div className="segmented">
                     <button
                       type="button"
-                      className={`tab-btn ${
-                        activeTab === 'vocabulary' ? 'active' : ''
-                      }`}
-                      onClick={() => setActiveTab('vocabulary')}
+                      className={`seg-btn ${section === 'settings' ? 'active' : ''}`}
+                      onClick={() => setSection('settings')}
                     >
-                      L1–L3 Vocabulary ({config.l3Phrases.length})
+                      {tUi('tab.settings', uiLoc)}
                     </button>
                     <button
                       type="button"
-                      className={`tab-btn ${
-                        activeTab === 'profiles' ? 'active' : ''
-                      }`}
-                      onClick={() => setActiveTab('profiles')}
+                      className={`seg-btn ${section === 'vocabulary' ? 'active' : ''}`}
+                      onClick={() => setSection('vocabulary')}
                     >
-                      Modes &amp; Profiles
+                      {tUi('tab.vocabulary', uiLoc)} ({config.l3Phrases.length})
                     </button>
-                    <button
-                      type="button"
-                      className={`tab-btn ${
-                        activeTab === 'config' ? 'active' : ''
-                      }`}
-                      onClick={() => setActiveTab('config')}
-                    >
-                      Import / Export
-                    </button>
-                  </nav>
+                  </div>
                 </div>
               </div>
 
-              {activeTab === 'vocabulary' && (
-                <VocabularyEditor
-                  l1Categories={config.l1Categories}
-                  l2Subcategories={config.l2Subcategories}
-                  phrases={config.l3Phrases}
-                  onUpdatePhrase={(updated) =>
-                    setConfig((prev) => ({
-                      ...prev,
-                      l3Phrases: prev.l3Phrases.map((p) =>
-                        p.id === updated.id ? updated : p
-                      ),
-                    }))
-                  }
-                  onAddPhrase={(created) =>
-                    setConfig((prev) => ({
-                      ...prev,
-                      l3Phrases: [created, ...prev.l3Phrases],
-                    }))
-                  }
-                  onDeletePhrase={(id) =>
-                    setConfig((prev) => ({
-                      ...prev,
-                      l3Phrases: prev.l3Phrases.filter((p) => p.id !== id),
-                    }))
-                  }
-                />
-              )}
-
-              {activeTab === 'profiles' && (
-                <ProfileSettings
+              {section === 'settings' ? (
+                <SettingsHierarchyPanel
+                  themeMode={config.themeMode}
+                  scale15={scale15}
+                  languages={config.languages}
                   profiles={config.profiles}
                   activeProfile={activeProfile}
                   selectedVoiceURI={config.selectedVoiceURI}
-                  onSelectProfileId={(id) =>
-                    setConfig((prev) => ({ ...prev, activeProfileId: id }))
+                  workspaceMode={workspaceMode}
+                  l1Categories={config.l1Categories}
+                  l2Subcategories={config.l2Subcategories}
+                  phrases={config.l3Phrases}
+                  repairPhrases={config.repairPhrases}
+                  onSetThemeMode={(themeMode) =>
+                    setConfig((prev) => ({ ...prev, themeMode }))
+                  }
+                  onSetScale15={setScale15}
+                  onSetLanguages={(languages) =>
+                    setConfig((prev) => ({ ...prev, languages }))
+                  }
+                  onSelectProfileId={(activeProfileId) =>
+                    setConfig((prev) => ({ ...prev, activeProfileId }))
                   }
                   onUpdateProfile={(updated) =>
                     setConfig((prev) => ({
@@ -761,23 +902,16 @@ export const App: React.FC = () => {
                       ),
                     }))
                   }
-                  onSelectVoiceURI={(uri) =>
-                    setConfig((prev) => ({ ...prev, selectedVoiceURI: uri }))
+                  onSelectVoiceURI={(selectedVoiceURI) =>
+                    setConfig((prev) => ({ ...prev, selectedVoiceURI }))
                   }
-                />
-              )}
-
-              {activeTab === 'config' && (
-                <ConfigManager
-                  activeProfileId={config.activeProfileId}
-                  profiles={config.profiles}
-                  l1Categories={config.l1Categories}
-                  l2Subcategories={config.l2Subcategories}
-                  phrases={config.l3Phrases}
-                  repairPhrases={config.repairPhrases}
+                  onSetWorkspaceMode={setWorkspaceMode}
+                  onOpenVocabularyTab={() => setSection('vocabulary')}
                   onApplyBundle={(bundle: MuscleTalkConfigBundle) =>
                     setConfig((prev) => ({
                       ...prev,
+                      themeMode: bundle.themeMode ?? prev.themeMode,
+                      languages: bundle.languages ?? prev.languages,
                       activeProfileId: bundle.activeProfileId,
                       profiles: bundle.profiles,
                       l1Categories: bundle.l1Categories,
@@ -808,6 +942,32 @@ export const App: React.FC = () => {
                     setConfig(getDefaultConfig());
                     setAacState(createInitialAacState());
                   }}
+                />
+              ) : (
+                <VocabularyEditor
+                  l1Categories={config.l1Categories}
+                  l2Subcategories={config.l2Subcategories}
+                  phrases={config.l3Phrases}
+                  onUpdatePhrase={(updated) =>
+                    setConfig((prev) => ({
+                      ...prev,
+                      l3Phrases: prev.l3Phrases.map((p) =>
+                        p.id === updated.id ? updated : p
+                      ),
+                    }))
+                  }
+                  onAddPhrase={(created) =>
+                    setConfig((prev) => ({
+                      ...prev,
+                      l3Phrases: [created, ...prev.l3Phrases],
+                    }))
+                  }
+                  onDeletePhrase={(id) =>
+                    setConfig((prev) => ({
+                      ...prev,
+                      l3Phrases: prev.l3Phrases.filter((p) => p.id !== id),
+                    }))
+                  }
                 />
               )}
             </>
