@@ -67,6 +67,9 @@ static void testReconnectRearming() {
 static void testL1ToL4AndResearchConfirmationLock() {
   MtAacStateMachine sm;
   assert(MT_L1_COUNT == 8);
+  assert(MT_L2_COUNT >= 28);
+  assert(MT_L3_COUNT >= 240 && MT_L3_COUNT <= 255);
+  assert(MT_REPAIR_COUNT >= 8);
   assert(sm.screen() == SCR_L1_CATEGORIES);
 
   // Navigate L1 (Health & Body) -> L2 (Symptoms) -> L3 (I have pain)

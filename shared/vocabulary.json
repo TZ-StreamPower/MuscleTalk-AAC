@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.1",
   "format": "muscletalk-hierarchy-0.2",
   "obfCompatible": "open-board-0.1",
   "locale": "en-GB",
@@ -70,34 +70,238 @@
     }
   ],
   "l2Subcategories": [
-    { "id": "l2-qt-responses", "l1Id": "l1-quick-talk", "label": "Yes, No & Replies", "shortLabel": "Yes / No", "subtitle": "Direct confirmations & boundaries", "icon": "check" },
-    { "id": "l2-qt-pacing", "l1Id": "l1-quick-talk", "label": "Pacing & Help", "shortLabel": "Pacing & Help", "subtitle": "Time to answer & quick assistance", "icon": "clock" },
-
-    { "id": "l2-hc-symptoms", "l1Id": "l1-healthcare", "label": "Pain & Symptoms", "shortLabel": "Symptoms", "subtitle": "Discomfort, dizziness & breathing", "icon": "alert" },
-    { "id": "l2-hc-medication", "l1Id": "l1-healthcare", "label": "Medication & Vitals", "shortLabel": "Medication", "subtitle": "Timing, side effects & blood pressure", "icon": "pill" },
-    { "id": "l2-hc-careteam", "l1Id": "l1-healthcare", "label": "Clinicians & Plan", "shortLabel": "Care Plan", "subtitle": "Questions for nurse, doctor or therapist", "icon": "note" },
-
-    { "id": "l2-dn-drink-food", "l1Id": "l1-daily-needs", "label": "Drinks & Meals", "shortLabel": "Drink & Food", "subtitle": "Water, tea, meals & swallowing pace", "icon": "cup" },
-    { "id": "l2-dn-personal", "l1Id": "l1-daily-needs", "label": "Washroom & Care", "shortLabel": "Washroom", "subtitle": "Restroom assistance & freshening up", "icon": "door" },
-    { "id": "l2-dn-sleep", "l1Id": "l1-daily-needs", "label": "Sleep & Rest", "shortLabel": "Sleep & Rest", "subtitle": "Naps, fatigue & quiet recovery", "icon": "rest" },
-
-    { "id": "l2-pe-posture", "l1Id": "l1-positioning", "label": "Chair, Bed & Arm", "shortLabel": "Posture & Arm", "subtitle": "Shoulder cushion, sitting & transfers", "icon": "chair" },
-    { "id": "l2-pe-room", "l1Id": "l1-positioning", "label": "Light, Air & Warmth", "shortLabel": "Room Comfort", "subtitle": "Temperature, blinds & background noise", "icon": "sun" },
-    { "id": "l2-pe-items", "l1Id": "l1-positioning", "label": "Personal Items", "shortLabel": "My Items", "subtitle": "Glasses, phone, charger & call bell", "icon": "glasses" },
-
-    { "id": "l2-rh-session", "l1Id": "l1-rehab", "label": "Speech & Physio", "shortLabel": "Exercises", "subtitle": "Active therapy & muscle calibration", "icon": "sensor" },
-    { "id": "l2-rh-goals", "l1Id": "l1-rehab", "label": "Progress & Pacing", "shortLabel": "My Goals", "subtitle": "Session intensity & milestones", "icon": "check" },
-
-    { "id": "l2-fs-greetings", "l1Id": "l1-family-social", "label": "Welcoming & News", "shortLabel": "Greetings", "subtitle": "Saying hello & hearing family updates", "icon": "wave" },
-    { "id": "l2-fs-dialogue", "l1Id": "l1-family-social", "label": "Sharing Views", "shortLabel": "Opinions", "subtitle": "Agreeing, thinking it over & deciding", "icon": "speech" },
-    { "id": "l2-fs-quiet", "l1Id": "l1-family-social", "label": "Energy & Goodbyes", "shortLabel": "Goodbyes", "subtitle": "Quiet company & wrapping up visits", "icon": "heart" },
-
-    { "id": "l2-fw-state", "l1Id": "l1-feelings", "label": "How I Feel Today", "shortLabel": "How I Feel", "subtitle": "Calm, frustrated, hopeful or overwhelmed", "icon": "heart" },
-    { "id": "l2-fw-aphasia", "l1Id": "l1-feelings", "label": "Aphasia Support", "shortLabel": "Speech Guide", "subtitle": "Helping partners communicate clearly", "icon": "ear" },
-
-    { "id": "l2-ll-media", "l1Id": "l1-leisure-life", "label": "Music, Radio & News", "shortLabel": "Music & News", "subtitle": "Audio, audiobooks & current events", "icon": "music" },
-    { "id": "l2-ll-outdoors", "l1Id": "l1-leisure-life", "label": "Outdoors & Window", "shortLabel": "Outdoors", "subtitle": "Fresh air, garden & daylight", "icon": "compass" },
-    { "id": "l2-ll-routine", "l1Id": "l1-leisure-life", "label": "Schedule & Notes", "shortLabel": "Schedule", "subtitle": "Today's routine & personal reminders", "icon": "note" }
+    {
+      "id": "l2-qt-responses",
+      "l1Id": "l1-quick-talk",
+      "label": "Yes, No & Replies",
+      "shortLabel": "Yes / No",
+      "subtitle": "Direct confirmations & boundaries",
+      "icon": "check"
+    },
+    {
+      "id": "l2-qt-pacing",
+      "l1Id": "l1-quick-talk",
+      "label": "Pacing & Help",
+      "shortLabel": "Pacing & Help",
+      "subtitle": "Time to answer & quick assistance",
+      "icon": "clock"
+    },
+    {
+      "id": "l2-hc-symptoms",
+      "l1Id": "l1-healthcare",
+      "label": "Pain & Symptoms",
+      "shortLabel": "Symptoms",
+      "subtitle": "Discomfort, dizziness & breathing",
+      "icon": "alert"
+    },
+    {
+      "id": "l2-hc-medication",
+      "l1Id": "l1-healthcare",
+      "label": "Medication & Vitals",
+      "shortLabel": "Medication",
+      "subtitle": "Timing, side effects & blood pressure",
+      "icon": "pill"
+    },
+    {
+      "id": "l2-hc-careteam",
+      "l1Id": "l1-healthcare",
+      "label": "Clinicians & Plan",
+      "shortLabel": "Care Plan",
+      "subtitle": "Questions for nurse, doctor or therapist",
+      "icon": "note"
+    },
+    {
+      "id": "l2-dn-drink-food",
+      "l1Id": "l1-daily-needs",
+      "label": "Drinks & Meals",
+      "shortLabel": "Drink & Food",
+      "subtitle": "Water, tea, meals & swallowing pace",
+      "icon": "cup"
+    },
+    {
+      "id": "l2-dn-personal",
+      "l1Id": "l1-daily-needs",
+      "label": "Washroom & Care",
+      "shortLabel": "Washroom",
+      "subtitle": "Restroom assistance & freshening up",
+      "icon": "door"
+    },
+    {
+      "id": "l2-dn-sleep",
+      "l1Id": "l1-daily-needs",
+      "label": "Sleep & Rest",
+      "shortLabel": "Sleep & Rest",
+      "subtitle": "Naps, fatigue & quiet recovery",
+      "icon": "rest"
+    },
+    {
+      "id": "l2-pe-posture",
+      "l1Id": "l1-positioning",
+      "label": "Chair, Bed & Arm",
+      "shortLabel": "Posture & Arm",
+      "subtitle": "Shoulder cushion, sitting & transfers",
+      "icon": "chair"
+    },
+    {
+      "id": "l2-pe-room",
+      "l1Id": "l1-positioning",
+      "label": "Light, Air & Warmth",
+      "shortLabel": "Room Comfort",
+      "subtitle": "Temperature, blinds & background noise",
+      "icon": "sun"
+    },
+    {
+      "id": "l2-pe-items",
+      "l1Id": "l1-positioning",
+      "label": "Personal Items",
+      "shortLabel": "My Items",
+      "subtitle": "Glasses, phone, charger & call bell",
+      "icon": "glasses"
+    },
+    {
+      "id": "l2-rh-session",
+      "l1Id": "l1-rehab",
+      "label": "Speech & Physio",
+      "shortLabel": "Exercises",
+      "subtitle": "Active therapy & muscle calibration",
+      "icon": "sensor"
+    },
+    {
+      "id": "l2-rh-goals",
+      "l1Id": "l1-rehab",
+      "label": "Progress & Pacing",
+      "shortLabel": "My Goals",
+      "subtitle": "Session intensity & milestones",
+      "icon": "check"
+    },
+    {
+      "id": "l2-fs-greetings",
+      "l1Id": "l1-family-social",
+      "label": "Welcoming & News",
+      "shortLabel": "Greetings",
+      "subtitle": "Saying hello & hearing family updates",
+      "icon": "wave"
+    },
+    {
+      "id": "l2-fs-dialogue",
+      "l1Id": "l1-family-social",
+      "label": "Sharing Views",
+      "shortLabel": "Opinions",
+      "subtitle": "Agreeing, thinking it over & deciding",
+      "icon": "speech"
+    },
+    {
+      "id": "l2-fs-quiet",
+      "l1Id": "l1-family-social",
+      "label": "Energy & Goodbyes",
+      "shortLabel": "Goodbyes",
+      "subtitle": "Quiet company & wrapping up visits",
+      "icon": "heart"
+    },
+    {
+      "id": "l2-fw-state",
+      "l1Id": "l1-feelings",
+      "label": "How I Feel Today",
+      "shortLabel": "How I Feel",
+      "subtitle": "Calm, frustrated, hopeful or overwhelmed",
+      "icon": "heart"
+    },
+    {
+      "id": "l2-fw-aphasia",
+      "l1Id": "l1-feelings",
+      "label": "Aphasia Support",
+      "shortLabel": "Speech Guide",
+      "subtitle": "Helping partners communicate clearly",
+      "icon": "ear"
+    },
+    {
+      "id": "l2-ll-media",
+      "l1Id": "l1-leisure-life",
+      "label": "Music, Radio & News",
+      "shortLabel": "Music & News",
+      "subtitle": "Audio, audiobooks & current events",
+      "icon": "music"
+    },
+    {
+      "id": "l2-ll-outdoors",
+      "l1Id": "l1-leisure-life",
+      "label": "Outdoors & Window",
+      "shortLabel": "Outdoors",
+      "subtitle": "Fresh air, garden & daylight",
+      "icon": "compass"
+    },
+    {
+      "id": "l2-ll-routine",
+      "l1Id": "l1-leisure-life",
+      "label": "Schedule & Notes",
+      "shortLabel": "Schedule",
+      "subtitle": "Today's routine & personal reminders",
+      "icon": "note"
+    },
+    {
+      "id": "l2-qt-repair",
+      "l1Id": "l1-quick-talk",
+      "label": "Communication Repair",
+      "shortLabel": "Repair",
+      "subtitle": "Clarifying intent, correcting & guiding partners",
+      "icon": "question"
+    },
+    {
+      "id": "l2-dn-shopping",
+      "l1Id": "l1-daily-needs",
+      "label": "Shopping & Money",
+      "shortLabel": "Shopping",
+      "subtitle": "Groceries, choosing items, payments & orders",
+      "icon": "note"
+    },
+    {
+      "id": "l2-dn-home",
+      "l1Id": "l1-daily-needs",
+      "label": "Home & Household",
+      "shortLabel": "Household",
+      "subtitle": "Deliveries, doors, laundry & home tasks",
+      "icon": "home"
+    },
+    {
+      "id": "l2-fs-relationships",
+      "l1Id": "l1-family-social",
+      "label": "Partner, Family & Friends",
+      "shortLabel": "Relationships",
+      "subtitle": "Closeness, appreciation & checking on loved ones",
+      "icon": "heart"
+    },
+    {
+      "id": "l2-fs-community",
+      "l1Id": "l1-family-social",
+      "label": "Social Outings & Hosting",
+      "shortLabel": "Outings",
+      "subtitle": "Cafes, dinners, step-free venues & community",
+      "icon": "cup"
+    },
+    {
+      "id": "l2-fw-autonomy",
+      "l1Id": "l1-feelings",
+      "label": "Autonomy & My Decisions",
+      "shortLabel": "My Choices",
+      "subtitle": "Self-determination, consent, privacy & independence",
+      "icon": "hand"
+    },
+    {
+      "id": "l2-ll-travel",
+      "l1Id": "l1-leisure-life",
+      "label": "Travel & Transit",
+      "shortLabel": "Travel",
+      "subtitle": "Accessible rides, trains, trips & navigation",
+      "icon": "compass"
+    },
+    {
+      "id": "l2-ll-interests",
+      "l1Id": "l1-leisure-life",
+      "label": "Hobbies & Interests",
+      "shortLabel": "Interests",
+      "subtitle": "Cooking, arts, nature, tech & lifelong learning",
+      "icon": "star"
+    }
   ],
   "l3Phrases": [
     {
@@ -110,8 +314,18 @@
       "favourite": true,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-qt-yes-now", "label": "Let's do it now", "speech": "Let's go ahead with that now.", "icon": "check" },
-        { "id": "fu-qt-yes-soon", "label": "In a few minutes", "speech": "Yes, let's do that in a few minutes.", "icon": "clock" }
+        {
+          "id": "fu-qt-yes-now",
+          "label": "Let's do it now",
+          "speech": "Let's go ahead with that now.",
+          "icon": "check"
+        },
+        {
+          "id": "fu-qt-yes-soon",
+          "label": "In a few minutes",
+          "speech": "Yes, let's do that in a few minutes.",
+          "icon": "clock"
+        }
       ]
     },
     {
@@ -124,8 +338,18 @@
       "favourite": true,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-qt-no-later", "label": "Maybe later", "speech": "Not right now, maybe later today.", "icon": "clock" },
-        { "id": "fu-qt-no-other", "label": "Different option", "speech": "I have something else in mind.", "icon": "speech" }
+        {
+          "id": "fu-qt-no-later",
+          "label": "Maybe later",
+          "speech": "Not right now, maybe later today.",
+          "icon": "clock"
+        },
+        {
+          "id": "fu-qt-no-other",
+          "label": "Different option",
+          "speech": "I have something else in mind.",
+          "icon": "speech"
+        }
       ]
     },
     {
@@ -133,12 +357,17 @@
       "l1Id": "l1-quick-talk",
       "l2Id": "l2-qt-responses",
       "label": "Not sure yet",
-      "speech": "I am not sure yet — let me think about it.",
+      "speech": "I am not sure yet - let me think about it.",
       "icon": "question",
       "favourite": false,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-qt-may-info", "label": "Explain options", "speech": "Could you explain the choices briefly?", "icon": "speech" }
+        {
+          "id": "fu-qt-may-info",
+          "label": "Explain options",
+          "speech": "Could you explain the choices briefly?",
+          "icon": "speech"
+        }
       ]
     },
     {
@@ -151,8 +380,68 @@
       "favourite": false,
       "l4Extendable": false,
       "followUps": [
-        { "id": "fu-qt-thx-all", "label": "That is all", "speech": "That is everything I needed right now.", "icon": "check" }
+        {
+          "id": "fu-qt-thx-all",
+          "label": "That is all",
+          "speech": "That is everything I needed right now.",
+          "icon": "check"
+        }
       ]
+    },
+    {
+      "id": "l3-qt-definitely",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-responses",
+      "label": "Definitely",
+      "speech": "Yes, definitely - go right ahead.",
+      "icon": "check",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qt-works",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-responses",
+      "label": "Works for me",
+      "speech": "That works well for me.",
+      "icon": "check",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qt-rathernot",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-responses",
+      "label": "I'd rather not",
+      "speech": "I would rather not do that right now.",
+      "icon": "stop",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qt-skip",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-responses",
+      "label": "Skip this one",
+      "speech": "Let's skip this and move on.",
+      "icon": "more",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
+    {
+      "id": "l3-qt-depends",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-responses",
+      "label": "It depends",
+      "speech": "It depends on the timing and details.",
+      "icon": "question",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
     },
     {
       "id": "l3-qt-wait",
@@ -164,7 +453,12 @@
       "favourite": true,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-qt-wait-ready", "label": "Ready now", "speech": "Okay, I am ready to continue.", "icon": "check" }
+        {
+          "id": "fu-qt-wait-ready",
+          "label": "Ready now",
+          "speech": "Okay, I am ready to continue.",
+          "icon": "check"
+        }
       ]
     },
     {
@@ -177,8 +471,18 @@
       "favourite": true,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-qt-hlp-reach", "label": "Out of reach", "speech": "Something I need is just out of reach.", "icon": "hand" },
-        { "id": "fu-qt-hlp-sensor", "label": "Check armband", "speech": "Please check my muscle sensor placement.", "icon": "sensor" }
+        {
+          "id": "fu-qt-hlp-reach",
+          "label": "Out of reach",
+          "speech": "Something I need is just out of reach.",
+          "icon": "hand"
+        },
+        {
+          "id": "fu-qt-hlp-sensor",
+          "label": "Check armband",
+          "speech": "Please check my muscle sensor placement.",
+          "icon": "sensor"
+        }
       ]
     },
     {
@@ -191,10 +495,80 @@
       "favourite": false,
       "l4Extendable": false,
       "followUps": [
-        { "id": "fu-qt-rep-write", "label": "Write key words", "speech": "Writing down the key words helps me follow.", "icon": "note" }
+        {
+          "id": "fu-qt-rep-write",
+          "label": "Write key words",
+          "speech": "Writing down the key words helps me follow.",
+          "icon": "note"
+        }
       ]
     },
-
+    {
+      "id": "l3-qt-finish",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-pacing",
+      "label": "Let me finish",
+      "speech": "Please hold on and let me finish my thought.",
+      "icon": "hand",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qt-toofast",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-pacing",
+      "label": "Too fast for me",
+      "speech": "The conversation is moving a bit too fast for me.",
+      "icon": "clock",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qt-onequestion",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-pacing",
+      "label": "One question only",
+      "speech": "Please ask me one question at a time.",
+      "icon": "question",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qt-readtime",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-pacing",
+      "label": "Time to read",
+      "speech": "Give me a moment to read that carefully.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qt-backtopic",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-pacing",
+      "label": "Back to earlier",
+      "speech": "Can we go back to what we were talking about earlier?",
+      "icon": "undo",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qt-checkin",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-pacing",
+      "label": "Check with me",
+      "speech": "Please check with me before changing the subject.",
+      "icon": "ear",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
     {
       "id": "l3-hc-pain",
       "l1Id": "l1-healthcare",
@@ -205,9 +579,24 @@
       "favourite": true,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-hc-pain-arm", "label": "Affected arm", "speech": "It is in my affected shoulder or arm.", "icon": "hand" },
-        { "id": "fu-hc-pain-head", "label": "Head or neck", "speech": "I have a headache or stiffness in my neck.", "icon": "medical" },
-        { "id": "fu-hc-pain-strong", "label": "Getting stronger", "speech": "The pain has increased over the last hour.", "icon": "alert" }
+        {
+          "id": "fu-hc-pain-arm",
+          "label": "Affected arm",
+          "speech": "It is in my affected shoulder or arm.",
+          "icon": "hand"
+        },
+        {
+          "id": "fu-hc-pain-head",
+          "label": "Head or neck",
+          "speech": "I have a headache or stiffness in my neck.",
+          "icon": "medical"
+        },
+        {
+          "id": "fu-hc-pain-strong",
+          "label": "Getting stronger",
+          "speech": "The pain has increased over the last hour.",
+          "icon": "alert"
+        }
       ]
     },
     {
@@ -215,12 +604,17 @@
       "l1Id": "l1-healthcare",
       "l2Id": "l2-hc-symptoms",
       "label": "Dizzy / Unsteady",
-      "speech": "I feel dizzy or unsteady — please stay beside me.",
+      "speech": "I feel dizzy or unsteady - please stay beside me.",
       "icon": "alert",
       "favourite": true,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-hc-diz-sit", "label": "Sit still first", "speech": "Let me sit quietly until my balance settles.", "icon": "chair" }
+        {
+          "id": "fu-hc-diz-sit",
+          "label": "Sit still first",
+          "speech": "Let me sit quietly until my balance settles.",
+          "icon": "chair"
+        }
       ]
     },
     {
@@ -233,7 +627,12 @@
       "favourite": false,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-hc-br-situp", "label": "Raise backrest", "speech": "Raising my backrest helps me breathe easier.", "icon": "chair" }
+        {
+          "id": "fu-hc-br-situp",
+          "label": "Raise backrest",
+          "speech": "Raising my backrest helps me breathe easier.",
+          "icon": "chair"
+        }
       ]
     },
     {
@@ -258,7 +657,68 @@
       "l4Extendable": true,
       "followUps": []
     },
-
+    {
+      "id": "l3-hc-sharppain",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-symptoms",
+      "label": "Pain on movement",
+      "speech": "I get a sharp pain when that joint moves.",
+      "icon": "alert",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": [
+        {
+          "id": "fu-hc-move-slow",
+          "label": "Move it slowly",
+          "speech": "Please support and move my limb very slowly.",
+          "icon": "hand"
+        }
+      ]
+    },
+    {
+      "id": "l3-hc-spasm",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-symptoms",
+      "label": "Muscle spasm",
+      "speech": "My muscle is cramping or going into spasm.",
+      "icon": "hand",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hc-vision",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-symptoms",
+      "label": "Blurred vision",
+      "speech": "My vision feels blurry or hard to focus right now.",
+      "icon": "glasses",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hc-swallow",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-symptoms",
+      "label": "Hard to swallow",
+      "speech": "Swallowing feels harder than usual today.",
+      "icon": "cup",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hc-ears",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-symptoms",
+      "label": "Ringing in ears",
+      "speech": "I have ringing or pressure in my ears.",
+      "icon": "ear",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
     {
       "id": "l3-hc-meddue",
       "l1Id": "l1-healthcare",
@@ -269,7 +729,12 @@
       "favourite": false,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-hc-med-water", "label": "Extra water", "speech": "Please give me plenty of water to swallow tablets.", "icon": "cup" }
+        {
+          "id": "fu-hc-med-water",
+          "label": "Extra water",
+          "speech": "Please give me plenty of water to swallow tablets.",
+          "icon": "cup"
+        }
       ]
     },
     {
@@ -294,7 +759,61 @@
       "l4Extendable": false,
       "followUps": []
     },
-
+    {
+      "id": "l3-hc-painmed",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-medication",
+      "label": "Need pain relief",
+      "speech": "Could I take something for the pain?",
+      "icon": "pill",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hc-tookdose",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-medication",
+      "label": "Already took dose",
+      "speech": "I already took my scheduled tablets earlier.",
+      "icon": "check",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
+    {
+      "id": "l3-hc-sideeffect",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-medication",
+      "label": "Side effect check",
+      "speech": "I think this new tablet is causing side effects.",
+      "icon": "alert",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hc-glucose",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-medication",
+      "label": "Check temperature",
+      "speech": "Could we check my temperature or blood sugar?",
+      "icon": "medical",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hc-refill",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-medication",
+      "label": "Refill prescription",
+      "speech": "My prescription is running low and needs a refill.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
     {
       "id": "l3-hc-nurse",
       "l1Id": "l1-healthcare",
@@ -328,7 +847,61 @@
       "l4Extendable": true,
       "followUps": []
     },
-
+    {
+      "id": "l3-hc-gpbook",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-careteam",
+      "label": "Book appointment",
+      "speech": "We need to book a follow-up medical appointment.",
+      "icon": "clock",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hc-writenotes",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-careteam",
+      "label": "Write summary",
+      "speech": "Please write down the key medical advice for me.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hc-secondop",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-careteam",
+      "label": "Review options",
+      "speech": "I would like to review the treatment alternatives.",
+      "icon": "speech",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hc-results",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-careteam",
+      "label": "Test results?",
+      "speech": "Have my recent scan or lab results come back?",
+      "icon": "medical",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hc-nextstep",
+      "l1Id": "l1-healthcare",
+      "l2Id": "l2-hc-careteam",
+      "label": "Recovery timeline",
+      "speech": "What should I expect over the next few weeks?",
+      "icon": "compass",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
     {
       "id": "l3-dn-water",
       "l1Id": "l1-daily-needs",
@@ -339,8 +912,18 @@
       "favourite": true,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-dn-wat-straw", "label": "Easy cup / straw", "speech": "Please bring an easy-grip cup or straw.", "icon": "cup" },
-        { "id": "fu-dn-wat-small", "label": "Small sips", "speech": "Just small sips at a slow pace, thank you.", "icon": "check" }
+        {
+          "id": "fu-dn-wat-straw",
+          "label": "Easy cup / straw",
+          "speech": "Please bring an easy-grip cup or straw.",
+          "icon": "cup"
+        },
+        {
+          "id": "fu-dn-wat-small",
+          "label": "Small sips",
+          "speech": "Just small sips at a slow pace, thank you.",
+          "icon": "check"
+        }
       ]
     },
     {
@@ -359,12 +942,17 @@
       "l1Id": "l1-daily-needs",
       "l2Id": "l2-dn-drink-food",
       "label": "Hungry / Meal",
-      "speech": "I am getting hungry — when is our next meal?",
+      "speech": "I am getting hungry - when is our next meal?",
       "icon": "plate",
       "favourite": false,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-dn-meal-cut", "label": "Help cutting food", "speech": "Could you help cut it up on the plate first?", "icon": "hand" }
+        {
+          "id": "fu-dn-meal-cut",
+          "label": "Help cutting food",
+          "speech": "Could you help cut it up on the plate first?",
+          "icon": "hand"
+        }
       ]
     },
     {
@@ -378,7 +966,61 @@
       "l4Extendable": false,
       "followUps": []
     },
-
+    {
+      "id": "l3-dn-coldwater",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-drink-food",
+      "label": "Cold water",
+      "speech": "Cold water would be really refreshing.",
+      "icon": "cup",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-dn-savoury",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-drink-food",
+      "label": "Savoury snack",
+      "speech": "I fancy something light and savoury to eat.",
+      "icon": "plate",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-dn-smallportion",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-drink-food",
+      "label": "Smaller portion",
+      "speech": "Just a small portion on my plate please.",
+      "icon": "plate",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-dn-eattable",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-drink-food",
+      "label": "Eat at table",
+      "speech": "I would like to sit at the dining table for this meal.",
+      "icon": "chair",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-dn-chewslow",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-drink-food",
+      "label": "Eating slowly",
+      "speech": "I am taking my time chewing - no need to rush.",
+      "icon": "clock",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
     {
       "id": "l3-dn-restroom",
       "l1Id": "l1-daily-needs",
@@ -389,8 +1031,18 @@
       "favourite": true,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-dn-wc-now", "label": "Right away", "speech": "Please help me get there right away.", "icon": "clock" },
-        { "id": "fu-dn-wc-steady", "label": "Steady my side", "speech": "Please walk beside me and steady my arm.", "icon": "hand" }
+        {
+          "id": "fu-dn-wc-now",
+          "label": "Right away",
+          "speech": "Please help me get there right away.",
+          "icon": "clock"
+        },
+        {
+          "id": "fu-dn-wc-steady",
+          "label": "Steady my side",
+          "speech": "Please walk beside me and steady my arm.",
+          "icon": "hand"
+        }
       ]
     },
     {
@@ -415,7 +1067,61 @@
       "l4Extendable": false,
       "followUps": []
     },
-
+    {
+      "id": "l3-dn-shower",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-personal",
+      "label": "Warm shower",
+      "speech": "I would like help taking a warm shower today.",
+      "icon": "cup",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-dn-clothes",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-personal",
+      "label": "Fresh clothes",
+      "speech": "I would like to change into clean, comfortable clothes.",
+      "icon": "check",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-dn-grooming",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-personal",
+      "label": "Hair or shave",
+      "speech": "I want to comb my hair or tidy up.",
+      "icon": "hand",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-dn-lipbalm",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-personal",
+      "label": "Lip balm / cream",
+      "speech": "My skin or lips feel dry - pass the lotion please.",
+      "icon": "heart",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-dn-bathroompriv",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-personal",
+      "label": "Wait outside door",
+      "speech": "I am steady right now - please wait just outside the door.",
+      "icon": "door",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
     {
       "id": "l3-dn-tired",
       "l1Id": "l1-daily-needs",
@@ -449,7 +1155,50 @@
       "l4Extendable": true,
       "followUps": []
     },
-
+    {
+      "id": "l3-dn-bedready",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-sleep",
+      "label": "Ready for night",
+      "speech": "I am ready to get settled into bed for the night.",
+      "icon": "rest",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-dn-extrablanket",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-sleep",
+      "label": "Lighter cover",
+      "speech": "Swap this heavy duvet for a lighter cover please.",
+      "icon": "sun",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-dn-wokeearly",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-sleep",
+      "label": "Woke up early",
+      "speech": "I woke up very early this morning.",
+      "icon": "clock",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-dn-wellrested",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-sleep",
+      "label": "Slept really well",
+      "speech": "I slept well and have good energy this morning.",
+      "icon": "check",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
     {
       "id": "l3-pe-arm",
       "l1Id": "l1-positioning",
@@ -460,7 +1209,12 @@
       "favourite": true,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-pe-arm-ok", "label": "Feels comfortable", "speech": "That angle feels much more comfortable now.", "icon": "check" }
+        {
+          "id": "fu-pe-arm-ok",
+          "label": "Feels comfortable",
+          "speech": "That angle feels much more comfortable now.",
+          "icon": "check"
+        }
       ]
     },
     {
@@ -490,19 +1244,62 @@
       "l1Id": "l1-positioning",
       "l2Id": "l2-pe-posture",
       "label": "Muscle feels tight",
-      "speech": "My arm or leg feels tight — a gentle stretch would help.",
+      "speech": "My arm or leg feels tight - a gentle stretch would help.",
       "icon": "hand",
       "favourite": false,
       "l4Extendable": true,
       "followUps": []
     },
-
+    {
+      "id": "l3-pe-lowerbed",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-posture",
+      "label": "Lower backrest",
+      "speech": "Please lower the bed backrest a notch.",
+      "icon": "chair",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-pe-hipshift",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-posture",
+      "label": "Relieve hip press.",
+      "speech": "Help me shift my weight off my hip.",
+      "icon": "hand",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-pe-footrest",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-posture",
+      "label": "Adjust footrest",
+      "speech": "My feet are slipping - please adjust the footrest.",
+      "icon": "chair",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-pe-transfer",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-posture",
+      "label": "Safe transfer",
+      "speech": "Take our time with the transfer on the count of three.",
+      "icon": "hand",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
     {
       "id": "l3-pe-cold",
       "l1Id": "l1-positioning",
       "l2Id": "l2-pe-room",
       "label": "Chilly / Blanket",
-      "speech": "I feel chilly — could I have a blanket or cardigan?",
+      "speech": "I feel chilly - could I have a blanket or cardigan?",
       "icon": "sun",
       "favourite": false,
       "l4Extendable": true,
@@ -513,7 +1310,7 @@
       "l1Id": "l1-positioning",
       "l2Id": "l2-pe-room",
       "label": "Too warm / Air",
-      "speech": "It feels warm in here — fresh air would be nice.",
+      "speech": "It feels warm in here - fresh air would be nice.",
       "icon": "sun",
       "favourite": false,
       "l4Extendable": true,
@@ -530,7 +1327,61 @@
       "l4Extendable": true,
       "followUps": []
     },
-
+    {
+      "id": "l3-pe-openwin",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-room",
+      "label": "Crack the window",
+      "speech": "Could you open the window slightly for fresh air?",
+      "icon": "sun",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-pe-closedoor",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-room",
+      "label": "Close room door",
+      "speech": "Please pull the door shut to block hallway noise.",
+      "icon": "door",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-pe-screenglare",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-room",
+      "label": "Glare on screen",
+      "speech": "Sunlight is causing glare on my display.",
+      "icon": "glasses",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-pe-readlamp",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-room",
+      "label": "Reading lamp on",
+      "speech": "Turn on the warm side lamp instead of overhead lights.",
+      "icon": "sun",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-pe-stuffy",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-room",
+      "label": "Air feels dry",
+      "speech": "The air in here feels quite dry.",
+      "icon": "alert",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
     {
       "id": "l3-pe-glasses",
       "l1Id": "l1-positioning",
@@ -564,7 +1415,61 @@
       "l4Extendable": false,
       "followUps": []
     },
-
+    {
+      "id": "l3-pe-walletbag",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-items",
+      "label": "My bag or wallet",
+      "speech": "Please bring my bag or wallet where I can see it.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-pe-keys",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-items",
+      "label": "Where are keys?",
+      "speech": "Check that we have the house keys before leaving.",
+      "icon": "door",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-pe-notepen",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-items",
+      "label": "Pad & thick pen",
+      "speech": "Pass me a notepad and an easy-grip marker.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-pe-headphones",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-items",
+      "label": "My headphones",
+      "speech": "Could you help me put on my headphones?",
+      "icon": "music",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-pe-phonechg",
+      "l1Id": "l1-positioning",
+      "l2Id": "l2-pe-items",
+      "label": "Charge my phone",
+      "speech": "My phone battery is low - please plug it in.",
+      "icon": "sensor",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
     {
       "id": "l3-rh-speech",
       "l1Id": "l1-rehab",
@@ -598,7 +1503,83 @@
       "l4Extendable": true,
       "followUps": []
     },
-
+    {
+      "id": "l3-rh-sentences",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-session",
+      "label": "Real-life phrases",
+      "speech": "Let's practise phrases I will use out in town.",
+      "icon": "speech",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rh-balance",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-session",
+      "label": "Standing balance",
+      "speech": "Let's work on standing balance and weight shifting.",
+      "icon": "compass",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rh-fingers",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-session",
+      "label": "Finger extension",
+      "speech": "Let me practise releasing my grip cleanly.",
+      "icon": "hand",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rh-gain",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-session",
+      "label": "Lower EMG gate",
+      "speech": "My signal is weaker today - lower the confidence threshold slightly.",
+      "icon": "sensor",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rh-autoscan",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-session",
+      "label": "Use Binary Scan",
+      "speech": "Switch me to Binary Auto-Scan so I only need single clenches.",
+      "icon": "clock",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rh-dirsim",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-session",
+      "label": "Test directional",
+      "speech": "Let's test directional previous and next navigation.",
+      "icon": "compass",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rh-logsession",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-session",
+      "label": "Record session",
+      "speech": "Log how many clean selections I completed today.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
     {
       "id": "l3-rh-slowpace",
       "l1Id": "l1-rehab",
@@ -615,7 +1596,7 @@
       "l1Id": "l1-rehab",
       "l2Id": "l2-rh-goals",
       "label": "Muscle fatigued",
-      "speech": "My forearm muscle is fatiguing — let's switch to scanning or rest.",
+      "speech": "My forearm muscle is fatiguing - let's switch to scanning or rest.",
       "icon": "rest",
       "favourite": false,
       "l4Extendable": true,
@@ -632,7 +1613,83 @@
       "l4Extendable": false,
       "followUps": []
     },
-
+    {
+      "id": "l3-rh-indep",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-goals",
+      "label": "Home independence",
+      "speech": "My main goal is doing more tasks independently at home.",
+      "icon": "home",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rh-publicaac",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-goals",
+      "label": "Order in public",
+      "speech": "I want to practise ordering coffee on my own with AAC.",
+      "icon": "cup",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rh-weekly",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-goals",
+      "label": "Compare last week",
+      "speech": "Compare my speed and stamina with last week.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rh-twomin",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-goals",
+      "label": "Two-minute pause",
+      "speech": "Give my arm a two-minute rest before the next set.",
+      "icon": "clock",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rh-shoulder",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-goals",
+      "label": "Watch shoulder",
+      "speech": "Stop if my shoulder starts hiking or compensating.",
+      "icon": "alert",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rh-nextlevel",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-goals",
+      "label": "Ready for harder",
+      "speech": "That felt easy - I am ready for a harder challenge.",
+      "icon": "spark",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rh-milestone",
+      "l1Id": "l1-rehab",
+      "l2Id": "l2-rh-goals",
+      "label": "Big step forward",
+      "speech": "That felt like a real milestone in my recovery.",
+      "icon": "star",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
     {
       "id": "l3-fs-hello",
       "l1Id": "l1-family-social",
@@ -643,7 +1700,12 @@
       "favourite": false,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-fs-hel-sit", "label": "Pull up a chair", "speech": "Come sit where I can see you comfortably.", "icon": "chair" }
+        {
+          "id": "fu-fs-hel-sit",
+          "label": "Pull up a chair",
+          "speech": "Come sit where I can see you comfortably.",
+          "icon": "chair"
+        }
       ]
     },
     {
@@ -651,7 +1713,7 @@
       "l1Id": "l1-family-social",
       "l2Id": "l2-fs-greetings",
       "label": "Tell me your news",
-      "speech": "Tell me how your week has been — I enjoy listening.",
+      "speech": "Tell me how your week has been - I enjoy listening.",
       "icon": "speech",
       "favourite": false,
       "l4Extendable": true,
@@ -679,7 +1741,61 @@
       "l4Extendable": true,
       "followUps": []
     },
-
+    {
+      "id": "l3-fs-howwork",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-greetings",
+      "label": "How is work?",
+      "speech": "How have things been going at work lately?",
+      "icon": "speech",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fs-weekend",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-greetings",
+      "label": "Any weekend plans?",
+      "speech": "Do you have anything nice planned for the weekend?",
+      "icon": "sun",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fs-fullstory",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-greetings",
+      "label": "Tell full story",
+      "speech": "Don't leave out the details - tell me the whole story.",
+      "icon": "ear",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fs-greatnews",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-greetings",
+      "label": "Wonderful news",
+      "speech": "That is wonderful news - I am really happy for you.",
+      "icon": "star",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
+    {
+      "id": "l3-fs-thinkingyou",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-greetings",
+      "label": "Thought of you",
+      "speech": "I was thinking about you earlier this week.",
+      "icon": "heart",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
     {
       "id": "l3-fs-agree",
       "l1Id": "l1-family-social",
@@ -696,7 +1812,7 @@
       "l1Id": "l1-family-social",
       "l2Id": "l2-fs-dialogue",
       "label": "See it differently",
-      "speech": "I see that differently — let's talk it through.",
+      "speech": "I see that differently - let's talk it through.",
       "icon": "speech",
       "favourite": false,
       "l4Extendable": true,
@@ -713,7 +1829,72 @@
       "l4Extendable": true,
       "followUps": []
     },
-
+    {
+      "id": "l3-fs-laugh",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-dialogue",
+      "label": "Made me laugh",
+      "speech": "That genuinely made me laugh.",
+      "icon": "heart",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
+    {
+      "id": "l3-fs-goodpoint",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-dialogue",
+      "label": "Fair point",
+      "speech": "You raise a very fair point.",
+      "icon": "check",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fs-changedmind",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-dialogue",
+      "label": "Changed my mind",
+      "speech": "After thinking about it, I have changed my mind.",
+      "icon": "undo",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fs-otherangle",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-dialogue",
+      "label": "Another angle",
+      "speech": "Have we considered looking at it from another angle?",
+      "icon": "question",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fs-keeploop",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-dialogue",
+      "label": "Keep me updated",
+      "speech": "Please keep me in the loop as things develop.",
+      "icon": "bell",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fs-norush",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-dialogue",
+      "label": "Sleep on it",
+      "speech": "Let's not rush - let's sleep on it before deciding.",
+      "icon": "clock",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
     {
       "id": "l3-fs-quietco",
       "l1Id": "l1-family-social",
@@ -741,13 +1922,67 @@
       "l1Id": "l1-family-social",
       "l2Id": "l2-fs-quiet",
       "label": "Safe trip home",
-      "speech": "Thank you for visiting — safe journey home and see you soon.",
+      "speech": "Thank you for visiting - safe journey home and see you soon.",
       "icon": "wave",
       "favourite": false,
       "l4Extendable": false,
       "followUps": []
     },
-
+    {
+      "id": "l3-fs-gladcaught",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-quiet",
+      "label": "Glad we talked",
+      "speech": "I am really glad we had time to catch up properly.",
+      "icon": "heart",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fs-talksoon",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-quiet",
+      "label": "Catch up soon",
+      "speech": "Let's set a day to catch up again next week.",
+      "icon": "clock",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fs-textarrive",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-quiet",
+      "label": "Text when home",
+      "speech": "Send me a quick message once you get home safely.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
+    {
+      "id": "l3-fs-grouptiring",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-quiet",
+      "label": "Cross-talk hard",
+      "speech": "Fast group cross-talk is tiring to follow with aphasia.",
+      "icon": "ear",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fs-shortvisit",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-quiet",
+      "label": "Short visits best",
+      "speech": "Short, calm visits work best for my energy right now.",
+      "icon": "rest",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
     {
       "id": "l3-fw-good",
       "l1Id": "l1-feelings",
@@ -764,7 +1999,7 @@
       "l1Id": "l1-feelings",
       "l2Id": "l2-fw-state",
       "label": "Frustrated w/ words",
-      "speech": "I know what I mean — it is just frustrating getting the words out.",
+      "speech": "I know what I mean - it is just frustrating getting the words out.",
       "icon": "speech",
       "favourite": false,
       "l4Extendable": true,
@@ -775,7 +2010,7 @@
       "l1Id": "l1-feelings",
       "l2Id": "l2-fw-state",
       "label": "Need calm space",
-      "speech": "Things feel overwhelming right now — let's slow down.",
+      "speech": "Things feel overwhelming right now - let's slow down.",
       "icon": "rest",
       "favourite": false,
       "l4Extendable": true,
@@ -792,13 +2027,67 @@
       "l4Extendable": true,
       "followUps": []
     },
-
+    {
+      "id": "l3-fw-tiredcontent",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-state",
+      "label": "Tired but content",
+      "speech": "I am physically tired, though emotionally content.",
+      "icon": "rest",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fw-anxious",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-state",
+      "label": "A bit anxious",
+      "speech": "I am feeling a little anxious about upcoming plans.",
+      "icon": "alert",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fw-proudeffort",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-state",
+      "label": "Proud of effort",
+      "speech": "I am proud of how patiently I handled today.",
+      "icon": "star",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
+    {
+      "id": "l3-fw-missindep",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-state",
+      "label": "Missing old pace",
+      "speech": "Some days I miss how effortless things used to be.",
+      "icon": "heart",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fw-needhumour",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-state",
+      "label": "Need light humour",
+      "speech": "Tell me something light-hearted - I could use a smile.",
+      "icon": "sun",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
     {
       "id": "l3-fw-intellect",
       "l1Id": "l1-feelings",
       "l2Id": "l2-fw-aphasia",
       "label": "I understand fully",
-      "speech": "I understand everything you say — I only need extra time to reply.",
+      "speech": "I understand everything you say - I only need extra time to reply.",
       "icon": "ear",
       "favourite": false,
       "l4Extendable": false,
@@ -826,7 +2115,72 @@
       "l4Extendable": false,
       "followUps": []
     },
-
+    {
+      "id": "l3-fw-mindsharp",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-aphasia",
+      "label": "My mind is clear",
+      "speech": "Aphasia affects my words, not my intelligence or judgement.",
+      "icon": "check",
+      "favourite": true,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fw-adulttone",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-aphasia",
+      "label": "Natural adult tone",
+      "speech": "Please speak to me in a normal, natural adult tone.",
+      "icon": "speech",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fw-dontanswer",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-aphasia",
+      "label": "Don't answer for me",
+      "speech": "Please let me answer questions directed to me.",
+      "icon": "stop",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fw-tenseconds",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-aphasia",
+      "label": "Ten quiet seconds",
+      "speech": "Ten quiet seconds helps me navigate to the exact phrase.",
+      "icon": "clock",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fw-repeatback",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-aphasia",
+      "label": "Confirm my point",
+      "speech": "Repeat back what you understood so I know we match.",
+      "icon": "ear",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-fw-patiencethx",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-aphasia",
+      "label": "Patience helps",
+      "speech": "Your calm patience makes communication much easier.",
+      "icon": "heart",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
     {
       "id": "l3-ll-music",
       "l1Id": "l1-leisure-life",
@@ -837,7 +2191,12 @@
       "favourite": false,
       "l4Extendable": true,
       "followUps": [
-        { "id": "fu-ll-mus-soft", "label": "Lower volume", "speech": "Please turn the volume down slightly.", "icon": "ear" }
+        {
+          "id": "fu-ll-mus-soft",
+          "label": "Lower volume",
+          "speech": "Please turn the volume down slightly.",
+          "icon": "ear"
+        }
       ]
     },
     {
@@ -862,7 +2221,61 @@
       "l4Extendable": false,
       "followUps": []
     },
-
+    {
+      "id": "l3-ll-podcast",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-media",
+      "label": "Podcast / Audiobook",
+      "speech": "Put on an episode of my podcast or audiobook.",
+      "icon": "ear",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-ll-jazzclass",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-media",
+      "label": "Instrumental music",
+      "speech": "Play calm instrumental, jazz, or classical music.",
+      "icon": "music",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-ll-sports",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-media",
+      "label": "Check match scores",
+      "speech": "How did my team do in the latest match?",
+      "icon": "star",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-ll-readarticle",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-media",
+      "label": "Read long article",
+      "speech": "Let's read through this feature article together.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-ll-bookmark",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-media",
+      "label": "Save for tonight",
+      "speech": "Bookmark that programme so we can watch it tonight.",
+      "icon": "check",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
     {
       "id": "l3-ll-window",
       "l1Id": "l1-leisure-life",
@@ -896,7 +2309,61 @@
       "l4Extendable": false,
       "followUps": []
     },
-
+    {
+      "id": "l3-ll-parkbench",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-outdoors",
+      "label": "Park or garden",
+      "speech": "Let's go sit on a bench in the garden or park.",
+      "icon": "chair",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-ll-mornsun",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-outdoors",
+      "label": "Morning sunshine",
+      "speech": "Ten minutes of morning sun always lifts my mood.",
+      "icon": "sun",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-ll-sunglasses",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-outdoors",
+      "label": "Hat & sunglasses",
+      "speech": "Bring my sunglasses and a hat before we step outside.",
+      "icon": "glasses",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-ll-watchtrees",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-outdoors",
+      "label": "Face the window",
+      "speech": "Turn my chair slightly so I can look out at the trees.",
+      "icon": "compass",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-ll-toowindy",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-outdoors",
+      "label": "Stay indoors today",
+      "speech": "The weather looks rough - let us stay cosy indoors today.",
+      "icon": "stop",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
     {
       "id": "l3-ll-schedule",
       "l1Id": "l1-leisure-life",
@@ -929,13 +2396,837 @@
       "favourite": false,
       "l4Extendable": true,
       "followUps": []
+    },
+    {
+      "id": "l3-ll-weekcal",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-routine",
+      "label": "Week ahead view",
+      "speech": "Let's look over the calendar for the whole week.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-ll-reminder",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-routine",
+      "label": "Set a reminder",
+      "speech": "Set an alarm or reminder on my phone for later.",
+      "icon": "bell",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-ll-replymsg",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-routine",
+      "label": "Draft a message",
+      "speech": "Help me draft and check a reply to an email or text.",
+      "icon": "speech",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-ll-weekendplan",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-routine",
+      "label": "Plan the weekend",
+      "speech": "Let's plan something enjoyable to look forward to this weekend.",
+      "icon": "sun",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-ll-journal",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-routine",
+      "label": "Add to my journal",
+      "speech": "Let me dictate a quick note for my personal journal.",
+      "icon": "heart",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qr-wrongbtn",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-repair",
+      "label": "Wrong button",
+      "speech": "Ignore that last line - I hit the wrong button.",
+      "icon": "undo",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": [
+        {
+          "id": "fu-qr-tryagain",
+          "label": "Selecting again",
+          "speech": "Give me a second to select the right one.",
+          "icon": "clock"
+        }
+      ]
+    },
+    {
+      "id": "l3-qr-notmeant",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-repair",
+      "label": "Not what I meant",
+      "speech": "That came out wrong - let me clarify what I mean.",
+      "icon": "stop",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qr-twochoices",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-repair",
+      "label": "Narrow to two",
+      "speech": "Could you narrow it down to two clear choices?",
+      "icon": "question",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qr-startover",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-repair",
+      "label": "Start topic over",
+      "speech": "Let's start this explanation from the beginning.",
+      "icon": "undo",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qr-person",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-repair",
+      "label": "About a person",
+      "speech": "I am talking about a specific person.",
+      "icon": "wave",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qr-placetime",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-repair",
+      "label": "Place or time",
+      "speech": "I am trying to tell you a place or a time.",
+      "icon": "compass",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qr-lookscreen",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-repair",
+      "label": "Read my screen",
+      "speech": "Please come closer and read my screen directly.",
+      "icon": "sensor",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qr-keywords",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-repair",
+      "label": "Write keywords",
+      "speech": "Please write the main keywords on paper for me.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-qr-almost",
+      "l1Id": "l1-quick-talk",
+      "l2Id": "l2-qt-repair",
+      "label": "Close to that",
+      "speech": "You are close - it is related to what you just said.",
+      "icon": "check",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
+    {
+      "id": "l3-sh-groceries",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-shopping",
+      "label": "Grocery list",
+      "speech": "Let's put together our grocery list for the week.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": [
+        {
+          "id": "fu-sh-fresh",
+          "label": "Fresh fruit & veg",
+          "speech": "Include fresh fruit and vegetables please.",
+          "icon": "plate"
+        }
+      ]
+    },
+    {
+      "id": "l3-sh-pickmyself",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-shopping",
+      "label": "Browse & choose",
+      "speech": "Take me to the shelf so I can choose it myself.",
+      "icon": "hand",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-sh-checkprice",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-shopping",
+      "label": "Check the price",
+      "speech": "How much does this item cost?",
+      "icon": "question",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-sh-paycard",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-shopping",
+      "label": "Pay by card",
+      "speech": "I will pay contactless with my card or phone.",
+      "icon": "check",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-sh-orderonline",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-shopping",
+      "label": "Order online",
+      "speech": "Let's order this online for home delivery.",
+      "icon": "compass",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-sh-returnitem",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-shopping",
+      "label": "Return or swap",
+      "speech": "This is not the right fit - we should return or exchange it.",
+      "icon": "undo",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-sh-receipt",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-shopping",
+      "label": "Keep the receipt",
+      "speech": "Please keep the receipt in my wallet.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
+    {
+      "id": "l3-sh-bills",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-shopping",
+      "label": "Check bills/bank",
+      "speech": "Let's review my monthly bills and account balance together.",
+      "icon": "clock",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hm-doorlock",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-home",
+      "label": "Lock front door",
+      "speech": "Please check that the front door is locked.",
+      "icon": "door",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hm-parcel",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-home",
+      "label": "Post or parcel",
+      "speech": "Did any post or parcels arrive today?",
+      "icon": "bell",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hm-tidytable",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-home",
+      "label": "Clear the table",
+      "speech": "Could we clear the clutter off this table?",
+      "icon": "hand",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hm-laundry",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-home",
+      "label": "Put on laundry",
+      "speech": "There is laundry that needs washing today.",
+      "icon": "clock",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hm-plants",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-home",
+      "label": "Water the plants",
+      "speech": "Please remember to water the indoor plants.",
+      "icon": "sun",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hm-chargegear",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-home",
+      "label": "Charge devices",
+      "speech": "Please plug in my CoreS3 and armband sensor overnight.",
+      "icon": "sensor",
+      "favourite": true,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hm-kitchen",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-home",
+      "label": "Check stove/kettle",
+      "speech": "Make sure the stove and kettle are switched off.",
+      "icon": "alert",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-hm-repairman",
+      "l1Id": "l1-daily-needs",
+      "l2Id": "l2-dn-home",
+      "label": "Home repair task",
+      "speech": "Something in the house needs fixing this week.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rl-thankyouhere",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-relationships",
+      "label": "Glad you are here",
+      "speech": "Thank you for standing by me through this.",
+      "icon": "heart",
+      "favourite": true,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rl-sitclose",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-relationships",
+      "label": "Sit beside me",
+      "speech": "Come sit close beside me for a moment.",
+      "icon": "hand",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rl-misstime",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-relationships",
+      "label": "Miss our routine",
+      "speech": "I miss our everyday routines together.",
+      "icon": "heart",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rl-howyouholding",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-relationships",
+      "label": "How are you doing?",
+      "speech": "How are you holding up? You have been carrying a lot.",
+      "icon": "question",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rl-yourest",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-relationships",
+      "label": "Take time for you",
+      "speech": "Please take a break for yourself this afternoon.",
+      "icon": "rest",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rl-callkids",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-relationships",
+      "label": "Check on family",
+      "speech": "Let's call or message the children to hear their news.",
+      "icon": "wave",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rl-closefriends",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-relationships",
+      "label": "Reply to friends",
+      "speech": "Let's send a warm reply to friends who checked in.",
+      "icon": "speech",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rl-quietevening",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-relationships",
+      "label": "Quiet evening in",
+      "speech": "Let's plan a relaxed dinner or film together tonight.",
+      "icon": "music",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-rl-appreciate",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-relationships",
+      "label": "Appreciate you",
+      "speech": "Even when words are slow, I appreciate everything you do.",
+      "icon": "star",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
+    {
+      "id": "l3-cm-coffeemeet",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-community",
+      "label": "Meet for coffee",
+      "speech": "Let's meet a friend at a quiet local cafe.",
+      "icon": "cup",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-cm-inviteover",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-community",
+      "label": "Host at home",
+      "speech": "Let's invite a couple of friends over this weekend.",
+      "icon": "home",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-cm-quiettable",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-community",
+      "label": "Quiet corner table",
+      "speech": "Could we ask for a quiet corner table away from speakers?",
+      "icon": "chair",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-cm-stepfree",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-community",
+      "label": "Step-free access?",
+      "speech": "Check beforehand if the venue has step-free access and a washroom.",
+      "icon": "door",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-cm-ordermyself",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-community",
+      "label": "I will order",
+      "speech": "Wait for the server - I want to place my own order.",
+      "icon": "speech",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-cm-familymeal",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-community",
+      "label": "Join family meal",
+      "speech": "I want to join everyone at the table for the family meal.",
+      "icon": "plate",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-cm-strokegroup",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-community",
+      "label": "Peer support group",
+      "speech": "I am interested in connecting with an aphasia peer group.",
+      "icon": "wave",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-cm-headhome",
+      "l1Id": "l1-family-social",
+      "l2Id": "l2-fs-community",
+      "label": "Ready to head home",
+      "speech": "I have enjoyed being out, and I am ready to head home now.",
+      "icon": "compass",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-au-mydecision",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-autonomy",
+      "label": "My decision",
+      "speech": "This is my personal decision to make.",
+      "icon": "check",
+      "favourite": true,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-au-trymyself",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-autonomy",
+      "label": "Let me try first",
+      "speech": "Stand by safely, and let me try doing it myself first.",
+      "icon": "hand",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-au-askbefore",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-autonomy",
+      "label": "Ask before moving",
+      "speech": "Please ask me before moving my belongings or chair.",
+      "icon": "question",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-au-privacynow",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-autonomy",
+      "label": "Need privacy now",
+      "speech": "I would like privacy in my room right now, please.",
+      "icon": "door",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-au-showdoc",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-autonomy",
+      "label": "Show me the form",
+      "speech": "Show me the full document before anything is signed.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-au-myfinances",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-autonomy",
+      "label": "My own accounts",
+      "speech": "I stay in charge of approving my own spending and accounts.",
+      "icon": "check",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-au-myroutine",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-autonomy",
+      "label": "Keep my schedule",
+      "speech": "I prefer sticking to my own morning and evening routine.",
+      "icon": "clock",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-au-chooseclothes",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-autonomy",
+      "label": "Choose what I wear",
+      "speech": "Let me pick out what I want to wear today.",
+      "icon": "sun",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-au-includeme",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-autonomy",
+      "label": "Talk with me here",
+      "speech": "Don't discuss plans about me as if I am not in the room.",
+      "icon": "speech",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-au-notcomfort",
+      "l1Id": "l1-feelings",
+      "l2Id": "l2-fw-autonomy",
+      "label": "Not comfortable",
+      "speech": "No, I am not comfortable agreeing to that.",
+      "icon": "stop",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-tr-accesstaxi",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-travel",
+      "label": "Accessible taxi",
+      "speech": "Let's book an accessible taxi with plenty of room.",
+      "icon": "compass",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": [
+        {
+          "id": "fu-tr-pickup",
+          "label": "Quiet pickup spot",
+          "speech": "Ask the driver to pull up right by the flat entrance.",
+          "icon": "door"
+        }
+      ]
+    },
+    {
+      "id": "l3-tr-traintimes",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-travel",
+      "label": "Check transit times",
+      "speech": "Check the train or bus times outside rush hour.",
+      "icon": "clock",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-tr-boardtime",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-travel",
+      "label": "Extra boarding time",
+      "speech": "Let staff know I need extra time getting on and off.",
+      "icon": "hand",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-tr-packmeds",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-travel",
+      "label": "Pack meds & AAC",
+      "speech": "Pack my tablets, water, and spare AAC battery before leaving.",
+      "icon": "pill",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-tr-wherelift",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-travel",
+      "label": "Where is the lift?",
+      "speech": "Excuse me, where is the nearest step-free lift?",
+      "icon": "question",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-tr-reststop",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-travel",
+      "label": "Take a rest stop",
+      "speech": "Let's pause the trip for fifteen minutes and grab a drink.",
+      "icon": "cup",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-tr-shareeta",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-travel",
+      "label": "Share arrival time",
+      "speech": "Send them our expected arrival time so nobody worries.",
+      "icon": "bell",
+      "favourite": false,
+      "l4Extendable": false,
+      "followUps": []
+    },
+    {
+      "id": "l3-tr-daytrip",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-travel",
+      "label": "Plan a day trip",
+      "speech": "I would love to plan a scenic coastal or countryside drive.",
+      "icon": "sun",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-in-cooking",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-interests",
+      "label": "Cooking & recipes",
+      "speech": "Let's pick a favourite recipe and cook together.",
+      "icon": "plate",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-in-photoart",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-interests",
+      "label": "Art & photography",
+      "speech": "I enjoy looking at photography, design, and exhibitions.",
+      "icon": "glasses",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-in-gardening",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-interests",
+      "label": "Plants & gardening",
+      "speech": "Let's check on the herbs and plants on the balcony.",
+      "icon": "sun",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-in-techsci",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-interests",
+      "label": "Tech & engineering",
+      "speech": "Show me what is new in technology and science this week.",
+      "icon": "sensor",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-in-historydoc",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-interests",
+      "label": "Documentaries",
+      "speech": "Let's watch a history, nature, or travel documentary.",
+      "icon": "compass",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-in-chessgame",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-interests",
+      "label": "Chess or puzzle",
+      "speech": "Fancy a calm game of chess, cards, or a crossword?",
+      "icon": "star",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-in-langstudy",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-interests",
+      "label": "Bilingual practice",
+      "speech": "Let's switch the AAC language pack and practise phrases.",
+      "icon": "speech",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
+    },
+    {
+      "id": "l3-in-myproject",
+      "l1Id": "l1-leisure-life",
+      "l2Id": "l2-ll-interests",
+      "label": "Personal project",
+      "speech": "I want to spend half an hour on my own project.",
+      "icon": "note",
+      "favourite": false,
+      "l4Extendable": true,
+      "followUps": []
     }
   ],
   "repairPhrases": [
     {
       "id": "rep-time",
       "label": "Give me time",
-      "speech": "Please give me a moment — I know what I want to say.",
+      "speech": "Please give me a moment - I know what I want to say.",
       "icon": "clock"
     },
     {
@@ -955,6 +3246,30 @@
       "label": "Speak slower",
       "speech": "I understand you, just please speak a little more slowly.",
       "icon": "ear"
+    },
+    {
+      "id": "rep-topicchange",
+      "label": "Different topic",
+      "speech": "Actually, I want to talk about a completely different topic.",
+      "icon": "compass"
+    },
+    {
+      "id": "rep-dontfinish",
+      "label": "Let me select it",
+      "speech": "Please wait until my device speaks rather than guessing early.",
+      "icon": "hand"
+    },
+    {
+      "id": "rep-writechoice",
+      "label": "Write 3 options",
+      "speech": "Write down two or three options and I will confirm the right one.",
+      "icon": "note"
+    },
+    {
+      "id": "rep-understood",
+      "label": "I follow you",
+      "speech": "I understand what you mean - give me a moment to respond.",
+      "icon": "check"
     }
   ],
   "l4Extension": {
@@ -970,7 +3285,7 @@
       {
         "id": "l4-urgent",
         "label": "Prompt / Now",
-        "prefix": "This is important right now — ",
+        "prefix": "This is important right now - ",
         "icon": "alert"
       },
       {

@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "languages": [
     {
       "code": "en",
@@ -13,7 +13,7 @@
       "webVoiceBcp47": "en-GB",
       "cores3Font": "Font2 (ASCII/Latin built-in)",
       "cores3Support": "COMPLETE",
-      "notes": "100% UI, Settings, L1-L3 expressions, follow-ups, repair & L4 offline templates."
+      "notes": "100% UI, Settings, all 8 L1, 29 L2, 248 L3 expressions, follow-ups, 8 repair & L4 templates."
     },
     {
       "code": "zh-Hans",
@@ -27,7 +27,7 @@
       "webVoiceBcp47": "zh-CN",
       "cores3Font": "efontCN_12 (UTF-8 CJK built into M5GFX)",
       "cores3Support": "COMPLETE",
-      "notes": "100% UI, Settings, L1-L3 expressions, follow-ups, repair & L4 offline templates."
+      "notes": "100% UI, Settings, all 8 L1, 29 L2, 248 L3 expressions, follow-ups, 8 repair & L4 templates."
     },
     {
       "code": "es",
@@ -41,7 +41,7 @@
       "webVoiceBcp47": "es-ES",
       "cores3Font": "lgfxJapanGothic / Latin-1 subset",
       "cores3Support": "UI_AND_CORE",
-      "notes": "Complete UI, Settings, L1/L2 navigation, Quick Talk & Repair; fringe L3 items fall back cleanly to English."
+      "notes": "Complete UI, Settings, all 8 L1 & 29 L2 labels, all 8 Repair phrases, L4 templates, and 98 priority everyday/autonomy/social/shopping/travel L3 expressions across all 29 subcategories; remaining items fall back cleanly to English."
     },
     {
       "code": "fr",
@@ -55,7 +55,7 @@
       "webVoiceBcp47": "fr-FR",
       "cores3Font": "Latin-1 subset",
       "cores3Support": "UI_AND_CORE",
-      "notes": "Complete UI, Settings, L1/L2 navigation, Quick Talk & Repair; fringe L3 items fall back cleanly to English."
+      "notes": "Complete UI, Settings, all 8 L1 & 29 L2 labels, all 8 Repair phrases, L4 templates, and 98 priority everyday/autonomy/social/shopping/travel L3 expressions across all 29 subcategories; remaining items fall back cleanly to English."
     },
     {
       "code": "de",
@@ -69,7 +69,7 @@
       "webVoiceBcp47": "de-DE",
       "cores3Font": "Latin-1 subset",
       "cores3Support": "UI_AND_CORE",
-      "notes": "Complete UI, Settings, L1/L2 navigation, Quick Talk & Repair; fringe L3 items fall back cleanly to English."
+      "notes": "Complete UI, Settings, all 8 L1 & 29 L2 labels, all 8 Repair phrases, L4 templates, and 98 priority everyday/autonomy/social/shopping/travel L3 expressions across all 29 subcategories; remaining items fall back cleanly to English."
     },
     {
       "code": "pt",
@@ -83,7 +83,7 @@
       "webVoiceBcp47": "pt-PT",
       "cores3Font": "Latin-1 subset",
       "cores3Support": "UI_AND_CORE",
-      "notes": "Complete UI, Settings, L1/L2 navigation, Quick Talk & Repair; fringe L3 items fall back cleanly to English."
+      "notes": "Complete UI, Settings, all 8 L1 & 29 L2 labels, all 8 Repair phrases, L4 templates, and 98 priority everyday/autonomy/social/shopping/travel L3 expressions across all 29 subcategories; remaining items fall back cleanly to English."
     },
     {
       "code": "ja",

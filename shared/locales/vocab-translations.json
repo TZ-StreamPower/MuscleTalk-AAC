@@ -1,231 +1,3754 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "zh-Hans": {
     "l1": {
-      "l1-quick-talk": { "label": "快速交流", "shortLabel": "快速交流", "subtitle": "即时回应、节奏控制与澄清" },
-      "l1-healthcare": { "label": "健康与身体", "shortLabel": "健康身体", "subtitle": "疼痛、症状、用药与医护沟通" },
-      "l1-daily-needs": { "label": "日常需要", "shortLabel": "日常需要", "subtitle": "饮水进餐、如厕洗漱与休息" },
-      "l1-positioning": { "label": "体位与环境", "shortLabel": "体位环境", "subtitle": "坐卧支撑、室温光线与随身物" },
-      "l1-rehab": { "label": "治疗与康复", "shortLabel": "康复训练", "subtitle": "言语练习、肢体训练与肌电校准" },
-      "l1-family-social": { "label": "家人与社交", "shortLabel": "家人社交", "subtitle": "亲友探访、交流观点与关系" },
-      "l1-feelings": { "label": "心情与自主", "shortLabel": "心情自主", "subtitle": "情绪表达、失语提示与自主决定" },
-      "l1-leisure-life": { "label": "我的生活", "shortLabel": "我的生活", "subtitle": "音乐新闻、户外阳光与日程" }
+      "l1-quick-talk": {
+        "label": "快速交流",
+        "shortLabel": "快速交流",
+        "subtitle": "即时回应、节奏控制与澄清"
+      },
+      "l1-healthcare": {
+        "label": "健康与身体",
+        "shortLabel": "健康身体",
+        "subtitle": "疼痛、症状、用药与医护沟通"
+      },
+      "l1-daily-needs": {
+        "label": "日常需要",
+        "shortLabel": "日常需要",
+        "subtitle": "饮水进餐、如厕洗漱与休息"
+      },
+      "l1-positioning": {
+        "label": "体位与环境",
+        "shortLabel": "体位环境",
+        "subtitle": "坐卧支撑、室温光线与随身物"
+      },
+      "l1-rehab": {
+        "label": "治疗与康复",
+        "shortLabel": "康复训练",
+        "subtitle": "言语练习、肢体训练与肌电校准"
+      },
+      "l1-family-social": {
+        "label": "家人与社交",
+        "shortLabel": "家人社交",
+        "subtitle": "亲友探访、交流观点与关系"
+      },
+      "l1-feelings": {
+        "label": "心情与自主",
+        "shortLabel": "心情自主",
+        "subtitle": "情绪表达、失语提示与自主决定"
+      },
+      "l1-leisure-life": {
+        "label": "我的生活",
+        "shortLabel": "我的生活",
+        "subtitle": "音乐新闻、户外阳光与日程"
+      }
     },
     "l2": {
-      "l2-qt-responses": { "label": "是否与直接回应", "shortLabel": "是与否", "subtitle": "明确确认与边界表达" },
-      "l2-qt-pacing": { "label": "沟通节奏与协助", "shortLabel": "节奏与协助", "subtitle": "请对方稍等或协助" },
-      "l2-hc-symptoms": { "label": "疼痛与不适症状", "shortLabel": "不适症状", "subtitle": "疼痛、头晕与呼吸不适" },
-      "l2-hc-medication": { "label": "服药与生命体征", "shortLabel": "服药体征", "subtitle": "服药时间、反应与血压" },
-      "l2-hc-careteam": { "label": "医护人员与方案", "shortLabel": "诊疗计划", "subtitle": "呼叫护士、医生或治疗师" },
-      "l2-dn-drink-food": { "label": "饮水与进餐", "shortLabel": "饮水进餐", "subtitle": "温水、茶饮、餐食与吞咽节奏" },
-      "l2-dn-personal": { "label": "如厕与个人护理", "shortLabel": "如厕洗漱", "subtitle": "协助如厕、洗手洗脸与刷牙" },
-      "l2-dn-sleep": { "label": "睡眠与精力恢复", "shortLabel": "睡眠休息", "subtitle": "小憩、疲劳与夜间睡眠" },
-      "l2-pe-posture": { "label": "坐姿、床位与患肢", "shortLabel": "坐姿与患肢", "subtitle": "手臂垫枕、坐直与缓解紧绷" },
-      "l2-pe-room": { "label": "光线、通风与室温", "shortLabel": "室内舒适", "subtitle": "冷暖调节、窗帘与照明" },
-      "l2-pe-items": { "label": "随身物品与设备", "shortLabel": "随身物品", "subtitle": "眼镜、手机与沟通器位置" },
-      "l2-rh-session": { "label": "言语与肢体练习", "shortLabel": "训练内容", "subtitle": "找词训练、动作练习与阈值校准" },
-      "l2-rh-goals": { "label": "训练强度与进展", "shortLabel": "节奏与进展", "subtitle": "放慢节奏、肌肉疲劳与总结" },
-      "l2-fs-greetings": { "label": "问候与亲友近况", "shortLabel": "问候近况", "subtitle": "欢迎来访、询问家里情况" },
-      "l2-fs-dialogue": { "label": "讨论与共同决定", "shortLabel": "观点与决定", "subtitle": "赞同、不同看法与本人参与决策" },
-      "l2-fs-quiet": { "label": "精力边界与道别", "shortLabel": "陪伴与道别", "subtitle": "安静陪伴、逐一发言与道别" },
-      "l2-fw-state": { "label": "今天的心情状态", "shortLabel": "今日状态", "subtitle": "平静、着急找词或受到鼓舞" },
-      "l2-fw-aphasia": { "label": "失语沟通方式提示", "shortLabel": "沟通提示", "subtitle": "引导对方给我表达时间" },
-      "l2-ll-media": { "label": "音乐、广播与新闻", "shortLabel": "音乐新闻", "subtitle": "听歌、新闻摘要与安静环境" },
-      "l2-ll-outdoors": { "label": "窗边与户外活动", "shortLabel": "窗边户外", "subtitle": "晒太阳、走廊散步与天气" },
-      "l2-ll-routine": { "label": "今日日程与个人空间", "shortLabel": "日程空间", "subtitle": "日程安排、看照片与独处时间" }
+      "l2-qt-responses": {
+        "label": "是否与直接回应",
+        "shortLabel": "是与否",
+        "subtitle": "明确确认与边界表达"
+      },
+      "l2-qt-pacing": {
+        "label": "沟通节奏与协助",
+        "shortLabel": "节奏与协助",
+        "subtitle": "请对方稍等或协助"
+      },
+      "l2-hc-symptoms": {
+        "label": "疼痛与不适症状",
+        "shortLabel": "不适症状",
+        "subtitle": "疼痛、头晕与呼吸不适"
+      },
+      "l2-hc-medication": {
+        "label": "服药与生命体征",
+        "shortLabel": "服药体征",
+        "subtitle": "服药时间、反应与血压"
+      },
+      "l2-hc-careteam": {
+        "label": "医护人员与方案",
+        "shortLabel": "诊疗计划",
+        "subtitle": "呼叫护士、医生或治疗师"
+      },
+      "l2-dn-drink-food": {
+        "label": "饮水与进餐",
+        "shortLabel": "饮水进餐",
+        "subtitle": "温水、茶饮、餐食与吞咽节奏"
+      },
+      "l2-dn-personal": {
+        "label": "如厕与个人护理",
+        "shortLabel": "如厕洗漱",
+        "subtitle": "协助如厕、洗手洗脸与刷牙"
+      },
+      "l2-dn-sleep": {
+        "label": "睡眠与精力恢复",
+        "shortLabel": "睡眠休息",
+        "subtitle": "小憩、疲劳与夜间睡眠"
+      },
+      "l2-pe-posture": {
+        "label": "坐姿、床位与患肢",
+        "shortLabel": "坐姿与患肢",
+        "subtitle": "手臂垫枕、坐直与缓解紧绷"
+      },
+      "l2-pe-room": {
+        "label": "光线、通风与室温",
+        "shortLabel": "室内舒适",
+        "subtitle": "冷暖调节、窗帘与照明"
+      },
+      "l2-pe-items": {
+        "label": "随身物品与设备",
+        "shortLabel": "随身物品",
+        "subtitle": "眼镜、手机与沟通器位置"
+      },
+      "l2-rh-session": {
+        "label": "言语与肢体练习",
+        "shortLabel": "训练内容",
+        "subtitle": "找词训练、动作练习与阈值校准"
+      },
+      "l2-rh-goals": {
+        "label": "训练强度与进展",
+        "shortLabel": "节奏与进展",
+        "subtitle": "放慢节奏、肌肉疲劳与总结"
+      },
+      "l2-fs-greetings": {
+        "label": "问候与亲友近况",
+        "shortLabel": "问候近况",
+        "subtitle": "欢迎来访、询问家里情况"
+      },
+      "l2-fs-dialogue": {
+        "label": "讨论与共同决定",
+        "shortLabel": "观点与决定",
+        "subtitle": "赞同、不同看法与本人参与决策"
+      },
+      "l2-fs-quiet": {
+        "label": "精力边界与道别",
+        "shortLabel": "陪伴与道别",
+        "subtitle": "安静陪伴、逐一发言与道别"
+      },
+      "l2-fw-state": {
+        "label": "今天的心情状态",
+        "shortLabel": "今日状态",
+        "subtitle": "平静、着急找词或受到鼓舞"
+      },
+      "l2-fw-aphasia": {
+        "label": "失语沟通方式提示",
+        "shortLabel": "沟通提示",
+        "subtitle": "引导对方给我表达时间"
+      },
+      "l2-ll-media": {
+        "label": "音乐、广播与新闻",
+        "shortLabel": "音乐新闻",
+        "subtitle": "听歌、新闻摘要与安静环境"
+      },
+      "l2-ll-outdoors": {
+        "label": "窗边与户外活动",
+        "shortLabel": "窗边户外",
+        "subtitle": "晒太阳、走廊散步与天气"
+      },
+      "l2-ll-routine": {
+        "label": "今日日程与个人空间",
+        "shortLabel": "日程空间",
+        "subtitle": "日程安排、看照片与独处时间"
+      },
+      "l2-qt-repair": {
+        "label": "沟通澄清与纠错",
+        "shortLabel": "沟通澄清",
+        "subtitle": "纠正误选并引导对方提问"
+      },
+      "l2-dn-shopping": {
+        "label": "购物与日常消费",
+        "shortLabel": "购物消费",
+        "subtitle": "采购清单、自主挑选与支付"
+      },
+      "l2-dn-home": {
+        "label": "居家事务与管理",
+        "shortLabel": "居家事务",
+        "subtitle": "门锁、快递、家务与设备充电"
+      },
+      "l2-fs-relationships": {
+        "label": "伴侣、家人与挚友",
+        "shortLabel": "亲密关系",
+        "subtitle": "关心亲友、表达感谢与陪伴"
+      },
+      "l2-fs-community": {
+        "label": "聚会外出与社交参与",
+        "shortLabel": "外出聚会",
+        "subtitle": "咖啡馆、聚餐与无障碍场地"
+      },
+      "l2-fw-autonomy": {
+        "label": "个人自主与决定权",
+        "shortLabel": "自主决定",
+        "subtitle": "知情同意、隐私边界与自己做主"
+      },
+      "l2-ll-travel": {
+        "label": "出行交通与旅行",
+        "shortLabel": "出行交通",
+        "subtitle": "无障碍乘车、时刻表与短途出行"
+      },
+      "l2-ll-interests": {
+        "label": "兴趣爱好与文化",
+        "shortLabel": "兴趣爱好",
+        "subtitle": "烹饪、艺术、园艺、科技与学习"
+      }
     },
     "phrases": {
-      "l3-qt-yes": { "label": "好的 / 同意", "speech": "好的，我同意这样做。" },
-      "fu-qt-yes-now": { "label": "现在开始", "speech": "我们现在就开始吧。" },
-      "fu-qt-yes-soon": { "label": "等几分钟", "speech": "好的，过几分钟再开始。" },
-      "l3-qt-no": { "label": "不用 / 暂停", "speech": "不用了，请先暂停一下。" },
-      "fu-qt-no-later": { "label": "晚点再说", "speech": "现在先不要，晚一点再说。" },
-      "fu-qt-no-other": { "label": "别的想法", "speech": "我心里想的是另一件事。" },
-      "l3-qt-maybe": { "label": "容我想想", "speech": "我还没决定，让我再考虑一下。" },
-      "fu-qt-may-info": { "label": "说明选项", "speech": "请简单说明一下有哪些选择。" },
-      "l3-qt-thanks": { "label": "谢谢你", "speech": "谢谢你，感谢你的耐心。" },
-      "fu-qt-thx-all": { "label": "就这些了", "speech": "目前需要的就是这些，谢谢。" },
-      "l3-qt-wait": { "label": "请等一下", "speech": "请稍等一下，我正在选择回答。" },
-      "fu-qt-wait-ready": { "label": "准备好了", "speech": "好了，我可以继续了。" },
-      "l3-qt-help": { "label": "请帮个忙", "speech": "能帮我处理一下身边的事情吗？" },
-      "fu-qt-hlp-reach": { "label": "够不着", "speech": "我需要的东西放在够不着的地方。" },
-      "fu-qt-hlp-sensor": { "label": "检查传感器", "speech": "请帮我检查一下手臂肌电传感器位置。" },
-      "l3-qt-repeat": { "label": "请再说一遍", "speech": "刚才那句话能再说一遍吗？" },
-      "fu-qt-rep-write": { "label": "写下关键词", "speech": "把关键词写下来会更方便我理解。" },
-      "l3-hc-pain": { "label": "我有疼痛", "speech": "我现在身体有疼痛或不舒服。" },
-      "fu-hc-pain-arm": { "label": "患侧肩臂痛", "speech": "是我患侧的肩膀或手臂疼。" },
-      "fu-hc-pain-head": { "label": "头颈不适", "speech": "我有点头痛或者脖子发僵。" },
-      "fu-hc-pain-strong": { "label": "疼痛加重", "speech": "最近一小时疼痛比刚才更明显了。" },
-      "l3-hc-dizzy": { "label": "头晕 / 不稳", "speech": "我感觉有点头晕不稳，请留在我身边。" },
-      "fu-hc-diz-sit": { "label": "先坐稳缓一缓", "speech": "让我先安静坐稳缓一缓。" },
-      "l3-hc-breath": { "label": "有点气短", "speech": "我感觉呼吸有一点急促。" },
-      "fu-hc-br-situp": { "label": "调高靠背", "speech": "把靠背调高一点会更好呼吸。" },
-      "l3-hc-numb": { "label": "手脚发麻", "speech": "我的手或腿有发麻的感觉。" },
-      "l3-hc-nausea": { "label": "胃里不舒服", "speech": "我现在胃里有点不舒服。" },
-      "l3-hc-meddue": { "label": "吃药时间？", "speech": "能帮我确认下次服药是什么时候吗？" },
-      "fu-hc-med-water": { "label": "多备温水", "speech": "吃药时请多给我一点温水。" },
-      "l3-hc-drowsy": { "label": "药后犯困", "speech": "吃完药以后我感觉很犯困。" },
-      "l3-hc-bp": { "label": "测一下血压", "speech": "我们可以测一下血压吗？" },
-      "l3-hc-nurse": { "label": "呼叫医护", "speech": "请帮我叫一下护士或医护人员。" },
-      "l3-hc-plan": { "label": "说明今日方案", "speech": "请清楚地告诉我今天的诊疗安排。" },
-      "l3-hc-question": { "label": "记下问医生", "speech": "我有个问题想先记下来问医生。" },
-      "l3-dn-water": { "label": "请给我水", "speech": "请给我喝一点水好吗？" },
-      "fu-dn-wat-straw": { "label": "带吸管杯子", "speech": "请用好拿的杯子或者加根吸管。" },
-      "fu-dn-wat-small": { "label": "小口慢喝", "speech": "我小口慢慢喝就好，谢谢。" },
-      "l3-dn-tea": { "label": "热茶或咖啡", "speech": "我想喝一杯温热的茶或咖啡。" },
-      "l3-dn-hungry": { "label": "饿了 / 用餐", "speech": "我有点饿了，下一顿饭是什么时候？" },
-      "fu-dn-meal-cut": { "label": "帮我切小块", "speech": "请先帮我把食物切成小块。" },
-      "l3-dn-enough": { "label": "吃饱喝足了", "speech": "我已经吃好喝好了，谢谢。" },
-      "l3-dn-restroom": { "label": "需要去洗手间", "speech": "我一会儿需要去洗手间。" },
-      "fu-dn-wc-now": { "label": "现在就去", "speech": "请现在就扶我去洗手间。" },
-      "fu-dn-wc-steady": { "label": "扶稳患侧", "speech": "请走在我旁边扶稳我。" },
-      "l3-dn-wash": { "label": "洗手洗脸", "speech": "我想洗洗手、擦擦脸。" },
-      "l3-dn-teeth": { "label": "刷牙洗漱", "speech": "我想刷牙整理一下。" },
-      "l3-dn-tired": { "label": "累了想躺下", "speech": "我感觉累了，想躺下来休息。" },
-      "l3-dn-nap": { "label": "闭眼歇半小时", "speech": "让我闭上眼睛休息半个小时。" },
-      "l3-dn-slept": { "label": "昨晚没睡好", "speech": "我昨晚没睡好，今天反应会慢一些。" },
-      "l3-pe-arm": { "label": "垫好患侧手臂", "speech": "请把我的前臂和肩膀垫在软枕上。" },
-      "fu-pe-arm-ok": { "label": "角度合适了", "speech": "现在的支撑角度舒服多了。" },
-      "l3-pe-situp": { "label": "帮我坐直", "speech": "能帮我在椅子上坐直一点吗？" },
-      "l3-pe-pillow": { "label": "调整枕头", "speech": "请帮我调整一下颈后或背后的枕头。" },
-      "l3-pe-stretch": { "label": "肢体发紧", "speech": "我的手臂或腿有点发紧，想轻轻活动一下。" },
-      "l3-pe-cold": { "label": "有点冷加毯子", "speech": "我觉得有点冷，请帮我盖条毯子或加件衣服。" },
-      "l3-pe-warm": { "label": "有点热通通风", "speech": "屋里有点热，通通风会舒服些。" },
-      "l3-pe-lights": { "label": "调柔光线", "speech": "可以把灯光调暗一点或拉一下窗帘吗？" },
-      "l3-pe-glasses": { "label": "拿擦我的眼镜", "speech": "请把眼镜递给我并帮我擦一下。" },
-      "l3-pe-phone": { "label": "递给我手机", "speech": "请把手机递给我看一下消息。" },
-      "l3-pe-device": { "label": "放近沟通屏幕", "speech": "请把沟通器放在我看得清楚的位置。" },
-      "l3-rh-speech": { "label": "练找词发音", "speech": "我们来做找词和语言康复练习吧。" },
-      "l3-rh-emgcal": { "label": "校准肌电信号", "speech": "我们一起检查一下肌电传感器的阈值吧。" },
-      "l3-rh-physio": { "label": "手臂抓握训练", "speech": "我准备好做手臂动作练习了。" },
-      "l3-rh-slowpace": { "label": "放慢练习速度", "speech": "我们一步一步慢慢练。" },
-      "l3-rh-enough": { "label": "前臂肌肉累了", "speech": "我的前臂肌肉累了，换自动扫描或休息一下吧。" },
-      "l3-rh-proud": { "label": "今天练得不错", "speech": "今天的康复练习很有收获。" },
-      "l3-fs-hello": { "label": "很高兴见到你", "speech": "今天能见到你真的很高兴。" },
-      "fu-fs-hel-sit": { "label": "请坐到这边", "speech": "请坐到我容易看到你的这一侧。" },
-      "l3-fs-yourday": { "label": "聊聊你的近况", "speech": "跟我说说你这周过得怎么样，我很想听。" },
-      "l3-fs-family": { "label": "家里都好吗？", "speech": "家里人最近都好吗？" },
-      "l3-fs-call": { "label": "和家人视频", "speech": "能帮我和家里人连个简短的视频电话吗？" },
-      "l3-fs-agree": { "label": "我赞成", "speech": "这件事我完全赞同你的看法。" },
-      "l3-fs-disagree": { "label": "我有不同想法", "speech": "我对这件事有不同看法，我们商量一下。" },
-      "l3-fs-decide": { "label": "让我参与决定", "speech": "做这个决定时请一定直接听取我的意见。" },
-      "l3-fs-quietco": { "label": "安静陪坐一会", "speech": "我说话有点累了，但很希望你安静陪我坐一会儿。" },
-      "l3-fs-onevoice": { "label": "请一次一人说", "speech": "大家一次一个人说话，我听起来会轻松很多。" },
-      "l3-fs-goodbye": { "label": "路上注意安全", "speech": "谢谢你来看我，回去路上慢点，下次见。" },
-      "l3-fw-good": { "label": "今天状态平稳", "speech": "我今天心情平静，状态不错。" },
-      "l3-fw-frust": { "label": "心里明白说不出", "speech": "我心里完全明白意思，只是着急找不出词。" },
-      "l3-fw-overwhelm": { "label": "需要安静缓神", "speech": "现在信息有点多，让我们先慢下来。" },
-      "l3-fw-hopeful": { "label": "今天很有信心", "speech": "我对今天的恢复情况感到很有信心。" },
-      "l3-fw-intellect": { "label": "我完全听得懂", "speech": "你说的话我完全听得懂，只是回复需要多一点时间。" },
-      "l3-fw-dontguess": { "label": "请等我选完", "speech": "请等我把词条选完，先不要急着替我猜。" },
-      "l3-fw-choices": { "label": "给我两个选项", "speech": "直接给我两个明确的选项，我回答得更快。" },
-      "l3-ll-music": { "label": "放音乐或广播", "speech": "可以播放我喜欢的音乐或广播电台吗？" },
-      "fu-ll-mus-soft": { "label": "音量调小一点", "speech": "请把声音稍微调小一点。" },
-      "l3-ll-news": { "label": "看今日新闻", "speech": "我想听一听或看一看今天的新闻摘要。" },
-      "l3-ll-quiet": { "label": "关掉电视声音", "speech": "把背景声音关掉吧，我想安静一会儿。" },
-      "l3-ll-window": { "label": "坐到窗边看看", "speech": "我想坐到窗边看看外面。" },
-      "l3-ll-walk": { "label": "出去走十分钟", "speech": "我们可以去户外或走廊活动十分钟吗？" },
-      "l3-ll-weather": { "label": "外面天气怎样", "speech": "今天外面的天气怎么样？" },
-      "l3-ll-schedule": { "label": "今天接下来安排", "speech": "今天接下来还有什么日程安排？" },
-      "l3-ll-photos": { "label": "一起看照片", "speech": "我们一起翻看最近的家庭照片吧。" },
-      "l3-ll-privacy": { "label": "自己安静独处", "speech": "我想自己安静独处二十分钟。" },
-      "rep-time": { "label": "请给我时间", "speech": "请给我一点时间，我清楚自己想说什么。" },
-      "rep-scratch": { "label": "刚才选错了", "speech": "抱歉，刚才误触选错了，让我重选一次。" },
-      "rep-yesno": { "label": "请用是否提问", "speech": "你能改用简单的是或否来问我吗？" },
-      "rep-slower": { "label": "请说慢一点", "speech": "我听得懂，请把语速稍微放慢一点。" }
+      "l3-qt-yes": {
+        "label": "好的 / 同意",
+        "speech": "好的，我同意这样做。"
+      },
+      "fu-qt-yes-now": {
+        "label": "现在开始",
+        "speech": "我们现在就开始吧。"
+      },
+      "fu-qt-yes-soon": {
+        "label": "等几分钟",
+        "speech": "好的，过几分钟再开始。"
+      },
+      "l3-qt-no": {
+        "label": "不用 / 暂停",
+        "speech": "不用了，请先暂停一下。"
+      },
+      "fu-qt-no-later": {
+        "label": "晚点再说",
+        "speech": "现在先不要，晚一点再说。"
+      },
+      "fu-qt-no-other": {
+        "label": "别的想法",
+        "speech": "我心里想的是另一件事。"
+      },
+      "l3-qt-maybe": {
+        "label": "容我想想",
+        "speech": "我还没决定，让我再考虑一下。"
+      },
+      "fu-qt-may-info": {
+        "label": "说明选项",
+        "speech": "请简单说明一下有哪些选择。"
+      },
+      "l3-qt-thanks": {
+        "label": "谢谢你",
+        "speech": "谢谢你，感谢你的耐心。"
+      },
+      "fu-qt-thx-all": {
+        "label": "就这些了",
+        "speech": "目前需要的就是这些，谢谢。"
+      },
+      "l3-qt-wait": {
+        "label": "请等一下",
+        "speech": "请稍等一下，我正在选择回答。"
+      },
+      "fu-qt-wait-ready": {
+        "label": "准备好了",
+        "speech": "好了，我可以继续了。"
+      },
+      "l3-qt-help": {
+        "label": "请帮个忙",
+        "speech": "能帮我处理一下身边的事情吗？"
+      },
+      "fu-qt-hlp-reach": {
+        "label": "够不着",
+        "speech": "我需要的东西放在够不着的地方。"
+      },
+      "fu-qt-hlp-sensor": {
+        "label": "检查传感器",
+        "speech": "请帮我检查一下手臂肌电传感器位置。"
+      },
+      "l3-qt-repeat": {
+        "label": "请再说一遍",
+        "speech": "刚才那句话能再说一遍吗？"
+      },
+      "fu-qt-rep-write": {
+        "label": "写下关键词",
+        "speech": "把关键词写下来会更方便我理解。"
+      },
+      "l3-hc-pain": {
+        "label": "我有疼痛",
+        "speech": "我现在身体有疼痛或不舒服。"
+      },
+      "fu-hc-pain-arm": {
+        "label": "患侧肩臂痛",
+        "speech": "是我患侧的肩膀或手臂疼。"
+      },
+      "fu-hc-pain-head": {
+        "label": "头颈不适",
+        "speech": "我有点头痛或者脖子发僵。"
+      },
+      "fu-hc-pain-strong": {
+        "label": "疼痛加重",
+        "speech": "最近一小时疼痛比刚才更明显了。"
+      },
+      "l3-hc-dizzy": {
+        "label": "头晕 / 不稳",
+        "speech": "我感觉有点头晕不稳，请留在我身边。"
+      },
+      "fu-hc-diz-sit": {
+        "label": "先坐稳缓一缓",
+        "speech": "让我先安静坐稳缓一缓。"
+      },
+      "l3-hc-breath": {
+        "label": "有点气短",
+        "speech": "我感觉呼吸有一点急促。"
+      },
+      "fu-hc-br-situp": {
+        "label": "调高靠背",
+        "speech": "把靠背调高一点会更好呼吸。"
+      },
+      "l3-hc-numb": {
+        "label": "手脚发麻",
+        "speech": "我的手或腿有发麻的感觉。"
+      },
+      "l3-hc-nausea": {
+        "label": "胃里不舒服",
+        "speech": "我现在胃里有点不舒服。"
+      },
+      "l3-hc-meddue": {
+        "label": "吃药时间？",
+        "speech": "能帮我确认下次服药是什么时候吗？"
+      },
+      "fu-hc-med-water": {
+        "label": "多备温水",
+        "speech": "吃药时请多给我一点温水。"
+      },
+      "l3-hc-drowsy": {
+        "label": "药后犯困",
+        "speech": "吃完药以后我感觉很犯困。"
+      },
+      "l3-hc-bp": {
+        "label": "测一下血压",
+        "speech": "我们可以测一下血压吗？"
+      },
+      "l3-hc-nurse": {
+        "label": "呼叫医护",
+        "speech": "请帮我叫一下护士或医护人员。"
+      },
+      "l3-hc-plan": {
+        "label": "说明今日方案",
+        "speech": "请清楚地告诉我今天的诊疗安排。"
+      },
+      "l3-hc-question": {
+        "label": "记下问医生",
+        "speech": "我有个问题想先记下来问医生。"
+      },
+      "l3-dn-water": {
+        "label": "请给我水",
+        "speech": "请给我喝一点水好吗？"
+      },
+      "fu-dn-wat-straw": {
+        "label": "带吸管杯子",
+        "speech": "请用好拿的杯子或者加根吸管。"
+      },
+      "fu-dn-wat-small": {
+        "label": "小口慢喝",
+        "speech": "我小口慢慢喝就好，谢谢。"
+      },
+      "l3-dn-tea": {
+        "label": "热茶或咖啡",
+        "speech": "我想喝一杯温热的茶或咖啡。"
+      },
+      "l3-dn-hungry": {
+        "label": "饿了 / 用餐",
+        "speech": "我有点饿了，下一顿饭是什么时候？"
+      },
+      "fu-dn-meal-cut": {
+        "label": "帮我切小块",
+        "speech": "请先帮我把食物切成小块。"
+      },
+      "l3-dn-enough": {
+        "label": "吃饱喝足了",
+        "speech": "我已经吃好喝好了，谢谢。"
+      },
+      "l3-dn-restroom": {
+        "label": "需要去洗手间",
+        "speech": "我一会儿需要去洗手间。"
+      },
+      "fu-dn-wc-now": {
+        "label": "现在就去",
+        "speech": "请现在就扶我去洗手间。"
+      },
+      "fu-dn-wc-steady": {
+        "label": "扶稳患侧",
+        "speech": "请走在我旁边扶稳我。"
+      },
+      "l3-dn-wash": {
+        "label": "洗手洗脸",
+        "speech": "我想洗洗手、擦擦脸。"
+      },
+      "l3-dn-teeth": {
+        "label": "刷牙洗漱",
+        "speech": "我想刷牙整理一下。"
+      },
+      "l3-dn-tired": {
+        "label": "累了想躺下",
+        "speech": "我感觉累了，想躺下来休息。"
+      },
+      "l3-dn-nap": {
+        "label": "闭眼歇半小时",
+        "speech": "让我闭上眼睛休息半个小时。"
+      },
+      "l3-dn-slept": {
+        "label": "昨晚没睡好",
+        "speech": "我昨晚没睡好，今天反应会慢一些。"
+      },
+      "l3-pe-arm": {
+        "label": "垫好患侧手臂",
+        "speech": "请把我的前臂和肩膀垫在软枕上。"
+      },
+      "fu-pe-arm-ok": {
+        "label": "角度合适了",
+        "speech": "现在的支撑角度舒服多了。"
+      },
+      "l3-pe-situp": {
+        "label": "帮我坐直",
+        "speech": "能帮我在椅子上坐直一点吗？"
+      },
+      "l3-pe-pillow": {
+        "label": "调整枕头",
+        "speech": "请帮我调整一下颈后或背后的枕头。"
+      },
+      "l3-pe-stretch": {
+        "label": "肢体发紧",
+        "speech": "我的手臂或腿有点发紧，想轻轻活动一下。"
+      },
+      "l3-pe-cold": {
+        "label": "有点冷加毯子",
+        "speech": "我觉得有点冷，请帮我盖条毯子或加件衣服。"
+      },
+      "l3-pe-warm": {
+        "label": "有点热通通风",
+        "speech": "屋里有点热，通通风会舒服些。"
+      },
+      "l3-pe-lights": {
+        "label": "调柔光线",
+        "speech": "可以把灯光调暗一点或拉一下窗帘吗？"
+      },
+      "l3-pe-glasses": {
+        "label": "拿擦我的眼镜",
+        "speech": "请把眼镜递给我并帮我擦一下。"
+      },
+      "l3-pe-phone": {
+        "label": "递给我手机",
+        "speech": "请把手机递给我看一下消息。"
+      },
+      "l3-pe-device": {
+        "label": "放近沟通屏幕",
+        "speech": "请把沟通器放在我看得清楚的位置。"
+      },
+      "l3-rh-speech": {
+        "label": "练找词发音",
+        "speech": "我们来做找词和语言康复练习吧。"
+      },
+      "l3-rh-emgcal": {
+        "label": "校准肌电信号",
+        "speech": "我们一起检查一下肌电传感器的阈值吧。"
+      },
+      "l3-rh-physio": {
+        "label": "手臂抓握训练",
+        "speech": "我准备好做手臂动作练习了。"
+      },
+      "l3-rh-slowpace": {
+        "label": "放慢练习速度",
+        "speech": "我们一步一步慢慢练。"
+      },
+      "l3-rh-enough": {
+        "label": "前臂肌肉累了",
+        "speech": "我的前臂肌肉累了，换自动扫描或休息一下吧。"
+      },
+      "l3-rh-proud": {
+        "label": "今天练得不错",
+        "speech": "今天的康复练习很有收获。"
+      },
+      "l3-fs-hello": {
+        "label": "很高兴见到你",
+        "speech": "今天能见到你真的很高兴。"
+      },
+      "fu-fs-hel-sit": {
+        "label": "请坐到这边",
+        "speech": "请坐到我容易看到你的这一侧。"
+      },
+      "l3-fs-yourday": {
+        "label": "聊聊你的近况",
+        "speech": "跟我说说你这周过得怎么样，我很想听。"
+      },
+      "l3-fs-family": {
+        "label": "家里都好吗？",
+        "speech": "家里人最近都好吗？"
+      },
+      "l3-fs-call": {
+        "label": "和家人视频",
+        "speech": "能帮我和家里人连个简短的视频电话吗？"
+      },
+      "l3-fs-agree": {
+        "label": "我赞成",
+        "speech": "这件事我完全赞同你的看法。"
+      },
+      "l3-fs-disagree": {
+        "label": "我有不同想法",
+        "speech": "我对这件事有不同看法，我们商量一下。"
+      },
+      "l3-fs-decide": {
+        "label": "让我参与决定",
+        "speech": "做这个决定时请一定直接听取我的意见。"
+      },
+      "l3-fs-quietco": {
+        "label": "安静陪坐一会",
+        "speech": "我说话有点累了，但很希望你安静陪我坐一会儿。"
+      },
+      "l3-fs-onevoice": {
+        "label": "请一次一人说",
+        "speech": "大家一次一个人说话，我听起来会轻松很多。"
+      },
+      "l3-fs-goodbye": {
+        "label": "路上注意安全",
+        "speech": "谢谢你来看我，回去路上慢点，下次见。"
+      },
+      "l3-fw-good": {
+        "label": "今天状态平稳",
+        "speech": "我今天心情平静，状态不错。"
+      },
+      "l3-fw-frust": {
+        "label": "心里明白说不出",
+        "speech": "我心里完全明白意思，只是着急找不出词。"
+      },
+      "l3-fw-overwhelm": {
+        "label": "需要安静缓神",
+        "speech": "现在信息有点多，让我们先慢下来。"
+      },
+      "l3-fw-hopeful": {
+        "label": "今天很有信心",
+        "speech": "我对今天的恢复情况感到很有信心。"
+      },
+      "l3-fw-intellect": {
+        "label": "我完全听得懂",
+        "speech": "你说的话我完全听得懂，只是回复需要多一点时间。"
+      },
+      "l3-fw-dontguess": {
+        "label": "请等我选完",
+        "speech": "请等我把词条选完，先不要急着替我猜。"
+      },
+      "l3-fw-choices": {
+        "label": "给我两个选项",
+        "speech": "直接给我两个明确的选项，我回答得更快。"
+      },
+      "l3-ll-music": {
+        "label": "放音乐或广播",
+        "speech": "可以播放我喜欢的音乐或广播电台吗？"
+      },
+      "fu-ll-mus-soft": {
+        "label": "音量调小一点",
+        "speech": "请把声音稍微调小一点。"
+      },
+      "l3-ll-news": {
+        "label": "看今日新闻",
+        "speech": "我想听一听或看一看今天的新闻摘要。"
+      },
+      "l3-ll-quiet": {
+        "label": "关掉电视声音",
+        "speech": "把背景声音关掉吧，我想安静一会儿。"
+      },
+      "l3-ll-window": {
+        "label": "坐到窗边看看",
+        "speech": "我想坐到窗边看看外面。"
+      },
+      "l3-ll-walk": {
+        "label": "出去走十分钟",
+        "speech": "我们可以去户外或走廊活动十分钟吗？"
+      },
+      "l3-ll-weather": {
+        "label": "外面天气怎样",
+        "speech": "今天外面的天气怎么样？"
+      },
+      "l3-ll-schedule": {
+        "label": "今天接下来安排",
+        "speech": "今天接下来还有什么日程安排？"
+      },
+      "l3-ll-photos": {
+        "label": "一起看照片",
+        "speech": "我们一起翻看最近的家庭照片吧。"
+      },
+      "l3-ll-privacy": {
+        "label": "自己安静独处",
+        "speech": "我想自己安静独处二十分钟。"
+      },
+      "rep-time": {
+        "label": "请给我时间",
+        "speech": "请给我一点时间，我清楚自己想说什么。"
+      },
+      "rep-scratch": {
+        "label": "刚才选错了",
+        "speech": "抱歉，刚才误触选错了，让我重选一次。"
+      },
+      "rep-yesno": {
+        "label": "请用是否提问",
+        "speech": "你能改用简单的是或否来问我吗？"
+      },
+      "rep-slower": {
+        "label": "请说慢一点",
+        "speech": "我听得懂，请把语速稍微放慢一点。"
+      },
+      "l3-qt-definitely": {
+        "label": "非常确定",
+        "speech": "是的，非常确定，请继续吧。"
+      },
+      "l3-qt-works": {
+        "label": "我没问题",
+        "speech": "这样安排对我来说很合适。"
+      },
+      "l3-qt-rathernot": {
+        "label": "我不想这样",
+        "speech": "我现在不太想这样做。"
+      },
+      "l3-qt-skip": {
+        "label": "跳过这一项",
+        "speech": "我们先跳过这一项，看下一个吧。"
+      },
+      "l3-qt-depends": {
+        "label": "看具体情况",
+        "speech": "这要看具体时间和细节安排。"
+      },
+      "l3-qt-finish": {
+        "label": "让我把话说完",
+        "speech": "请稍等一下，让我把想法表达完。"
+      },
+      "l3-qt-toofast": {
+        "label": "节奏太快了",
+        "speech": "现在聊天的节奏对我来说有点太快了。"
+      },
+      "l3-qt-onequestion": {
+        "label": "一次问一个问题",
+        "speech": "请一次只问我一个问题。"
+      },
+      "l3-qt-readtime": {
+        "label": "让我先看完",
+        "speech": "请给我一点时间仔细看完。"
+      },
+      "l3-qt-backtopic": {
+        "label": "回到刚才话题",
+        "speech": "我们能回到刚才聊的那个话题吗？"
+      },
+      "l3-qt-checkin": {
+        "label": "换话题前问我",
+        "speech": "转换话题前请先跟我确认一下。"
+      },
+      "l3-qr-wrongbtn": {
+        "label": "按错了请忽略",
+        "speech": "请忽略刚才那句，我不小心按错了。"
+      },
+      "fu-qr-tryagain": {
+        "label": "我重新选",
+        "speech": "请等我几秒钟重新选正确的那项。"
+      },
+      "l3-qr-notmeant": {
+        "label": "不是这个意思",
+        "speech": "刚才表达得不准确，让我重新说明意思。"
+      },
+      "l3-qr-twochoices": {
+        "label": "缩小到两个选项",
+        "speech": "你能把问题缩小成两个明确的选项吗？"
+      },
+      "l3-qr-startover": {
+        "label": "从头重新说",
+        "speech": "我们把这件事从头重新捋一遍吧。"
+      },
+      "l3-qr-person": {
+        "label": "说的某个人",
+        "speech": "我现在想说的是某个人。"
+      },
+      "l3-qr-placetime": {
+        "label": "说的地点或时间",
+        "speech": "我想告诉你的是一个地点或时间。"
+      },
+      "l3-qr-lookscreen": {
+        "label": "请看我的屏幕",
+        "speech": "请走近一点直接看我屏幕上的文字。"
+      },
+      "l3-qr-keywords": {
+        "label": "写下关键词给我",
+        "speech": "请把核心关键词写在纸上给我看。"
+      },
+      "l3-qr-almost": {
+        "label": "接近我的意思了",
+        "speech": "你猜得很接近了，就跟刚才说的这件事有关。"
+      },
+      "l3-hc-sharppain": {
+        "label": "活动时刺痛",
+        "speech": "那个关节一活动就会出现刺痛。"
+      },
+      "fu-hc-move-slow": {
+        "label": "托稳慢慢动",
+        "speech": "请托稳我的肢体，动作尽量轻慢。"
+      },
+      "l3-hc-spasm": {
+        "label": "肌肉痉挛抽筋",
+        "speech": "我的肌肉正在抽筋或发紧痉挛。"
+      },
+      "l3-hc-vision": {
+        "label": "视线有点模糊",
+        "speech": "我现在看东西有点模糊、对不上焦。"
+      },
+      "l3-hc-swallow": {
+        "label": "吞咽有点费力",
+        "speech": "今天吞咽感觉比平时更费力一些。"
+      },
+      "l3-hc-ears": {
+        "label": "耳鸣或耳闷",
+        "speech": "我耳朵里有耳鸣或发闷的感觉。"
+      },
+      "l3-hc-painmed": {
+        "label": "需要止痛药",
+        "speech": "我可以服用一点缓解疼痛的药吗？"
+      },
+      "l3-hc-tookdose": {
+        "label": "这顿药吃过了",
+        "speech": "刚才那顿药我已经按时吃过了。"
+      },
+      "l3-hc-sideeffect": {
+        "label": "可能有药物反应",
+        "speech": "我觉得这个新药可能引起了一点不适反应。"
+      },
+      "l3-hc-glucose": {
+        "label": "测体温或血糖",
+        "speech": "能帮我测一下体温或血糖吗？"
+      },
+      "l3-hc-refill": {
+        "label": "需要续开处方药",
+        "speech": "我的常备药快吃完了，需要提前续药。"
+      },
+      "l3-hc-gpbook": {
+        "label": "预约复诊门诊",
+        "speech": "我们需要预约一次复诊时间。"
+      },
+      "l3-hc-writenotes": {
+        "label": "请写下医嘱要点",
+        "speech": "请把医嘱的关键内容写下来给我留存。"
+      },
+      "l3-hc-secondop": {
+        "label": "了解替代方案",
+        "speech": "我想多了解一下其他的治疗选择。"
+      },
+      "l3-hc-results": {
+        "label": "检查结果出来没",
+        "speech": "我最近的影像或化验结果出来了吗？"
+      },
+      "l3-hc-nextstep": {
+        "label": "接下来几周预期",
+        "speech": "接下来几周的恢复重点是什么？"
+      },
+      "l3-dn-coldwater": {
+        "label": "想喝凉水",
+        "speech": "我想喝一杯凉爽的水。"
+      },
+      "l3-dn-savoury": {
+        "label": "想吃咸味点心",
+        "speech": "我想吃一点清淡的咸味点心。"
+      },
+      "l3-dn-smallportion": {
+        "label": "少盛一点就好",
+        "speech": "盘子里少盛一点分量就好，谢谢。"
+      },
+      "l3-dn-eattable": {
+        "label": "去餐桌吃饭",
+        "speech": "这顿饭我想坐到餐桌旁吃。"
+      },
+      "l3-dn-chewslow": {
+        "label": "我慢慢嚼不着急",
+        "speech": "我在慢慢咀嚼吞咽，不用催我。"
+      },
+      "l3-dn-shower": {
+        "label": "今天想洗个热水澡",
+        "speech": "今天我想洗个温水澡，需要一点协助。"
+      },
+      "l3-dn-clothes": {
+        "label": "换身干净衣服",
+        "speech": "我想换一身干净宽松的衣服。"
+      },
+      "l3-dn-grooming": {
+        "label": "梳头或刮胡子",
+        "speech": "我想梳梳头或刮一下胡子整理仪容。"
+      },
+      "l3-dn-lipbalm": {
+        "label": "润唇膏或护手霜",
+        "speech": "嘴唇或手有点干，请递给我润唇膏或护手霜。"
+      },
+      "l3-dn-bathroompriv": {
+        "label": "请在门外等我",
+        "speech": "我现在坐得很稳，请先在门外等我一下。"
+      },
+      "l3-dn-bedready": {
+        "label": "准备上床睡觉",
+        "speech": "我准备洗漱上床睡觉了。"
+      },
+      "l3-dn-extrablanket": {
+        "label": "换薄一点被子",
+        "speech": "请帮我把厚被子换成薄一点的盖毯。"
+      },
+      "l3-dn-wokeearly": {
+        "label": "今天醒得很早",
+        "speech": "我今天早上很早就醒了。"
+      },
+      "l3-dn-wellrested": {
+        "label": "昨晚睡得很好",
+        "speech": "昨晚睡得很踏实，今天精神不错。"
+      },
+      "l3-sh-groceries": {
+        "label": "列本周采购清单",
+        "speech": "我们一起列一下这周要买的日用品和食材吧。"
+      },
+      "fu-sh-fresh": {
+        "label": "买新鲜蔬果",
+        "speech": "请记得加上新鲜水果和蔬菜。"
+      },
+      "l3-sh-pickmyself": {
+        "label": "我想自己挑选",
+        "speech": "请陪我到货架前，我想自己看一看挑选。"
+      },
+      "l3-sh-checkprice": {
+        "label": "看一下多少钱",
+        "speech": "请帮我看一下这个多少钱？"
+      },
+      "l3-sh-paycard": {
+        "label": "刷卡或手机支付",
+        "speech": "我用银行卡或手机感应支付。"
+      },
+      "l3-sh-orderonline": {
+        "label": "网购送货上门",
+        "speech": "这个我们在网上买、寄到家里吧。"
+      },
+      "l3-sh-returnitem": {
+        "label": "需要退换货",
+        "speech": "这个尺寸或款式不合适，我们退换一下吧。"
+      },
+      "l3-sh-receipt": {
+        "label": "收好购物小票",
+        "speech": "请帮我把收据小票收进钱包里。"
+      },
+      "l3-sh-bills": {
+        "label": "核对账单余额",
+        "speech": "我们一起核对一下这个月的账单和账户情况。"
+      },
+      "l3-hm-doorlock": {
+        "label": "确认锁好大门",
+        "speech": "请检查一下家里大门有没有锁好。"
+      },
+      "l3-hm-parcel": {
+        "label": "今天有快递信件吗",
+        "speech": "今天有我的快递包裹或信件送到吗？"
+      },
+      "l3-hm-tidytable": {
+        "label": "整理一下桌面",
+        "speech": "能把这张桌子上的杂物收拾一下吗？"
+      },
+      "l3-hm-laundry": {
+        "label": "今天洗一下衣服",
+        "speech": "今天有换下来的衣物需要洗一下。"
+      },
+      "l3-hm-plants": {
+        "label": "给花草浇点水",
+        "speech": "请记得给家里的植物浇一点水。"
+      },
+      "l3-hm-chargegear": {
+        "label": "给沟通器和手环充电",
+        "speech": "晚上请给我的沟通器和肌电手环充上电。"
+      },
+      "l3-hm-kitchen": {
+        "label": "检查厨房电源炉火",
+        "speech": "请确认厨房炉灶和烧水壶都已经关好了。"
+      },
+      "l3-hm-repairman": {
+        "label": "家里有东西要修",
+        "speech": "家里有点设施需要这周联系维修。"
+      },
+      "l3-pe-lowerbed": {
+        "label": "把靠背放低一点",
+        "speech": "请把床头靠背稍微往下降一点。"
+      },
+      "l3-pe-hipshift": {
+        "label": "换重心减轻压迫",
+        "speech": "请帮我挪一下重心，缓解臀部压迫。"
+      },
+      "l3-pe-footrest": {
+        "label": "调好脚踏板位置",
+        "speech": "我的脚有点滑落，请帮我放好脚踏板。"
+      },
+      "l3-pe-transfer": {
+        "label": "数一二三稳妥转移",
+        "speech": "我们不着急，数到三再稳妥地转移座位。"
+      },
+      "l3-pe-openwin": {
+        "label": "开条窗缝通风",
+        "speech": "能把窗户开一小条缝透透气吗？"
+      },
+      "l3-pe-closedoor": {
+        "label": "关门挡一下噪音",
+        "speech": "请把房门关上，隔开外面的嘈杂声。"
+      },
+      "l3-pe-screenglare": {
+        "label": "屏幕反光看不清",
+        "speech": "阳光照在屏幕上有反光，我看不太清。"
+      },
+      "l3-pe-readlamp": {
+        "label": "开床头柔和台灯",
+        "speech": "关掉顶灯，开旁边柔和的台灯就好。"
+      },
+      "l3-pe-stuffy": {
+        "label": "屋里空气有点干",
+        "speech": "房间里的空气感觉有点干燥。"
+      },
+      "l3-pe-walletbag": {
+        "label": "拿我的包或钱包",
+        "speech": "请把我的随身包或钱包拿到视线范围内。"
+      },
+      "l3-pe-keys": {
+        "label": "确认带了钥匙",
+        "speech": "出门前请确认带好了家门钥匙。"
+      },
+      "l3-pe-notepen": {
+        "label": "拿纸本和粗笔",
+        "speech": "请递给我一个本子和好握的粗头笔。"
+      },
+      "l3-pe-headphones": {
+        "label": "帮我戴上耳机",
+        "speech": "能帮我把耳机拿过来戴上吗？"
+      },
+      "l3-pe-phonechg": {
+        "label": "手机电量低请充电",
+        "speech": "我的手机快没电了，请帮我插上充电线。"
+      },
+      "l3-rh-sentences": {
+        "label": "练出门实用短句",
+        "speech": "我们来练习出门办事会用到的真实句子吧。"
+      },
+      "l3-rh-balance": {
+        "label": "练站立平衡重心",
+        "speech": "我们来练一下站立平衡和重心转移。"
+      },
+      "l3-rh-fingers": {
+        "label": "练手指放松张开",
+        "speech": "让我练习把手掌稳稳放松张开。"
+      },
+      "l3-rh-gain": {
+        "label": "今天调低触发阈值",
+        "speech": "今天肌肉信号偏弱，把触发阈值稍微调低一点吧。"
+      },
+      "l3-rh-autoscan": {
+        "label": "切到单动作自动扫描",
+        "speech": "帮我切到自动扫描模式，只用握拳就能选。"
+      },
+      "l3-rh-dirsim": {
+        "label": "测试前后方向导航",
+        "speech": "我们来测试一下前后双向列表导航。"
+      },
+      "l3-rh-logsession": {
+        "label": "记录今日训练数据",
+        "speech": "帮我记一下今天成功完成了多少次准确选择。"
+      },
+      "l3-rh-indep": {
+        "label": "目标是居家更独立",
+        "speech": "我的核心目标是在家里能独立完成更多日常事。"
+      },
+      "l3-rh-publicaac": {
+        "label": "练独立点单交流",
+        "speech": "我想练习用沟通器自己在店里独立点单。"
+      },
+      "l3-rh-weekly": {
+        "label": "对比上周的进步",
+        "speech": "对比看看我这周的速度和耐力比上周进步多少。"
+      },
+      "l3-rh-twomin": {
+        "label": "手臂歇两分钟再练",
+        "speech": "下一组开始前让我的手臂先放松两分钟。"
+      },
+      "l3-rh-shoulder": {
+        "label": "注意肩膀不要代偿",
+        "speech": "如果我开始耸肩发力代偿，请及时提醒我停下。"
+      },
+      "l3-rh-nextlevel": {
+        "label": "刚才轻松可加难度",
+        "speech": "刚才这组挺轻松，我可以挑战难一点的练习。"
+      },
+      "l3-rh-milestone": {
+        "label": "这是重要康复突破",
+        "speech": "这对我来说真是康复路上的一个重要进步。"
+      },
+      "l3-fs-howwork": {
+        "label": "工作最近顺利吗",
+        "speech": "你最近工作上一切还顺利吗？"
+      },
+      "l3-fs-weekend": {
+        "label": "周末有什么安排",
+        "speech": "这个周末你有什么轻松的安排吗？"
+      },
+      "l3-fs-fullstory": {
+        "label": "把细节展开讲讲",
+        "speech": "别省掉细节，从头到尾跟我讲讲吧。"
+      },
+      "l3-fs-greatnews": {
+        "label": "真是好消息替你高兴",
+        "speech": "这真是太好的消息了，真心替你高兴。"
+      },
+      "l3-fs-thinkingyou": {
+        "label": "这周正好想起你",
+        "speech": "这周早些时候我还正好想起你呢。"
+      },
+      "l3-fs-laugh": {
+        "label": "这真把我逗笑了",
+        "speech": "刚才这句话真把我逗笑了。"
+      },
+      "l3-fs-goodpoint": {
+        "label": "你说得很有道理",
+        "speech": "你提到的这一点确实很有道理。"
+      },
+      "l3-fs-changedmind": {
+        "label": "我改变主意了",
+        "speech": "仔细想了想之后，我改变原来的主意了。"
+      },
+      "l3-fs-otherangle": {
+        "label": "换个角度想一想",
+        "speech": "我们要不要换另一个角度来考虑这件事？"
+      },
+      "l3-fs-keeploop": {
+        "label": "有进展随时告诉我",
+        "speech": "后续有什么新进展请随时知会我。"
+      },
+      "l3-fs-norush": {
+        "label": "不急明天再拍板",
+        "speech": "这件事不用急着拍板，考虑一晚明天再定吧。"
+      },
+      "l3-fs-gladcaught": {
+        "label": "今天聊得很开心",
+        "speech": "很高兴今天能坐下来好好叙叙旧。"
+      },
+      "l3-fs-talksoon": {
+        "label": "下周再约时间聊",
+        "speech": "我们约个时间下周再接着聊吧。"
+      },
+      "l3-fs-textarrive": {
+        "label": "到家报个平安",
+        "speech": "安全到家后给我发条消息报个平安。"
+      },
+      "l3-fs-grouptiring": {
+        "label": "多人抢话跟起来累",
+        "speech": "多人同时快语速聊天，我跟起来会比较吃力。"
+      },
+      "l3-fs-shortvisit": {
+        "label": "简短探访更适合我",
+        "speech": "目前简短安静的探访最适合我的体力。"
+      },
+      "l3-rl-thankyouhere": {
+        "label": "谢谢你一直陪着我",
+        "speech": "谢谢你在这段时间一直陪伴和支持我。"
+      },
+      "l3-rl-sitclose": {
+        "label": "坐近一点握握手",
+        "speech": "过来坐到我身边握握我的手吧。"
+      },
+      "l3-rl-misstime": {
+        "label": "想念平时的日常",
+        "speech": "我很想念我们平时一起相处的日常。"
+      },
+      "l3-rl-howyouholding": {
+        "label": "你最近辛苦吗？",
+        "speech": "你自己最近身体和精神还好吗？这段时间辛苦你了。"
+      },
+      "l3-rl-yourest": {
+        "label": "你也去休息一下吧",
+        "speech": "今天下午请你也抽空出去放松休息一下吧。"
+      },
+      "l3-rl-callkids": {
+        "label": "联系孩子问问近况",
+        "speech": "给孩子们打个电话或发个消息问问近况吧。"
+      },
+      "l3-rl-closefriends": {
+        "label": "回复朋友们的关心",
+        "speech": "帮我给发消息关心我的朋友们回个话吧。"
+      },
+      "l3-rl-quietevening": {
+        "label": "今晚一起安静看片",
+        "speech": "今晚我们一起安安静静吃顿饭或看部电影吧。"
+      },
+      "l3-rl-appreciate": {
+        "label": "虽慢但我心怀感激",
+        "speech": "虽然我表达慢，但你做的一切我都记在心里。"
+      },
+      "l3-cm-coffeemeet": {
+        "label": "约朋友去安静咖啡馆",
+        "speech": "我们约朋友在附近安静的咖啡馆见一面吧。"
+      },
+      "l3-cm-inviteover": {
+        "label": "周末请朋友来家里坐",
+        "speech": "这个周末请一两位老朋友来家里坐坐吧。"
+      },
+      "l3-cm-quiettable": {
+        "label": "选远离音响角落座位",
+        "speech": "请帮我们要一个远离音响、安静的角落座位。"
+      },
+      "l3-cm-stepfree": {
+        "label": "提前查无障碍通道",
+        "speech": "出发前请先确认那里有没有无障碍通道和洗手间。"
+      },
+      "l3-cm-ordermyself": {
+        "label": "我想自己跟店员点单",
+        "speech": "等服务员过来时，我想自己用沟通器点单。"
+      },
+      "l3-cm-familymeal": {
+        "label": "和大家同桌聚餐",
+        "speech": "我想和大家围坐在一起吃家庭聚餐。"
+      },
+      "l3-cm-strokegroup": {
+        "label": "参加失语互助小组",
+        "speech": "我想了解并参加卒中或失语康复互助交流活动。"
+      },
+      "l3-cm-headhome": {
+        "label": "逛得挺好准备回家",
+        "speech": "出来活动得很开心，我现在准备回家休息了。"
+      },
+      "l3-fw-tiredcontent": {
+        "label": "身体累但心里踏实",
+        "speech": "我身体虽然有点累，但心情很平和踏实。"
+      },
+      "l3-fw-anxious": {
+        "label": "对接下来有点紧张",
+        "speech": "我对接下来的安排心里有一点担忧紧张。"
+      },
+      "l3-fw-proudeffort": {
+        "label": "为今天的努力自豪",
+        "speech": "我为自己今天耐心的坚持感到自豪。"
+      },
+      "l3-fw-missindep": {
+        "label": "有时怀念以前的轻松",
+        "speech": "有时候我会怀念以前什么都能轻松做到的日子。"
+      },
+      "l3-fw-needhumour": {
+        "label": "聊点轻松趣事吧",
+        "speech": "跟我讲点轻松有趣的事吧，我想开心一下。"
+      },
+      "l3-fw-mindsharp": {
+        "label": "失语不影响思维判断",
+        "speech": "失语只影响找词表达，我的思维和判断完全清楚。"
+      },
+      "l3-fw-adulttone": {
+        "label": "请用正常成人语气",
+        "speech": "请用平时自然平等的成年人语气跟我交谈。"
+      },
+      "l3-fw-dontanswer": {
+        "label": "请别替我抢答",
+        "speech": "别人问我问题时，请让我自己来回答。"
+      },
+      "l3-fw-tenseconds": {
+        "label": "安静等我十秒钟",
+        "speech": "安静给我十秒钟，我就能翻到准确的那句话。"
+      },
+      "l3-fw-repeatback": {
+        "label": "复述确认我的意思",
+        "speech": "请把你理解的意思复述一遍，方便我确认没错。"
+      },
+      "l3-fw-patiencethx": {
+        "label": "感谢你耐心的倾听",
+        "speech": "你从容耐心的态度让我沟通起来轻松很多。"
+      },
+      "l3-au-mydecision": {
+        "label": "这件事由我自己决定",
+        "speech": "这是我个人的事情，应该由我自己来做决定。"
+      },
+      "l3-au-trymyself": {
+        "label": "先让我自己试试",
+        "speech": "请在旁边保护好安全，先让我自己动手试试。"
+      },
+      "l3-au-askbefore": {
+        "label": "挪动前请先问我",
+        "speech": "挪动我的物品或座椅前，请先征求我的同意。"
+      },
+      "l3-au-privacynow": {
+        "label": "现在需要私人空间",
+        "speech": "我现在需要一点私人空间，请先让我独处一下。"
+      },
+      "l3-au-showdoc": {
+        "label": "签字前先给我过目",
+        "speech": "签署任何文件之前，请先拿给我本人完整过目。"
+      },
+      "l3-au-myfinances": {
+        "label": "财务开支由我把关",
+        "speech": "我的个人财务和开支需要经过我本人同意。"
+      },
+      "l3-au-myroutine": {
+        "label": "按我习惯的作息来",
+        "speech": "我希望能按照自己习惯的早晚作息来安排。"
+      },
+      "l3-au-chooseclothes": {
+        "label": "今天穿什么我自己选",
+        "speech": "今天穿哪套衣服让我自己来选吧。"
+      },
+      "l3-au-includeme": {
+        "label": "当面请直接跟我商量",
+        "speech": "讨论关于我的安排时，请直接跟我本人对话。"
+      },
+      "l3-au-notcomfort": {
+        "label": "我不接受这个安排",
+        "speech": "不，我对这个提议感到不妥，不同意这样做。"
+      },
+      "l3-ll-podcast": {
+        "label": "听播客或有声书",
+        "speech": "帮我放一期常听的播客或有声书吧。"
+      },
+      "l3-ll-jazzclass": {
+        "label": "放轻音乐或爵士乐",
+        "speech": "放一点舒缓的纯音乐、古典乐或爵士乐吧。"
+      },
+      "l3-ll-sports": {
+        "label": "看一下体育比赛比分",
+        "speech": "帮我看一下最近那场球赛的结果怎么样？"
+      },
+      "l3-ll-readarticle": {
+        "label": "一起读这篇深度报道",
+        "speech": "我们一起看看这篇专题文章吧。"
+      },
+      "l3-ll-bookmark": {
+        "label": "先收藏留到晚上看",
+        "speech": "把这个节目先收藏起来，留到今天晚上看吧。"
+      },
+      "l3-ll-parkbench": {
+        "label": "去花园或公园长椅坐",
+        "speech": "我们去花园或附近公园的长椅上坐一会儿吧。"
+      },
+      "l3-ll-mornsun": {
+        "label": "晒十分钟早上的太阳",
+        "speech": "出去晒十分钟早晨的太阳会让我心情很好。"
+      },
+      "l3-ll-sunglasses": {
+        "label": "出门带好墨镜和帽子",
+        "speech": "出门前请帮我带上太阳镜和帽子。"
+      },
+      "l3-ll-watchtrees": {
+        "label": "把椅子转向窗外树景",
+        "speech": "把我的椅子稍微转一下，方便看窗外的树景。"
+      },
+      "l3-ll-toowindy": {
+        "label": "今天风大在屋里待着",
+        "speech": "今天外面天气不好，我们就在屋里舒舒服服待着吧。"
+      },
+      "l3-ll-weekcal": {
+        "label": "看这周整体日程表",
+        "speech": "我们一起看一下这一整周的日历安排吧。"
+      },
+      "l3-ll-reminder": {
+        "label": "在手机上定个提醒",
+        "speech": "帮我在手机上定个稍后的闹钟提醒。"
+      },
+      "l3-ll-replymsg": {
+        "label": "帮我起草回复消息",
+        "speech": "帮我拟一条短信或邮件回复，发之前先给我看一眼。"
+      },
+      "l3-ll-weekendplan": {
+        "label": "规划周末轻松活动",
+        "speech": "我们提前规划一件周末值得期待的轻松事吧。"
+      },
+      "l3-ll-journal": {
+        "label": "记一条个人随笔备忘",
+        "speech": "我想记一条简短的想法到我的个人随笔里。"
+      },
+      "l3-tr-accesstaxi": {
+        "label": "预约无障碍宽敞出租车",
+        "speech": "我们提前叫一辆上下车方便、空间宽敞的车吧。"
+      },
+      "fu-tr-pickup": {
+        "label": "停在平缓门口",
+        "speech": "请让司机停在没有台阶的平缓门口。"
+      },
+      "l3-tr-traintimes": {
+        "label": "查错峰公交地铁时刻",
+        "speech": "帮我查一下避开早晚高峰的车次时间。"
+      },
+      "l3-tr-boardtime": {
+        "label": "提前告知需慢速上下车",
+        "speech": "请提前告诉工作人员我上下车需要多一点时间。"
+      },
+      "l3-tr-packmeds": {
+        "label": "带好药物水杯和电源",
+        "speech": "出门前确认装好了药盒、水杯和沟通器移动电源。"
+      },
+      "l3-tr-wherelift": {
+        "label": "请问无障碍电梯在哪",
+        "speech": "您好，请问最近的无障碍直梯在哪里？"
+      },
+      "l3-tr-reststop": {
+        "label": "中途停下歇十五分钟",
+        "speech": "路程中我们找地方停下来歇十五分钟喝口水吧。"
+      },
+      "l3-tr-shareeta": {
+        "label": "把预计到达时间发过去",
+        "speech": "把我们预计到达的时间发给对方，免得担心。"
+      },
+      "l3-tr-daytrip": {
+        "label": "计划一次近郊一日游",
+        "speech": "我想找个好天气计划一次去海边或近郊的兜风。"
+      },
+      "l3-in-cooking": {
+        "label": "选道菜谱一起做饭",
+        "speech": "我们挑一道喜欢的家常菜谱，一起配合做顿饭吧。"
+      },
+      "l3-in-photoart": {
+        "label": "看摄影设计与艺术展",
+        "speech": "我很喜欢看摄影作品、工业设计或艺术展览。"
+      },
+      "l3-in-gardening": {
+        "label": "打理阳台花草绿植",
+        "speech": "我们去看看阳台上种的香草和绿植长得怎么样了。"
+      },
+      "l3-in-techsci": {
+        "label": "看本周科技工程资讯",
+        "speech": "给我看看这周科技和工程领域有什么新鲜进展。"
+      },
+      "l3-in-historydoc": {
+        "label": "看历史自然旅行纪录片",
+        "speech": "我们找一部历史、自然风光或人文纪录片来看吧。"
+      },
+      "l3-in-chessgame": {
+        "label": "下一盘棋或玩会牌",
+        "speech": "要不要一起安安静静下一盘棋或者玩会儿纸牌？"
+      },
+      "l3-in-langstudy": {
+        "label": "切换双语词库练表达",
+        "speech": "我们切换一下双语词库，顺便练练不同语言的表达吧。"
+      },
+      "l3-in-myproject": {
+        "label": "专注做半小时自己的事",
+        "speech": "我想花半个小时专注弄一下我自己的个人项目。"
+      },
+      "rep-topicchange": {
+        "label": "我想换个话题",
+        "speech": "其实我想聊的是完全不同的另一件事。"
+      },
+      "rep-dontfinish": {
+        "label": "等沟通器播报完",
+        "speech": "请等我的设备完整播报出来，不用提前猜。"
+      },
+      "rep-writechoice": {
+        "label": "写两三个选项给我",
+        "speech": "请写下两三个选项，我来确认是对哪一个。"
+      },
+      "rep-understood": {
+        "label": "我明白你的意思",
+        "speech": "我完全明白你的意思，请给我一点时间回应。"
+      }
     },
     "l4": {
-      "l4-softer": { "label": "委婉礼貌表达", "prefix": "方便的时候，" },
-      "l4-urgent": { "label": "紧急明确表达", "prefix": "这件事现在很紧要：" },
-      "l4-discuss": { "label": "邀请共同商量", "suffix": " 我们能一起商量一下吗？" }
+      "l4-softer": {
+        "label": "委婉礼貌表达",
+        "prefix": "方便的时候，"
+      },
+      "l4-urgent": {
+        "label": "紧急明确表达",
+        "prefix": "这件事现在很紧要："
+      },
+      "l4-discuss": {
+        "label": "邀请共同商量",
+        "suffix": " 我们能一起商量一下吗？"
+      }
     }
   },
   "es": {
     "l1": {
-      "l1-quick-talk": { "label": "Respuesta Rápida", "shortLabel": "Rápido", "subtitle": "Respuestas inmediatas y ritmo" },
-      "l1-healthcare": { "label": "Salud y Cuerpo", "shortLabel": "Salud", "subtitle": "Dolor, síntomas y medicación" },
-      "l1-daily-needs": { "label": "Necesidades Diarias", "shortLabel": "Diario", "subtitle": "Bebida, comida, aseo y descanso" },
-      "l1-positioning": { "label": "Postura y Entorno", "shortLabel": "Postura", "subtitle": "Silla, brazo, luz y objetos" },
-      "l1-rehab": { "label": "Terapia y Rehab", "shortLabel": "Terapia", "subtitle": "Habla, fisioterapia y metas" },
-      "l1-family-social": { "label": "Familia y Social", "shortLabel": "Social", "subtitle": "Visitas, conversación y familia" },
-      "l1-feelings": { "label": "Ánimo y Autonomía", "shortLabel": "Ánimo", "subtitle": "Emociones y apoyo para afasia" },
-      "l1-leisure-life": { "label": "Mi Mundo", "shortLabel": "Mi Mundo", "subtitle": "Música, exterior y agenda" }
+      "l1-quick-talk": {
+        "label": "Respuesta Rápida",
+        "shortLabel": "Rápido",
+        "subtitle": "Respuestas inmediatas y ritmo"
+      },
+      "l1-healthcare": {
+        "label": "Salud y Cuerpo",
+        "shortLabel": "Salud",
+        "subtitle": "Dolor, síntomas y medicación"
+      },
+      "l1-daily-needs": {
+        "label": "Necesidades Diarias",
+        "shortLabel": "Diario",
+        "subtitle": "Bebida, comida, aseo y descanso"
+      },
+      "l1-positioning": {
+        "label": "Postura y Entorno",
+        "shortLabel": "Postura",
+        "subtitle": "Silla, brazo, luz y objetos"
+      },
+      "l1-rehab": {
+        "label": "Terapia y Rehab",
+        "shortLabel": "Terapia",
+        "subtitle": "Habla, fisioterapia y metas"
+      },
+      "l1-family-social": {
+        "label": "Familia y Social",
+        "shortLabel": "Social",
+        "subtitle": "Visitas, conversación y familia"
+      },
+      "l1-feelings": {
+        "label": "Ánimo y Autonomía",
+        "shortLabel": "Ánimo",
+        "subtitle": "Emociones y apoyo para afasia"
+      },
+      "l1-leisure-life": {
+        "label": "Mi Mundo",
+        "shortLabel": "Mi Mundo",
+        "subtitle": "Música, exterior y agenda"
+      }
     },
     "phrases": {
-      "l3-qt-yes": { "label": "Sí, por favor", "speech": "Sí, me parece bien." },
-      "l3-qt-no": { "label": "No / Pausa", "speech": "No gracias, hagamos una pausa." },
-      "l3-qt-wait": { "label": "Un momento", "speech": "Espere un momento mientras selecciono mi respuesta." },
-      "l3-qt-help": { "label": "Necesito ayuda", "speech": "¿Podría ayudarme con algo aquí cerca?" },
-      "rep-time": { "label": "Deme tiempo", "speech": "Por favor deme un momento — sé lo que quiero decir." },
-      "rep-scratch": { "label": "Opción errónea", "speech": "Disculpe, elegí la opción equivocada." },
-      "rep-yesno": { "label": "Pregunte Sí / No", "speech": "¿Podría hacerme una pregunta directa de sí o no?" },
-      "rep-slower": { "label": "Hable más despacio", "speech": "Le entiendo bien, solo hable un poco más despacio." }
+      "l3-qt-yes": {
+        "label": "Sí, por favor",
+        "speech": "Sí, me parece bien."
+      },
+      "l3-qt-no": {
+        "label": "No / Pausa",
+        "speech": "No gracias, hagamos una pausa."
+      },
+      "l3-qt-wait": {
+        "label": "Un momento",
+        "speech": "Espere un momento mientras selecciono mi respuesta."
+      },
+      "l3-qt-help": {
+        "label": "Necesito ayuda",
+        "speech": "¿Podría ayudarme con algo aquí cerca?"
+      },
+      "rep-time": {
+        "label": "Deme tiempo",
+        "speech": "Por favor deme un momento — sé lo que quiero decir."
+      },
+      "rep-scratch": {
+        "label": "Opción errónea",
+        "speech": "Disculpe, elegí la opción equivocada."
+      },
+      "rep-yesno": {
+        "label": "Pregunte Sí / No",
+        "speech": "¿Podría hacerme una pregunta directa de sí o no?"
+      },
+      "rep-slower": {
+        "label": "Hable más despacio",
+        "speech": "Le entiendo bien, solo hable un poco más despacio."
+      },
+      "l3-qt-maybe": {
+        "label": "No estoy seguro",
+        "speech": "Aún no estoy seguro, déjeme pensarlo."
+      },
+      "l3-qt-thanks": {
+        "label": "Muchas gracias",
+        "speech": "Gracias, agradezco mucho su paciencia."
+      },
+      "l3-qt-repeat": {
+        "label": "Repita por favor",
+        "speech": "¿Podría repetir lo que acaba de preguntar?"
+      },
+      "l3-hc-pain": {
+        "label": "Tengo dolor",
+        "speech": "Tengo dolor o molestia en este momento."
+      },
+      "l3-hc-dizzy": {
+        "label": "Mareado / Inestable",
+        "speech": "Me siento mareado, quédese conmigo por favor."
+      },
+      "l3-hc-meddue": {
+        "label": "Hora de medicación",
+        "speech": "¿Podemos revisar cuándo toca mi próxima dosis?"
+      },
+      "l3-hc-nurse": {
+        "label": "Llamar enfermería",
+        "speech": "Por favor avise al personal médico o de enfermería."
+      },
+      "l3-dn-water": {
+        "label": "Agua, por favor",
+        "speech": "¿Me daría un poco de agua, por favor?"
+      },
+      "l3-dn-tea": {
+        "label": "Té o café",
+        "speech": "Me apetece una taza de té o café caliente."
+      },
+      "l3-dn-hungry": {
+        "label": "Tengo hambre",
+        "speech": "Tengo hambre, ¿cuándo es la próxima comida?"
+      },
+      "l3-dn-restroom": {
+        "label": "Ir al baño",
+        "speech": "Necesito ir al baño pronto."
+      },
+      "l3-dn-tired": {
+        "label": "Necesito descansar",
+        "speech": "Me siento fatigado y quisiera recostarme."
+      },
+      "l3-pe-arm": {
+        "label": "Apoyar mi brazo",
+        "speech": "Por favor apoye mi antebrazo y hombro en el cojín."
+      },
+      "l3-pe-glasses": {
+        "label": "Mis gafas",
+        "speech": "¿Me pasa mis gafas limpias, por favor?"
+      },
+      "l3-fs-hello": {
+        "label": "Qué alegría verte",
+        "speech": "Me alegra mucho verte hoy."
+      },
+      "l3-fs-agree": {
+        "label": "Estoy de acuerdo",
+        "speech": "Estoy totalmente de acuerdo contigo."
+      },
+      "l3-fs-decide": {
+        "label": "Decidir juntos",
+        "speech": "Inclúyanme directamente al tomar esta decisión."
+      },
+      "l3-ll-music": {
+        "label": "Música o radio",
+        "speech": "¿Podemos poner mi música o emisora favorita?"
+      },
+      "l3-ll-walk": {
+        "label": "Salir a caminar",
+        "speech": "¿Damos un paseo corto de diez minutos afuera?"
+      },
+      "l3-qt-definitely": {
+        "label": "Por supuesto",
+        "speech": "Sí, por supuesto, adelante."
+      },
+      "l3-qt-works": {
+        "label": "Me viene bien",
+        "speech": "Eso me parece muy bien."
+      },
+      "l3-qt-rathernot": {
+        "label": "Prefiero que no",
+        "speech": "Prefiero no hacerlo ahora mismo."
+      },
+      "l3-qt-finish": {
+        "label": "Déjeme terminar",
+        "speech": "Espere por favor y déjeme terminar mi idea."
+      },
+      "l3-qt-toofast": {
+        "label": "Muy rápido",
+        "speech": "La conversación va demasiado rápido para mí."
+      },
+      "l3-qt-onequestion": {
+        "label": "Una pregunta",
+        "speech": "Por favor hágame una sola pregunta a la vez."
+      },
+      "l3-qr-wrongbtn": {
+        "label": "Botón equivocado",
+        "speech": "Ignore eso último, pulsé el botón equivocado."
+      },
+      "l3-qr-notmeant": {
+        "label": "No quise decir eso",
+        "speech": "No es eso lo que quería decir, déjeme aclarar."
+      },
+      "l3-qr-twochoices": {
+        "label": "Dos opciones",
+        "speech": "¿Puede reducirlo a dos opciones claras?"
+      },
+      "l3-qr-lookscreen": {
+        "label": "Mire mi pantalla",
+        "speech": "Por favor acérquese y lea mi pantalla."
+      },
+      "l3-hc-sharppain": {
+        "label": "Dolor al mover",
+        "speech": "Siento un dolor agudo al mover la articulación."
+      },
+      "l3-hc-painmed": {
+        "label": "Alivio del dolor",
+        "speech": "¿Podría tomar algo para aliviar el dolor?"
+      },
+      "l3-dn-shower": {
+        "label": "Ducha tibia",
+        "speech": "Me gustaría darme una ducha tibia hoy."
+      },
+      "l3-sh-groceries": {
+        "label": "Lista de compra",
+        "speech": "Hagamos la lista de compras de esta semana."
+      },
+      "l3-sh-pickmyself": {
+        "label": "Elegir yo mismo",
+        "speech": "Acérqueme al estante para elegirlo yo mismo."
+      },
+      "l3-sh-checkprice": {
+        "label": "Ver el precio",
+        "speech": "¿Cuánto cuesta este artículo?"
+      },
+      "l3-sh-paycard": {
+        "label": "Pagar con tarjeta",
+        "speech": "Voy a pagar sin contacto con tarjeta o móvil."
+      },
+      "l3-hm-doorlock": {
+        "label": "Cerrar la puerta",
+        "speech": "Compruebe por favor que la puerta esté cerrada."
+      },
+      "l3-fs-howwork": {
+        "label": "¿Qué tal el trabajo?",
+        "speech": "¿Cómo te ha ido en el trabajo últimamente?"
+      },
+      "l3-rl-thankyouhere": {
+        "label": "Gracias por estar",
+        "speech": "Gracias por estar a mi lado en todo esto."
+      },
+      "l3-rl-sitclose": {
+        "label": "Siéntate cerca",
+        "speech": "Ven a sentarte cerca de mí un momento."
+      },
+      "l3-rl-howyouholding": {
+        "label": "¿Cómo llevas todo?",
+        "speech": "¿Cómo estás tú? Has estado cargando con mucho."
+      },
+      "l3-cm-coffeemeet": {
+        "label": "Quedar para café",
+        "speech": "Quedemos con un amigo en una cafetería tranquila."
+      },
+      "l3-cm-quiettable": {
+        "label": "Mesa tranquila",
+        "speech": "¿Podemos pedir una mesa tranquila lejos del ruido?"
+      },
+      "l3-cm-ordermyself": {
+        "label": "Pediré yo mismo",
+        "speech": "Quiero hacer mi propio pedido al camarero."
+      },
+      "l3-fw-mindsharp": {
+        "label": "Mente clara",
+        "speech": "La afasia afecta mis palabras, no mi inteligencia."
+      },
+      "l3-fw-adulttone": {
+        "label": "Tono natural",
+        "speech": "Hábleme en un tono adulto normal y natural."
+      },
+      "l3-au-mydecision": {
+        "label": "Es mi decisión",
+        "speech": "Esta es una decisión personal que tomo yo."
+      },
+      "l3-au-trymyself": {
+        "label": "Intentarlo solo",
+        "speech": "Quédese cerca y déjeme intentarlo primero por mi cuenta."
+      },
+      "l3-au-askbefore": {
+        "label": "Pregunte antes",
+        "speech": "Pregúnteme antes de mover mis cosas o mi silla."
+      },
+      "l3-tr-accesstaxi": {
+        "label": "Taxi accesible",
+        "speech": "Pidamos un taxi accesible con espacio suficiente."
+      },
+      "l3-tr-traintimes": {
+        "label": "Horarios transporte",
+        "speech": "Mire el horario del tren o autobús fuera de hora punta."
+      },
+      "l3-tr-wherelift": {
+        "label": "¿Dónde el ascensor?",
+        "speech": "Disculpe, ¿dónde está el ascensor sin escalones?"
+      },
+      "l3-in-cooking": {
+        "label": "Cocina y recetas",
+        "speech": "Elijamos una receta favorita para cocinar juntos."
+      },
+      "rep-topicchange": {
+        "label": "Otro tema",
+        "speech": "En realidad quiero hablar de otro tema distinto."
+      },
+      "rep-dontfinish": {
+        "label": "Déjeme elegir",
+        "speech": "Espere a que el dispositivo hable sin adivinar antes."
+      },
+      "rep-writechoice": {
+        "label": "Escriba opciones",
+        "speech": "Escriba dos o tres opciones y confirmaré cuál es."
+      },
+      "rep-understood": {
+        "label": "Le comprendo",
+        "speech": "Entiendo bien lo que dice, deme un momento para responder."
+      },
+      "l3-hc-drowsy": {
+        "label": "Medicina da sueño",
+        "speech": "Mi medicación me está dando bastante sueño."
+      },
+      "l3-hc-bp": {
+        "label": "Medir tensión",
+        "speech": "¿Podríamos controlar mi presión arterial?"
+      },
+      "l3-hc-plan": {
+        "label": "Explicar el plan",
+        "speech": "Por favor explíqueme con claridad el plan de hoy."
+      },
+      "l3-hc-gpbook": {
+        "label": "Pedir cita médica",
+        "speech": "Necesitamos reservar una cita médica de control."
+      },
+      "l3-dn-wash": {
+        "label": "Lavar manos y cara",
+        "speech": "Quisiera lavarme las manos y la cara."
+      },
+      "l3-dn-clothes": {
+        "label": "Ropa limpia",
+        "speech": "Me gustaría ponerme ropa limpia y cómoda."
+      },
+      "l3-dn-nap": {
+        "label": "Descanso breve",
+        "speech": "Déjeme cerrar los ojos media hora."
+      },
+      "l3-dn-bedready": {
+        "label": "Listo para dormir",
+        "speech": "Estoy listo para acostarme por esta noche."
+      },
+      "l3-pe-situp": {
+        "label": "Sentarme erguido",
+        "speech": "¿Me ayuda a sentarme más derecho en la silla?"
+      },
+      "l3-pe-pillow": {
+        "label": "Ajustar almohada",
+        "speech": "Por favor acomode la almohada detrás de mi espalda."
+      },
+      "l3-pe-cold": {
+        "label": "Tengo frío / Manta",
+        "speech": "Siento frío; ¿me alcanza una manta o abrigo?"
+      },
+      "l3-pe-warm": {
+        "label": "Hace calor / Aire",
+        "speech": "Hace calor aquí; vendría bien aire fresco."
+      },
+      "l3-pe-lights": {
+        "label": "Ajustar la luz",
+        "speech": "¿Podemos bajar la luz o ajustar las cortinas?"
+      },
+      "l3-pe-phone": {
+        "label": "Mi teléfono",
+        "speech": "Por favor páseme el móvil para ver mis mensajes."
+      },
+      "l3-pe-device": {
+        "label": "Acerca la pantalla",
+        "speech": "Coloque la pantalla AAC donde pueda verla bien."
+      },
+      "l3-rh-speech": {
+        "label": "Práctica del habla",
+        "speech": "Practiquemos mis ejercicios de lenguaje y palabras."
+      },
+      "l3-rh-emgcal": {
+        "label": "Calibrar sensor EMG",
+        "speech": "Revisemos juntos el umbral de mi sensor muscular."
+      },
+      "l3-rh-physio": {
+        "label": "Rehab de brazo",
+        "speech": "Estoy listo para practicar ejercicios de brazo y mano."
+      },
+      "l3-rh-slowpace": {
+        "label": "Paso a paso",
+        "speech": "Hagamos este ejercicio despacio, paso a paso."
+      },
+      "l3-rh-enough": {
+        "label": "Músculo cansado",
+        "speech": "Mi antebrazo se cansa; pasemos a barrido o descanso."
+      },
+      "l3-rh-proud": {
+        "label": "Buen avance hoy",
+        "speech": "Hoy sentí que fue una sesión muy productiva."
+      },
+      "l3-fs-yourday": {
+        "label": "Cuéntame tu día",
+        "speech": "Cuéntame cómo va tu semana; me gusta escucharte."
+      },
+      "l3-fs-disagree": {
+        "label": "Lo veo distinto",
+        "speech": "Yo lo veo de otra manera; hablemos de ello."
+      },
+      "l3-fs-quietco": {
+        "label": "Compañía tranquila",
+        "speech": "Estoy cansado de hablar, pero agradezco tu compañía."
+      },
+      "l3-fs-onevoice": {
+        "label": "Uno a la vez",
+        "speech": "Me resulta mucho más fácil si habla una persona a la vez."
+      },
+      "l3-fs-goodbye": {
+        "label": "Buen viaje a casa",
+        "speech": "Gracias por venir; buen regreso a casa y hasta pronto."
+      },
+      "l3-fw-good": {
+        "label": "Tranquilo y bien",
+        "speech": "Hoy me siento tranquilo y con buen ánimo."
+      },
+      "l3-fw-frust": {
+        "label": "Frustrado al hablar",
+        "speech": "Sé bien lo que pienso; solo frustra tardar en decirlo."
+      },
+      "l3-fw-overwhelm": {
+        "label": "Necesito calma",
+        "speech": "Todo va muy rápido ahora; bajemos un poco el ritmo."
+      },
+      "l3-fw-intellect": {
+        "label": "Entiendo todo bien",
+        "speech": "Entiendo todo lo que dices; solo necesito tiempo para responder."
+      },
+      "l3-ll-news": {
+        "label": "Noticias de hoy",
+        "speech": "Me gustaría escuchar o leer el resumen de noticias."
+      },
+      "l3-ll-podcast": {
+        "label": "Pódcast o audiolibro",
+        "speech": "Pon un episodio de mi pódcast o audiolibro."
+      },
+      "l3-ll-window": {
+        "label": "Junto a la ventana",
+        "speech": "Me gustaría sentarme cerca de la ventana."
+      },
+      "l3-ll-parkbench": {
+        "label": "Ir al parque",
+        "speech": "Vamos a sentarnos un rato en el jardín o parque."
+      },
+      "l3-ll-schedule": {
+        "label": "Agenda de hoy",
+        "speech": "¿Qué sigue hoy en mi agenda o actividades?"
+      },
+      "l3-ll-photos": {
+        "label": "Ver fotografías",
+        "speech": "Miremos juntos fotos recientes de la familia."
+      },
+      "l3-ll-privacy": {
+        "label": "Rato a solas",
+        "speech": "Quisiera veinte minutos de tranquilidad a solas."
+      },
+      "l3-hm-parcel": {
+        "label": "Correo o paquete",
+        "speech": "¿Llegó correo o algún paquete hoy?"
+      },
+      "l3-hm-tidytable": {
+        "label": "Despejar la mesa",
+        "speech": "¿Podemos despejar un poco esta mesa?"
+      },
+      "l3-in-photoart": {
+        "label": "Arte y fotografía",
+        "speech": "Disfruto viendo fotografía, diseño y exposiciones."
+      },
+      "l3-in-gardening": {
+        "label": "Plantas y jardín",
+        "speech": "Revisemos las plantas y hierbas del balcón."
+      }
+    },
+    "l2": {
+      "l2-qt-repair": {
+        "label": "Reparación Conversacional",
+        "shortLabel": "Aclarar"
+      },
+      "l2-dn-shopping": {
+        "label": "Compras y Pagos",
+        "shortLabel": "Compras"
+      },
+      "l2-dn-home": {
+        "label": "Hogar y Tareas",
+        "shortLabel": "Hogar"
+      },
+      "l2-fs-relationships": {
+        "label": "Pareja, Familia y Amigos",
+        "shortLabel": "Vínculos"
+      },
+      "l2-fs-community": {
+        "label": "Salidas y Encuentros",
+        "shortLabel": "Salidas"
+      },
+      "l2-fw-autonomy": {
+        "label": "Autonomía y Decisiones",
+        "shortLabel": "Autonomía"
+      },
+      "l2-ll-travel": {
+        "label": "Viajes y Transporte",
+        "shortLabel": "Transporte"
+      },
+      "l2-ll-interests": {
+        "label": "Aficiones e Intereses",
+        "shortLabel": "Intereses"
+      },
+      "l2-qt-responses": {
+        "label": "Sí / No",
+        "shortLabel": "Sí / No"
+      },
+      "l2-qt-pacing": {
+        "label": "Ritmo y Ayuda",
+        "shortLabel": "Ritmo y Ayuda"
+      },
+      "l2-hc-symptoms": {
+        "label": "Síntomas",
+        "shortLabel": "Síntomas"
+      },
+      "l2-hc-medication": {
+        "label": "Medicación",
+        "shortLabel": "Medicación"
+      },
+      "l2-hc-careteam": {
+        "label": "Equipo Médico",
+        "shortLabel": "Equipo Médico"
+      },
+      "l2-dn-drink-food": {
+        "label": "Bebida y Comida",
+        "shortLabel": "Bebida y Comida"
+      },
+      "l2-dn-personal": {
+        "label": "Aseo Personal",
+        "shortLabel": "Aseo Personal"
+      },
+      "l2-dn-sleep": {
+        "label": "Sueño y Descanso",
+        "shortLabel": "Sueño y Descanso"
+      },
+      "l2-pe-posture": {
+        "label": "Postura y Brazo",
+        "shortLabel": "Postura y Brazo"
+      },
+      "l2-pe-room": {
+        "label": "Ambiente",
+        "shortLabel": "Ambiente"
+      },
+      "l2-pe-items": {
+        "label": "Mis Objetos",
+        "shortLabel": "Mis Objetos"
+      },
+      "l2-rh-session": {
+        "label": "Ejercicios",
+        "shortLabel": "Ejercicios"
+      },
+      "l2-rh-goals": {
+        "label": "Mis Metas",
+        "shortLabel": "Mis Metas"
+      },
+      "l2-fs-greetings": {
+        "label": "Saludos",
+        "shortLabel": "Saludos"
+      },
+      "l2-fs-dialogue": {
+        "label": "Opiniones",
+        "shortLabel": "Opiniones"
+      },
+      "l2-fs-quiet": {
+        "label": "Despedidas",
+        "shortLabel": "Despedidas"
+      },
+      "l2-fw-state": {
+        "label": "Estado de Ánimo",
+        "shortLabel": "Estado de Ánimo"
+      },
+      "l2-fw-aphasia": {
+        "label": "Guía Afasia",
+        "shortLabel": "Guía Afasia"
+      },
+      "l2-ll-media": {
+        "label": "Música y Noticias",
+        "shortLabel": "Música y Noticias"
+      },
+      "l2-ll-outdoors": {
+        "label": "Exterior",
+        "shortLabel": "Exterior"
+      },
+      "l2-ll-routine": {
+        "label": "Agenda",
+        "shortLabel": "Agenda"
+      }
+    },
+    "l4": {
+      "l4-softer": {
+        "label": "Tono cortés",
+        "prefix": "Cuando tenga un momento, "
+      },
+      "l4-urgent": {
+        "label": "Urgente ahora",
+        "prefix": "Esto es importante ahora: "
+      },
+      "l4-discuss": {
+        "label": "Conversar juntos",
+        "suffix": " ¿Podemos hablarlo juntos?"
+      }
     }
   },
   "fr": {
     "l1": {
-      "l1-quick-talk": { "label": "Réponse Rapide", "shortLabel": "Rapide", "subtitle": "Réponses immédiates et rythme" },
-      "l1-healthcare": { "label": "Santé et Corps", "shortLabel": "Santé", "subtitle": "Douleur, symptômes et soins" },
-      "l1-daily-needs": { "label": "Besoins Quotidiens", "shortLabel": "Quotidien", "subtitle": "Boisson, repas et repos" },
-      "l1-positioning": { "label": "Posture et Pièce", "shortLabel": "Posture", "subtitle": "Confort, bras et effets personnels" },
-      "l1-rehab": { "label": "Rééducation", "shortLabel": "Thérapie", "subtitle": "Orthophonie, kiné et objectifs" },
-      "l1-family-social": { "label": "Famille et Proches", "shortLabel": "Proches", "subtitle": "Visites et échanges" },
-      "l1-feelings": { "label": "Moral et Autonomie", "shortLabel": "Bien-être", "subtitle": "Ressenti et soutien aphasie" },
-      "l1-leisure-life": { "label": "Mon Monde", "shortLabel": "Mon Monde", "subtitle": "Musique, extérieur et agenda" }
+      "l1-quick-talk": {
+        "label": "Réponse Rapide",
+        "shortLabel": "Rapide",
+        "subtitle": "Réponses immédiates et rythme"
+      },
+      "l1-healthcare": {
+        "label": "Santé et Corps",
+        "shortLabel": "Santé",
+        "subtitle": "Douleur, symptômes et soins"
+      },
+      "l1-daily-needs": {
+        "label": "Besoins Quotidiens",
+        "shortLabel": "Quotidien",
+        "subtitle": "Boisson, repas et repos"
+      },
+      "l1-positioning": {
+        "label": "Posture et Pièce",
+        "shortLabel": "Posture",
+        "subtitle": "Confort, bras et effets personnels"
+      },
+      "l1-rehab": {
+        "label": "Rééducation",
+        "shortLabel": "Thérapie",
+        "subtitle": "Orthophonie, kiné et objectifs"
+      },
+      "l1-family-social": {
+        "label": "Famille et Proches",
+        "shortLabel": "Proches",
+        "subtitle": "Visites et échanges"
+      },
+      "l1-feelings": {
+        "label": "Moral et Autonomie",
+        "shortLabel": "Bien-être",
+        "subtitle": "Ressenti et soutien aphasie"
+      },
+      "l1-leisure-life": {
+        "label": "Mon Monde",
+        "shortLabel": "Mon Monde",
+        "subtitle": "Musique, extérieur et agenda"
+      }
     },
     "phrases": {
-      "l3-qt-yes": { "label": "Oui, merci", "speech": "Oui, cela me convient." },
-      "l3-qt-no": { "label": "Non / Pause", "speech": "Non merci, faisons une pause." },
-      "l3-qt-wait": { "label": "Un instant", "speech": "Attendez un instant pendant que je choisis." },
-      "l3-qt-help": { "label": "Besoin d'aide", "speech": "Pourriez-vous m'aider avec quelque chose ?" },
-      "rep-time": { "label": "Laissez-moi le temps", "speech": "Donnez-moi un instant — je sais ce que je veux dire." },
-      "rep-scratch": { "label": "Mauvais choix", "speech": "Pardon, j'ai activé la mauvaise option." },
-      "rep-yesno": { "label": "Question Oui / Non", "speech": "Pouvez-vous me poser une question par oui ou non ?" },
-      "rep-slower": { "label": "Parlez moins vite", "speech": "Je vous comprends, parlez juste un peu plus lentement." }
+      "l3-qt-yes": {
+        "label": "Oui, merci",
+        "speech": "Oui, cela me convient."
+      },
+      "l3-qt-no": {
+        "label": "Non / Pause",
+        "speech": "Non merci, faisons une pause."
+      },
+      "l3-qt-wait": {
+        "label": "Un instant",
+        "speech": "Attendez un instant pendant que je choisis."
+      },
+      "l3-qt-help": {
+        "label": "Besoin d'aide",
+        "speech": "Pourriez-vous m'aider avec quelque chose ?"
+      },
+      "rep-time": {
+        "label": "Laissez-moi le temps",
+        "speech": "Donnez-moi un instant — je sais ce que je veux dire."
+      },
+      "rep-scratch": {
+        "label": "Mauvais choix",
+        "speech": "Pardon, j'ai activé la mauvaise option."
+      },
+      "rep-yesno": {
+        "label": "Question Oui / Non",
+        "speech": "Pouvez-vous me poser une question par oui ou non ?"
+      },
+      "rep-slower": {
+        "label": "Parlez moins vite",
+        "speech": "Je vous comprends, parlez juste un peu plus lentement."
+      },
+      "l3-qt-maybe": {
+        "label": "Pas encore sûr",
+        "speech": "Je ne suis pas encore sûr, laissez-moi réfléchir."
+      },
+      "l3-qt-thanks": {
+        "label": "Merci beaucoup",
+        "speech": "Merci, j’apprécie votre patience."
+      },
+      "l3-qt-repeat": {
+        "label": "Répétez s’il vous plaît",
+        "speech": "Pouvez-vous répéter ce que vous venez de dire ?"
+      },
+      "l3-hc-pain": {
+        "label": "J’ai mal",
+        "speech": "J’ai une douleur ou une gêne en ce moment."
+      },
+      "l3-hc-dizzy": {
+        "label": "Étourdi / Instable",
+        "speech": "J’ai des vertiges, restez près de moi."
+      },
+      "l3-hc-meddue": {
+        "label": "Heure médicament",
+        "speech": "Pouvons-nous vérifier l’heure de ma prise ?"
+      },
+      "l3-hc-nurse": {
+        "label": "Appeler soignant",
+        "speech": "Merci d’appeler l’infirmier ou le médecin."
+      },
+      "l3-dn-water": {
+        "label": "De l’eau, merci",
+        "speech": "Pourrais-je avoir un peu d’eau, s’il vous plaît ?"
+      },
+      "l3-dn-tea": {
+        "label": "Thé ou café",
+        "speech": "Une tasse de thé ou de café chaud me ferait plaisir."
+      },
+      "l3-dn-hungry": {
+        "label": "J’ai faim",
+        "speech": "J’ai faim, à quelle heure est le prochain repas ?"
+      },
+      "l3-dn-restroom": {
+        "label": "Aller aux toilettes",
+        "speech": "J’ai besoin d’aller aux toilettes bientôt."
+      },
+      "l3-dn-tired": {
+        "label": "Besoin de repos",
+        "speech": "Je suis fatigué et j’aimerais m’allonger."
+      },
+      "l3-pe-arm": {
+        "label": "Soutenir mon bras",
+        "speech": "Merci de caler mon avant-bras sur le coussin."
+      },
+      "l3-pe-glasses": {
+        "label": "Mes lunettes",
+        "speech": "Pouvez-vous me passer mes lunettes ?"
+      },
+      "l3-fs-hello": {
+        "label": "Ravi de te voir",
+        "speech": "Cela me fait vraiment plaisir de te voir."
+      },
+      "l3-fs-agree": {
+        "label": "Je suis d’accord",
+        "speech": "Je suis tout à fait d’accord avec vous."
+      },
+      "l3-fs-decide": {
+        "label": "Décider ensemble",
+        "speech": "Impliquez-moi directement dans cette décision."
+      },
+      "l3-ll-music": {
+        "label": "Musique ou radio",
+        "speech": "Peut-on mettre ma musique ou la radio ?"
+      },
+      "l3-ll-walk": {
+        "label": "Courte promenade",
+        "speech": "Allons marcher dix minutes dehors ou dans le couloir."
+      },
+      "l3-qt-definitely": {
+        "label": "Tout à fait",
+        "speech": "Oui, tout à fait, allez-y."
+      },
+      "l3-qt-works": {
+        "label": "Ça me va",
+        "speech": "Cela me convient très bien."
+      },
+      "l3-qt-rathernot": {
+        "label": "Je préfère pas",
+        "speech": "Je préfère éviter pour le moment."
+      },
+      "l3-qt-finish": {
+        "label": "Laissez-moi finir",
+        "speech": "Attendez s’il vous plaît que je finisse ma pensée."
+      },
+      "l3-qt-toofast": {
+        "label": "Trop rapide",
+        "speech": "La discussion va un peu trop vite pour moi."
+      },
+      "l3-qt-onequestion": {
+        "label": "Une seule question",
+        "speech": "Posez-moi une seule question à la fois, merci."
+      },
+      "l3-qr-wrongbtn": {
+        "label": "Fausse touche",
+        "speech": "Ignorez ceci, j’ai appuyé sur le mauvais bouton."
+      },
+      "l3-qr-notmeant": {
+        "label": "Pas mon idée",
+        "speech": "Ce n’est pas ce que je voulais dire, je précise."
+      },
+      "l3-qr-twochoices": {
+        "label": "Deux choix",
+        "speech": "Pouvez-vous réduire cela à deux choix simples ?"
+      },
+      "l3-qr-lookscreen": {
+        "label": "Lisez mon écran",
+        "speech": "Approchez-vous pour lire mon écran, merci."
+      },
+      "l3-hc-sharppain": {
+        "label": "Douleur mouvement",
+        "speech": "J’ai une douleur vive quand l’articulation bouge."
+      },
+      "l3-hc-painmed": {
+        "label": "Calmer la douleur",
+        "speech": "Puis-je prendre quelque chose contre la douleur ?"
+      },
+      "l3-dn-shower": {
+        "label": "Douche chaude",
+        "speech": "J’aimerais prendre une douche tiède aujourd’hui."
+      },
+      "l3-sh-groceries": {
+        "label": "Liste de courses",
+        "speech": "Préparons la liste des courses de la semaine."
+      },
+      "l3-sh-pickmyself": {
+        "label": "Choisir moi-même",
+        "speech": "Approchez-moi du rayon pour que je choisisse."
+      },
+      "l3-sh-checkprice": {
+        "label": "Voir le prix",
+        "speech": "Combien coûte cet article ?"
+      },
+      "l3-sh-paycard": {
+        "label": "Payer par carte",
+        "speech": "Je vais régler sans contact par carte ou téléphone."
+      },
+      "l3-hm-doorlock": {
+        "label": "Fermer la porte",
+        "speech": "Vérifiez que la porte d’entrée est bien fermée."
+      },
+      "l3-fs-howwork": {
+        "label": "Et le travail ?",
+        "speech": "Comment ça se passe au travail ces jours-ci ?"
+      },
+      "l3-rl-thankyouhere": {
+        "label": "Merci d’être là",
+        "speech": "Merci d’être à mes côtés dans cette étape."
+      },
+      "l3-rl-sitclose": {
+        "label": "Assieds-toi près",
+        "speech": "Viens t’asseoir tout près de moi un instant."
+      },
+      "l3-rl-howyouholding": {
+        "label": "Comment tiens-tu ?",
+        "speech": "Et toi, comment vas-tu ? Tu portes beaucoup."
+      },
+      "l3-cm-coffeemeet": {
+        "label": "Prendre un café",
+        "speech": "Retrouvons un ami dans un café calme."
+      },
+      "l3-cm-quiettable": {
+        "label": "Table au calme",
+        "speech": "Pouvons-nous demander une table calme loin du bruit ?"
+      },
+      "l3-cm-ordermyself": {
+        "label": "Je commande seul",
+        "speech": "Je souhaite passer ma commande moi-même."
+      },
+      "l3-fw-mindsharp": {
+        "label": "Esprit clair",
+        "speech": "L’aphasie touche mes mots, pas mon jugement."
+      },
+      "l3-fw-adulttone": {
+        "label": "Ton adulte normal",
+        "speech": "Parlez-moi sur un ton adulte naturel, s’il vous plaît."
+      },
+      "l3-au-mydecision": {
+        "label": "Ma décision",
+        "speech": "C’est ma décision personnelle."
+      },
+      "l3-au-trymyself": {
+        "label": "Essayer seul",
+        "speech": "Restez près mais laissez-moi d’abord essayer seul."
+      },
+      "l3-au-askbefore": {
+        "label": "Demandez avant",
+        "speech": "Demandez-moi avant de déplacer mes affaires ou mon fauteuil."
+      },
+      "l3-tr-accesstaxi": {
+        "label": "Taxi accessible",
+        "speech": "Réservons un taxi accessible et spacieux."
+      },
+      "l3-tr-traintimes": {
+        "label": "Horaires transport",
+        "speech": "Vérifions les horaires hors des heures de pointe."
+      },
+      "l3-tr-wherelift": {
+        "label": "Où est l’ascenseur ?",
+        "speech": "Excusez-moi, où se trouve l’ascenseur accessible ?"
+      },
+      "l3-in-cooking": {
+        "label": "Cuisine et recettes",
+        "speech": "Choisissons une bonne recette à préparer ensemble."
+      },
+      "rep-topicchange": {
+        "label": "Autre sujet",
+        "speech": "En fait, je voudrais parler d’un tout autre sujet."
+      },
+      "rep-dontfinish": {
+        "label": "Laissez-moi choisir",
+        "speech": "Attendez que l’appareil parle sans deviner trop tôt."
+      },
+      "rep-writechoice": {
+        "label": "Écrivez des choix",
+        "speech": "Écrivez deux ou trois options et je confirmerai."
+      },
+      "rep-understood": {
+        "label": "Je vous suis",
+        "speech": "Je comprends tout à fait, laissez-moi un instant pour répondre."
+      },
+      "l3-hc-drowsy": {
+        "label": "Médicament somnolent",
+        "speech": "Mon traitement me rend assez somnolent."
+      },
+      "l3-hc-bp": {
+        "label": "Prendre la tension",
+        "speech": "Pourrait-on vérifier ma tension artérielle ?"
+      },
+      "l3-hc-plan": {
+        "label": "Expliquer les soins",
+        "speech": "Merci de m’expliquer clairement le plan du jour."
+      },
+      "l3-hc-gpbook": {
+        "label": "Prendre rendez-vous",
+        "speech": "Il faut prendre un rendez-vous médical de suivi."
+      },
+      "l3-dn-wash": {
+        "label": "Laver mains/visage",
+        "speech": "J’aimerais me laver les mains et le visage."
+      },
+      "l3-dn-clothes": {
+        "label": "Vêtements propres",
+        "speech": "J’aimerais mettre des vêtements propres et confortables."
+      },
+      "l3-dn-nap": {
+        "label": "Courte pause",
+        "speech": "Laissez-moi fermer les yeux une demi-heure."
+      },
+      "l3-dn-bedready": {
+        "label": "Prêt à dormir",
+        "speech": "Je suis prêt à m’installer pour la nuit."
+      },
+      "l3-pe-situp": {
+        "label": "M’asseoir droit",
+        "speech": "Pouvez-vous m’aider à me redresser sur le fauteuil ?"
+      },
+      "l3-pe-pillow": {
+        "label": "Ajuster l’oreiller",
+        "speech": "Merci d’ajuster le coussin derrière mon dos."
+      },
+      "l3-pe-cold": {
+        "label": "J’ai froid / Plaid",
+        "speech": "J’ai un peu froid, puis-je avoir une couverture ?"
+      },
+      "l3-pe-warm": {
+        "label": "Trop chaud / Air",
+        "speech": "Il fait chaud ici, un peu d’air frais ferait du bien."
+      },
+      "l3-pe-lights": {
+        "label": "Tamiser la lumière",
+        "speech": "Peut-on adoucir la lumière ou régler les stores ?"
+      },
+      "l3-pe-phone": {
+        "label": "Mon téléphone",
+        "speech": "Passez-moi mon téléphone pour voir mes messages."
+      },
+      "l3-pe-device": {
+        "label": "Approcher l’écran",
+        "speech": "Placez l’écran AAC bien en face de moi."
+      },
+      "l3-rh-speech": {
+        "label": "Exercice de parole",
+        "speech": "Pratiquons mes exercices de langage et de mots."
+      },
+      "l3-rh-emgcal": {
+        "label": "Calibrer capteur EMG",
+        "speech": "Vérifions ensemble le seuil du capteur musculaire."
+      },
+      "l3-rh-physio": {
+        "label": "Rééducation du bras",
+        "speech": "Je suis prêt pour mes exercices du bras et de la main."
+      },
+      "l3-rh-slowpace": {
+        "label": "Pas à pas",
+        "speech": "Faisons cet exercice lentement, étape par étape."
+      },
+      "l3-rh-enough": {
+        "label": "Muscle fatigué",
+        "speech": "Mon avant-bras fatigue, passons au balayage ou au repos."
+      },
+      "l3-rh-proud": {
+        "label": "Bon progrès",
+        "speech": "C’était une séance vraiment productive aujourd’hui."
+      },
+      "l3-fs-yourday": {
+        "label": "Raconte ta semaine",
+        "speech": "Raconte-moi ta semaine, j’aime beaucoup t’écouter."
+      },
+      "l3-fs-disagree": {
+        "label": "Avis différent",
+        "speech": "Je vois les choses autrement, discutons-en."
+      },
+      "l3-fs-quietco": {
+        "label": "Présence calme",
+        "speech": "Je fatigue pour parler, mais ta présence me fait du bien."
+      },
+      "l3-fs-onevoice": {
+        "label": "Une voix à la fois",
+        "speech": "C’est plus facile quand une seule personne parle à la fois."
+      },
+      "l3-fs-goodbye": {
+        "label": "Bon retour",
+        "speech": "Merci de ta visite, bon retour et à très bientôt."
+      },
+      "l3-fw-good": {
+        "label": "Calme et serein",
+        "speech": "Je me sens calme et stable aujourd’hui."
+      },
+      "l3-fw-frust": {
+        "label": "Frustré par les mots",
+        "speech": "Je sais ce que je veux dire, seuls les mots bloquent."
+      },
+      "l3-fw-overwhelm": {
+        "label": "Besoin de calme",
+        "speech": "C’est un peu trop d’un coup, ralentissons ensemble."
+      },
+      "l3-fw-intellect": {
+        "label": "Je comprends tout",
+        "speech": "Je comprends tout ce que vous dites, il me faut juste du temps."
+      },
+      "l3-ll-news": {
+        "label": "Actualités du jour",
+        "speech": "J’aimerais écouter ou lire les actualités du jour."
+      },
+      "l3-ll-podcast": {
+        "label": "Podcast / Livre audio",
+        "speech": "Mets un épisode de mon podcast ou livre audio."
+      },
+      "l3-ll-window": {
+        "label": "Près de la fenêtre",
+        "speech": "J’aimerais m’asseoir près de la fenêtre."
+      },
+      "l3-ll-parkbench": {
+        "label": "Parc ou jardin",
+        "speech": "Allons nous asseoir au jardin ou dans le parc."
+      },
+      "l3-ll-schedule": {
+        "label": "Programme du jour",
+        "speech": "Quelle est la prochaine étape de mon programme ?"
+      },
+      "l3-ll-photos": {
+        "label": "Voir des photos",
+        "speech": "Regardons ensemble des photos récentes."
+      },
+      "l3-ll-privacy": {
+        "label": "Moment seul",
+        "speech": "J’aimerais vingt minutes de calme seul."
+      },
+      "l3-hm-parcel": {
+        "label": "Courrier ou colis",
+        "speech": "Est-ce qu’un colis ou du courrier est arrivé ?"
+      },
+      "l3-hm-tidytable": {
+        "label": "Dégager la table",
+        "speech": "Pourrait-on débarrasser un peu cette table ?"
+      },
+      "l3-in-photoart": {
+        "label": "Art et photo",
+        "speech": "J’aime regarder la photographie, le design et l’art."
+      },
+      "l3-in-gardening": {
+        "label": "Plantes et jardin",
+        "speech": "Allons voir les plantes sur le balcon."
+      }
+    },
+    "l2": {
+      "l2-qt-repair": {
+        "label": "Réparation du Dialogue",
+        "shortLabel": "Clarifier"
+      },
+      "l2-dn-shopping": {
+        "label": "Achats et Paiements",
+        "shortLabel": "Achats"
+      },
+      "l2-dn-home": {
+        "label": "Maison et Quotidien",
+        "shortLabel": "Maison"
+      },
+      "l2-fs-relationships": {
+        "label": "Proches et Relations",
+        "shortLabel": "Liens"
+      },
+      "l2-fs-community": {
+        "label": "Sorties et Rencontres",
+        "shortLabel": "Sorties"
+      },
+      "l2-fw-autonomy": {
+        "label": "Autonomie et Choix",
+        "shortLabel": "Mes Choix"
+      },
+      "l2-ll-travel": {
+        "label": "Déplacements et Voyages",
+        "shortLabel": "Transports"
+      },
+      "l2-ll-interests": {
+        "label": "Loisirs et Passions",
+        "shortLabel": "Intérêts"
+      },
+      "l2-qt-responses": {
+        "label": "Oui / Non",
+        "shortLabel": "Oui / Non"
+      },
+      "l2-qt-pacing": {
+        "label": "Rythme et Aide",
+        "shortLabel": "Rythme et Aide"
+      },
+      "l2-hc-symptoms": {
+        "label": "Symptômes",
+        "shortLabel": "Symptômes"
+      },
+      "l2-hc-medication": {
+        "label": "Médicaments",
+        "shortLabel": "Médicaments"
+      },
+      "l2-hc-careteam": {
+        "label": "Équipe Soins",
+        "shortLabel": "Équipe Soins"
+      },
+      "l2-dn-drink-food": {
+        "label": "Boire et Repas",
+        "shortLabel": "Boire et Repas"
+      },
+      "l2-dn-personal": {
+        "label": "Hygiène",
+        "shortLabel": "Hygiène"
+      },
+      "l2-dn-sleep": {
+        "label": "Sommeil",
+        "shortLabel": "Sommeil"
+      },
+      "l2-pe-posture": {
+        "label": "Posture et Bras",
+        "shortLabel": "Posture et Bras"
+      },
+      "l2-pe-room": {
+        "label": "Confort Pièce",
+        "shortLabel": "Confort Pièce"
+      },
+      "l2-pe-items": {
+        "label": "Mes Objets",
+        "shortLabel": "Mes Objets"
+      },
+      "l2-rh-session": {
+        "label": "Exercices",
+        "shortLabel": "Exercices"
+      },
+      "l2-rh-goals": {
+        "label": "Objectifs",
+        "shortLabel": "Objectifs"
+      },
+      "l2-fs-greetings": {
+        "label": "Salutations",
+        "shortLabel": "Salutations"
+      },
+      "l2-fs-dialogue": {
+        "label": "Opinions",
+        "shortLabel": "Opinions"
+      },
+      "l2-fs-quiet": {
+        "label": "Au revoir",
+        "shortLabel": "Au revoir"
+      },
+      "l2-fw-state": {
+        "label": "Mon Moral",
+        "shortLabel": "Mon Moral"
+      },
+      "l2-fw-aphasia": {
+        "label": "Guide Aphasie",
+        "shortLabel": "Guide Aphasie"
+      },
+      "l2-ll-media": {
+        "label": "Musique et Actus",
+        "shortLabel": "Musique et Actus"
+      },
+      "l2-ll-outdoors": {
+        "label": "Extérieur",
+        "shortLabel": "Extérieur"
+      },
+      "l2-ll-routine": {
+        "label": "Agenda",
+        "shortLabel": "Agenda"
+      }
+    },
+    "l4": {
+      "l4-softer": {
+        "label": "Forme polie",
+        "prefix": "Dès que vous aurez un moment, "
+      },
+      "l4-urgent": {
+        "label": "Important maintenant",
+        "prefix": "C’est important maintenant : "
+      },
+      "l4-discuss": {
+        "label": "En discuter",
+        "suffix": " Pouvons-nous en discuter ensemble ?"
+      }
     }
   },
   "de": {
     "l1": {
-      "l1-quick-talk": { "label": "Schnellantwort", "shortLabel": "Schnell", "subtitle": "Direkte Antworten & Tempo" },
-      "l1-healthcare": { "label": "Gesundheit", "shortLabel": "Gesundheit", "subtitle": "Schmerzen, Symptome & Pflege" },
-      "l1-daily-needs": { "label": "Alltagsbedarf", "shortLabel": "Alltag", "subtitle": "Trinken, Essen & Ruhe" },
-      "l1-positioning": { "label": "Haltung & Raum", "shortLabel": "Haltung", "subtitle": "Sitzposition, Arm & Licht" },
-      "l1-rehab": { "label": "Therapie & Reha", "shortLabel": "Therapie", "subtitle": "Logopädie, Physio & Ziele" },
-      "l1-family-social": { "label": "Familie & Soziales", "shortLabel": "Familie", "subtitle": "Besuch & Gespräche" },
-      "l1-feelings": { "label": "Befinden & Wahl", "shortLabel": "Befinden", "subtitle": "Gefühle & Aphasie-Hinweise" },
-      "l1-leisure-life": { "label": "Meine Welt", "shortLabel": "Meine Welt", "subtitle": "Musik, Natur & Tagesplan" }
+      "l1-quick-talk": {
+        "label": "Schnellantwort",
+        "shortLabel": "Schnell",
+        "subtitle": "Direkte Antworten & Tempo"
+      },
+      "l1-healthcare": {
+        "label": "Gesundheit",
+        "shortLabel": "Gesundheit",
+        "subtitle": "Schmerzen, Symptome & Pflege"
+      },
+      "l1-daily-needs": {
+        "label": "Alltagsbedarf",
+        "shortLabel": "Alltag",
+        "subtitle": "Trinken, Essen & Ruhe"
+      },
+      "l1-positioning": {
+        "label": "Haltung & Raum",
+        "shortLabel": "Haltung",
+        "subtitle": "Sitzposition, Arm & Licht"
+      },
+      "l1-rehab": {
+        "label": "Therapie & Reha",
+        "shortLabel": "Therapie",
+        "subtitle": "Logopädie, Physio & Ziele"
+      },
+      "l1-family-social": {
+        "label": "Familie & Soziales",
+        "shortLabel": "Familie",
+        "subtitle": "Besuch & Gespräche"
+      },
+      "l1-feelings": {
+        "label": "Befinden & Wahl",
+        "shortLabel": "Befinden",
+        "subtitle": "Gefühle & Aphasie-Hinweise"
+      },
+      "l1-leisure-life": {
+        "label": "Meine Welt",
+        "shortLabel": "Meine Welt",
+        "subtitle": "Musik, Natur & Tagesplan"
+      }
     },
     "phrases": {
-      "l3-qt-yes": { "label": "Ja, bitte", "speech": "Ja, das passt für mich." },
-      "l3-qt-no": { "label": "Nein / Pause", "speech": "Nein danke, bitte kurz pausieren." },
-      "l3-qt-wait": { "label": "Einen Moment", "speech": "Bitte warten Sie kurz, während ich auswähle." },
-      "l3-qt-help": { "label": "Bitte helfen", "speech": "Könnten Sie mir kurz helfen?" },
-      "rep-time": { "label": "Zeit lassen", "speech": "Bitte geben Sie mir einen Moment — ich weiß, was ich sagen will." },
-      "rep-scratch": { "label": "Falsche Auswahl", "speech": "Entschuldigung, ich habe die falsche Option gewählt." },
-      "rep-yesno": { "label": "Ja/Nein-Frage", "speech": "Können Sie mir eine direkte Ja-oder-Nein-Frage stellen?" },
-      "rep-slower": { "label": "Langsamer sprechen", "speech": "Ich verstehe Sie, bitte sprechen Sie etwas langsamer." }
+      "l3-qt-yes": {
+        "label": "Ja, bitte",
+        "speech": "Ja, das passt für mich."
+      },
+      "l3-qt-no": {
+        "label": "Nein / Pause",
+        "speech": "Nein danke, bitte kurz pausieren."
+      },
+      "l3-qt-wait": {
+        "label": "Einen Moment",
+        "speech": "Bitte warten Sie kurz, während ich auswähle."
+      },
+      "l3-qt-help": {
+        "label": "Bitte helfen",
+        "speech": "Könnten Sie mir kurz helfen?"
+      },
+      "rep-time": {
+        "label": "Zeit lassen",
+        "speech": "Bitte geben Sie mir einen Moment — ich weiß, was ich sagen will."
+      },
+      "rep-scratch": {
+        "label": "Falsche Auswahl",
+        "speech": "Entschuldigung, ich habe die falsche Option gewählt."
+      },
+      "rep-yesno": {
+        "label": "Ja/Nein-Frage",
+        "speech": "Können Sie mir eine direkte Ja-oder-Nein-Frage stellen?"
+      },
+      "rep-slower": {
+        "label": "Langsamer sprechen",
+        "speech": "Ich verstehe Sie, bitte sprechen Sie etwas langsamer."
+      },
+      "l3-qt-maybe": {
+        "label": "Noch unsicher",
+        "speech": "Ich bin noch nicht sicher, ich überlege kurz."
+      },
+      "l3-qt-thanks": {
+        "label": "Vielen Dank",
+        "speech": "Danke, ich schätze Ihre Geduld sehr."
+      },
+      "l3-qt-repeat": {
+        "label": "Bitte wiederholen",
+        "speech": "Könnten Sie das eben Gesagte bitte wiederholen?"
+      },
+      "l3-hc-pain": {
+        "label": "Ich habe Schmerzen",
+        "speech": "Ich habe gerade Schmerzen oder Beschwerden."
+      },
+      "l3-hc-dizzy": {
+        "label": "Schwindelig",
+        "speech": "Mir ist schwindelig, bitte bleiben Sie bei mir."
+      },
+      "l3-hc-meddue": {
+        "label": "Medikamentenzeit?",
+        "speech": "Wann ist meine nächste Dosis fällig?"
+      },
+      "l3-hc-nurse": {
+        "label": "Pflege rufen",
+        "speech": "Bitte rufen Sie die Pflegekraft oder Ärztin."
+      },
+      "l3-dn-water": {
+        "label": "Wasser, bitte",
+        "speech": "Könnte ich bitte etwas Wasser bekommen?"
+      },
+      "l3-dn-tea": {
+        "label": "Tee oder Kaffee",
+        "speech": "Eine warme Tasse Tee oder Kaffee wäre schön."
+      },
+      "l3-dn-hungry": {
+        "label": "Ich habe Hunger",
+        "speech": "Ich bekomme Hunger - wann gibt es Essen?"
+      },
+      "l3-dn-restroom": {
+        "label": "Zur Toilette",
+        "speech": "Ich muss bald zur Toilette."
+      },
+      "l3-dn-tired": {
+        "label": "Ausruhen / Hinlegen",
+        "speech": "Ich bin erschöpft und möchte mich hinlegen."
+      },
+      "l3-pe-arm": {
+        "label": "Arm abstützen",
+        "speech": "Bitte stützen Sie meinen Unterarm auf dem Kissen ab."
+      },
+      "l3-pe-glasses": {
+        "label": "Meine Brille",
+        "speech": "Reichen Sie mir bitte meine Brille?"
+      },
+      "l3-fs-hello": {
+        "label": "Schön dich zu sehen",
+        "speech": "Es freut mich sehr, dich heute zu sehen."
+      },
+      "l3-fs-agree": {
+        "label": "Ich stimme zu",
+        "speech": "Da stimme ich dir vollkommen zu."
+      },
+      "l3-fs-decide": {
+        "label": "Mitentscheiden",
+        "speech": "Bitte beziehen Sie mich direkt in die Entscheidung ein."
+      },
+      "l3-ll-music": {
+        "label": "Musik oder Radio",
+        "speech": "Können wir meine Lieblingsmusik einschalten?"
+      },
+      "l3-ll-walk": {
+        "label": "Kurzer Spaziergang",
+        "speech": "Gehen wir zehn Minuten an die frische Luft?"
+      },
+      "l3-qt-definitely": {
+        "label": "Auf jeden Fall",
+        "speech": "Ja, auf jeden Fall, bitte weiter."
+      },
+      "l3-qt-works": {
+        "label": "Passt mir gut",
+        "speech": "Das passt mir sehr gut."
+      },
+      "l3-qt-rathernot": {
+        "label": "Lieber nicht",
+        "speech": "Das möchte ich jetzt lieber nicht."
+      },
+      "l3-qt-finish": {
+        "label": "Ausreden lassen",
+        "speech": "Bitte lassen Sie mich meinen Gedanken beenden."
+      },
+      "l3-qt-toofast": {
+        "label": "Zu schnell",
+        "speech": "Das Gespräch geht mir gerade etwas zu schnell."
+      },
+      "l3-qt-onequestion": {
+        "label": "Nur eine Frage",
+        "speech": "Bitte stellen Sie mir nur eine Frage auf einmal."
+      },
+      "l3-qr-wrongbtn": {
+        "label": "Falsche Taste",
+        "speech": "Bitte ignorieren, ich habe mich verklickt."
+      },
+      "l3-qr-notmeant": {
+        "label": "Anders gemeint",
+        "speech": "So meinte ich das nicht, ich kläre es kurz."
+      },
+      "l3-qr-twochoices": {
+        "label": "Zwei Optionen",
+        "speech": "Können Sie es auf zwei klare Optionen eingrenzen?"
+      },
+      "l3-qr-lookscreen": {
+        "label": "Bildschirm lesen",
+        "speech": "Bitte schauen Sie direkt auf meinen Bildschirm."
+      },
+      "l3-hc-sharppain": {
+        "label": "Schmerz Bewegung",
+        "speech": "Bei Bewegung zieht ein stechender Schmerz hinein."
+      },
+      "l3-hc-painmed": {
+        "label": "Schmerzmittel",
+        "speech": "Könnte ich etwas gegen die Schmerzen bekommen?"
+      },
+      "l3-dn-shower": {
+        "label": "Warm duschen",
+        "speech": "Ich würde heute gern warm duschen."
+      },
+      "l3-sh-groceries": {
+        "label": "Einkaufsliste",
+        "speech": "Lass uns die Einkaufsliste für diese Woche schreiben."
+      },
+      "l3-sh-pickmyself": {
+        "label": "Selbst aussuchen",
+        "speech": "Ich möchte am Regal selbst auswählen."
+      },
+      "l3-sh-checkprice": {
+        "label": "Preis prüfen",
+        "speech": "Wie viel kostet dieser Artikel?"
+      },
+      "l3-sh-paycard": {
+        "label": "Mit Karte zahlen",
+        "speech": "Ich zahle kontaktlos mit Karte oder Telefon."
+      },
+      "l3-hm-doorlock": {
+        "label": "Haustür prüfen",
+        "speech": "Bitte prüfen Sie, ob die Haustür abgeschlossen ist."
+      },
+      "l3-fs-howwork": {
+        "label": "Wie läuft Arbeit?",
+        "speech": "Wie läuft es bei dir in letzter Zeit beruflich?"
+      },
+      "l3-rl-thankyouhere": {
+        "label": "Danke fürs Dasein",
+        "speech": "Danke, dass du mir in dieser Zeit beistehst."
+      },
+      "l3-rl-sitclose": {
+        "label": "Setz dich nah",
+        "speech": "Setz dich bitte einen Moment nah zu mir."
+      },
+      "l3-rl-howyouholding": {
+        "label": "Wie geht es dir?",
+        "speech": "Wie hältst du durch? Du trägst gerade sehr viel."
+      },
+      "l3-cm-coffeemeet": {
+        "label": "Kaffee treffen",
+        "speech": "Treffen wir uns in einem ruhigen Café auf einen Kaffee."
+      },
+      "l3-cm-quiettable": {
+        "label": "Ruhiger Tisch",
+        "speech": "Können wir um einen ruhigen Eckplatz bitten?"
+      },
+      "l3-cm-ordermyself": {
+        "label": "Ich bestelle selbst",
+        "speech": "Ich möchte meine Bestellung selbst aufgeben."
+      },
+      "l3-fw-mindsharp": {
+        "label": "Klarer Verstand",
+        "speech": "Aphasie betrifft nur die Wörter, nicht meinen Verstand."
+      },
+      "l3-fw-adulttone": {
+        "label": "Normaler Tonfall",
+        "speech": "Bitte sprechen Sie in normalem Ton auf Augenhöhe mit mir."
+      },
+      "l3-au-mydecision": {
+        "label": "Meine Entscheidung",
+        "speech": "Das ist meine eigene persönliche Entscheidung."
+      },
+      "l3-au-trymyself": {
+        "label": "Selbst versuchen",
+        "speech": "Bitte lassen Sie es mich erst selbst versuchen."
+      },
+      "l3-au-askbefore": {
+        "label": "Vorher fragen",
+        "speech": "Bitte fragen Sie mich, bevor Sie meinen Stuhl bewegen."
+      },
+      "l3-tr-accesstaxi": {
+        "label": "Barrierefreies Taxi",
+        "speech": "Buchen wir ein geräumiges, barrierefreies Taxi."
+      },
+      "l3-tr-traintimes": {
+        "label": "Fahrplan prüfen",
+        "speech": "Prüfen wir die Bahnzeiten außerhalb der Stoßzeit."
+      },
+      "l3-tr-wherelift": {
+        "label": "Wo ist der Aufzug?",
+        "speech": "Entschuldigung, wo ist der nächste Aufzug?"
+      },
+      "l3-in-cooking": {
+        "label": "Kochen & Rezepte",
+        "speech": "Suchen wir uns ein schönes Rezept zum Kochen aus."
+      },
+      "rep-topicchange": {
+        "label": "Anderes Thema",
+        "speech": "Eigentlich möchte ich über ein anderes Thema sprechen."
+      },
+      "rep-dontfinish": {
+        "label": "Mich wählen lassen",
+        "speech": "Bitte warten Sie die Sprachausgabe ab, ohne zu raten."
+      },
+      "rep-writechoice": {
+        "label": "Optionen aufschreiben",
+        "speech": "Schreiben Sie zwei bis drei Optionen auf, ich bestätige."
+      },
+      "rep-understood": {
+        "label": "Ich verstehe Sie",
+        "speech": "Ich verstehe genau, was Sie meinen - kleiner Moment."
+      },
+      "l3-hc-drowsy": {
+        "label": "Macht müde",
+        "speech": "Mein Medikament macht mich ziemlich schläfrig."
+      },
+      "l3-hc-bp": {
+        "label": "Blutdruck messen",
+        "speech": "Könnten wir meinen Blutdruck messen?"
+      },
+      "l3-hc-plan": {
+        "label": "Behandlungsplan",
+        "speech": "Bitte erklären Sie mir den heutigen Plan verständlich."
+      },
+      "l3-hc-gpbook": {
+        "label": "Arzttermin buchen",
+        "speech": "Wir müssen einen Kontrolltermin vereinbaren."
+      },
+      "l3-dn-wash": {
+        "label": "Hände & Gesicht",
+        "speech": "Ich möchte mir Hände und Gesicht waschen."
+      },
+      "l3-dn-clothes": {
+        "label": "Frische Kleidung",
+        "speech": "Ich möchte saubere, bequeme Kleidung anziehen."
+      },
+      "l3-dn-nap": {
+        "label": "Kurze Ruhepause",
+        "speech": "Ich möchte eine halbe Stunde die Augen schließen."
+      },
+      "l3-dn-bedready": {
+        "label": "Bereit fürs Bett",
+        "speech": "Ich bin bereit, mich für die Nacht schlafen zu legen."
+      },
+      "l3-pe-situp": {
+        "label": "Aufrechter sitzen",
+        "speech": "Können Sie mir helfen, aufrechter zu sitzen?"
+      },
+      "l3-pe-pillow": {
+        "label": "Kissen richten",
+        "speech": "Bitte richten Sie das Kissen hinter meinem Rücken."
+      },
+      "l3-pe-cold": {
+        "label": "Mir ist kühl",
+        "speech": "Mir ist kalt, könnte ich eine Decke bekommen?"
+      },
+      "l3-pe-warm": {
+        "label": "Zu warm / Luft",
+        "speech": "Es ist warm hier, frische Luft wäre angenehm."
+      },
+      "l3-pe-lights": {
+        "label": "Licht anpassen",
+        "speech": "Können wir das Licht etwas dimmen?"
+      },
+      "l3-pe-phone": {
+        "label": "Mein Telefon",
+        "speech": "Reichen Sie mir bitte mein Handy für Nachrichten."
+      },
+      "l3-pe-device": {
+        "label": "AAC-Gerät näher",
+        "speech": "Bitte stellen Sie den AAC-Bildschirm gut sichtbar hin."
+      },
+      "l3-rh-speech": {
+        "label": "Sprachtraining",
+        "speech": "Lassen Sie uns meine Sprachübungen machen."
+      },
+      "l3-rh-emgcal": {
+        "label": "EMG prüfen",
+        "speech": "Prüfen wir gemeinsam meine Muskelsensor-Schwelle."
+      },
+      "l3-rh-physio": {
+        "label": "Arm- & Handübung",
+        "speech": "Ich bin bereit für meine Arm- und Greifübungen."
+      },
+      "l3-rh-slowpace": {
+        "label": "Schritt für Schritt",
+        "speech": "Gehen wir diese Übung langsam Schritt für Schritt an."
+      },
+      "l3-rh-enough": {
+        "label": "Muskel ermüdet",
+        "speech": "Mein Unterarm ermüdet, wechseln wir in den Scan-Modus."
+      },
+      "l3-rh-proud": {
+        "label": "Guter Fortschritt",
+        "speech": "Das war heute eine sehr gute Trainingseinheit."
+      },
+      "l3-fs-yourday": {
+        "label": "Erzähl von dir",
+        "speech": "Erzähl mir von deiner Woche, ich höre gern zu."
+      },
+      "l3-fs-disagree": {
+        "label": "Sehe ich anders",
+        "speech": "Das sehe ich anders, lassen Sie uns darüber reden."
+      },
+      "l3-fs-quietco": {
+        "label": "Ruhige Gesellschaft",
+        "speech": "Sprechen strengt an, aber bleib gern ruhig bei mir."
+      },
+      "l3-fs-onevoice": {
+        "label": "Einer nach dem anderen",
+        "speech": "Es hilft mir sehr, wenn immer nur eine Person spricht."
+      },
+      "l3-fs-goodbye": {
+        "label": "Gute Heimreise",
+        "speech": "Danke für den Besuch, komm gut nach Hause!"
+      },
+      "l3-fw-good": {
+        "label": "Ruhig und stabil",
+        "speech": "Ich fühle mich heute ruhig und ausgeglichen."
+      },
+      "l3-fw-frust": {
+        "label": "Wortfindung nervt",
+        "speech": "Ich weiß genau, was ich meine, nur die Worte fehlen."
+      },
+      "l3-fw-overwhelm": {
+        "label": "Brauche Ruhe",
+        "speech": "Es ist gerade etwas viel, machen wir langsamer."
+      },
+      "l3-fw-intellect": {
+        "label": "Verstehe alles",
+        "speech": "Ich verstehe alles klar, ich brauche nur Zeit zum Antworten."
+      },
+      "l3-ll-news": {
+        "label": "Nachrichten heute",
+        "speech": "Ich möchte die heutigen Nachrichten hören oder lesen."
+      },
+      "l3-ll-podcast": {
+        "label": "Podcast / Hörbuch",
+        "speech": "Starte bitte eine Folge meines Podcasts oder Hörbuchs."
+      },
+      "l3-ll-window": {
+        "label": "Am Fenster sitzen",
+        "speech": "Ich würde gern am Fenster sitzen und hinausschauen."
+      },
+      "l3-ll-parkbench": {
+        "label": "Park oder Garten",
+        "speech": "Setzen wir uns auf eine Bank im Park oder Garten."
+      },
+      "l3-ll-schedule": {
+        "label": "Tagesablauf heute",
+        "speech": "Was steht heute als Nächstes auf meinem Plan?"
+      },
+      "l3-ll-photos": {
+        "label": "Fotos anschauen",
+        "speech": "Schauen wir uns gemeinsam aktuelle Fotos an."
+      },
+      "l3-ll-privacy": {
+        "label": "Zeit für mich",
+        "speech": "Ich hätte gern zwanzig Minuten Ruhe für mich allein."
+      },
+      "l3-hm-parcel": {
+        "label": "Post oder Paket",
+        "speech": "Ist heute Post oder ein Paket angekommen?"
+      },
+      "l3-hm-tidytable": {
+        "label": "Tisch freiräumen",
+        "speech": "Könnten wir diesen Tisch etwas freiräumen?"
+      },
+      "l3-in-photoart": {
+        "label": "Kunst & Fotografie",
+        "speech": "Ich schaue mir gern Fotografie, Design und Kunst an."
+      },
+      "l3-in-gardening": {
+        "label": "Pflanzen & Balkon",
+        "speech": "Schauen wir nach den Pflanzen auf dem Balkon."
+      }
+    },
+    "l2": {
+      "l2-qt-repair": {
+        "label": "Gesprächsreparatur",
+        "shortLabel": "Klären"
+      },
+      "l2-dn-shopping": {
+        "label": "Einkauf & Zahlung",
+        "shortLabel": "Einkauf"
+      },
+      "l2-dn-home": {
+        "label": "Haushalt & Zuhause",
+        "shortLabel": "Haushalt"
+      },
+      "l2-fs-relationships": {
+        "label": "Partner, Familie & Freunde",
+        "shortLabel": "Beziehungen"
+      },
+      "l2-fs-community": {
+        "label": "Ausgehen & Treffen",
+        "shortLabel": "Treffen"
+      },
+      "l2-fw-autonomy": {
+        "label": "Autonomie & Entscheidungen",
+        "shortLabel": "Autonomie"
+      },
+      "l2-ll-travel": {
+        "label": "Reisen & Verkehr",
+        "shortLabel": "Unterwegs"
+      },
+      "l2-ll-interests": {
+        "label": "Hobbys & Interessen",
+        "shortLabel": "Interessen"
+      },
+      "l2-qt-responses": {
+        "label": "Ja / Nein",
+        "shortLabel": "Ja / Nein"
+      },
+      "l2-qt-pacing": {
+        "label": "Tempo & Hilfe",
+        "shortLabel": "Tempo & Hilfe"
+      },
+      "l2-hc-symptoms": {
+        "label": "Symptome",
+        "shortLabel": "Symptome"
+      },
+      "l2-hc-medication": {
+        "label": "Medikamente",
+        "shortLabel": "Medikamente"
+      },
+      "l2-hc-careteam": {
+        "label": "Ärzteteam",
+        "shortLabel": "Ärzteteam"
+      },
+      "l2-dn-drink-food": {
+        "label": "Essen & Trinken",
+        "shortLabel": "Essen & Trinken"
+      },
+      "l2-dn-personal": {
+        "label": "Körperpflege",
+        "shortLabel": "Körperpflege"
+      },
+      "l2-dn-sleep": {
+        "label": "Schlaf & Ruhe",
+        "shortLabel": "Schlaf & Ruhe"
+      },
+      "l2-pe-posture": {
+        "label": "Haltung & Arm",
+        "shortLabel": "Haltung & Arm"
+      },
+      "l2-pe-room": {
+        "label": "Raumklima",
+        "shortLabel": "Raumklima"
+      },
+      "l2-pe-items": {
+        "label": "Gegenstände",
+        "shortLabel": "Gegenstände"
+      },
+      "l2-rh-session": {
+        "label": "Übungen",
+        "shortLabel": "Übungen"
+      },
+      "l2-rh-goals": {
+        "label": "Ziele",
+        "shortLabel": "Ziele"
+      },
+      "l2-fs-greetings": {
+        "label": "Begrüßung",
+        "shortLabel": "Begrüßung"
+      },
+      "l2-fs-dialogue": {
+        "label": "Meinungen",
+        "shortLabel": "Meinungen"
+      },
+      "l2-fs-quiet": {
+        "label": "Abschied",
+        "shortLabel": "Abschied"
+      },
+      "l2-fw-state": {
+        "label": "Stimmung",
+        "shortLabel": "Stimmung"
+      },
+      "l2-fw-aphasia": {
+        "label": "Aphasie-Hilfe",
+        "shortLabel": "Aphasie-Hilfe"
+      },
+      "l2-ll-media": {
+        "label": "Musik & News",
+        "shortLabel": "Musik & News"
+      },
+      "l2-ll-outdoors": {
+        "label": "Draußen",
+        "shortLabel": "Draußen"
+      },
+      "l2-ll-routine": {
+        "label": "Tagesplan",
+        "shortLabel": "Tagesplan"
+      }
+    },
+    "l4": {
+      "l4-softer": {
+        "label": "Höflich & ruhig",
+        "prefix": "Wenn Sie kurz Zeit haben: "
+      },
+      "l4-urgent": {
+        "label": "Jetzt wichtig",
+        "prefix": "Das ist gerade dringend: "
+      },
+      "l4-discuss": {
+        "label": "Gemeinsam klären",
+        "suffix": " Können wir das gemeinsam besprechen?"
+      }
     }
   },
   "pt": {
     "l1": {
-      "l1-quick-talk": { "label": "Fala Rápida", "shortLabel": "Rápido", "subtitle": "Respostas imediatas e ritmo" },
-      "l1-healthcare": { "label": "Saúde e Corpo", "shortLabel": "Saúde", "subtitle": "Dor, sintomas e medicação" },
-      "l1-daily-needs": { "label": "Dia a Dia", "shortLabel": "Dia a Dia", "subtitle": "Água, refeições e descanso" },
-      "l1-positioning": { "label": "Postura e Quarto", "shortLabel": "Postura", "subtitle": "Apoio do braço, luz e itens" },
-      "l1-rehab": { "label": "Terapia e Reab", "shortLabel": "Terapia", "subtitle": "Fono, fisio e metas" },
-      "l1-family-social": { "label": "Família e Social", "shortLabel": "Família", "subtitle": "Visitas e conversas" },
-      "l1-feelings": { "label": "Bem-estar", "shortLabel": "Bem-estar", "subtitle": "Emoções e apoio à afasia" },
-      "l1-leisure-life": { "label": "Meu Mundo", "shortLabel": "Meu Mundo", "subtitle": "Música, janela e rotina" }
+      "l1-quick-talk": {
+        "label": "Fala Rápida",
+        "shortLabel": "Rápido",
+        "subtitle": "Respostas imediatas e ritmo"
+      },
+      "l1-healthcare": {
+        "label": "Saúde e Corpo",
+        "shortLabel": "Saúde",
+        "subtitle": "Dor, sintomas e medicação"
+      },
+      "l1-daily-needs": {
+        "label": "Dia a Dia",
+        "shortLabel": "Dia a Dia",
+        "subtitle": "Água, refeições e descanso"
+      },
+      "l1-positioning": {
+        "label": "Postura e Quarto",
+        "shortLabel": "Postura",
+        "subtitle": "Apoio do braço, luz e itens"
+      },
+      "l1-rehab": {
+        "label": "Terapia e Reab",
+        "shortLabel": "Terapia",
+        "subtitle": "Fono, fisio e metas"
+      },
+      "l1-family-social": {
+        "label": "Família e Social",
+        "shortLabel": "Família",
+        "subtitle": "Visitas e conversas"
+      },
+      "l1-feelings": {
+        "label": "Bem-estar",
+        "shortLabel": "Bem-estar",
+        "subtitle": "Emoções e apoio à afasia"
+      },
+      "l1-leisure-life": {
+        "label": "Meu Mundo",
+        "shortLabel": "Meu Mundo",
+        "subtitle": "Música, janela e rotina"
+      }
     },
     "phrases": {
-      "l3-qt-yes": { "label": "Sim, por favor", "speech": "Sim, concordo com isso." },
-      "l3-qt-no": { "label": "Não / Pausa", "speech": "Não obrigado, vamos pausar." },
-      "l3-qt-wait": { "label": "Um momento", "speech": "Aguarde um momento enquanto escolho." },
-      "l3-qt-help": { "label": "Preciso de ajuda", "speech": "Poderia me ajudar com algo aqui perto?" },
-      "rep-time": { "label": "Dê-me tempo", "speech": "Por favor aguarde um instante — sei o que quero dizer." },
-      "rep-scratch": { "label": "Opção errada", "speech": "Desculpe, selecionei a opção errada." },
-      "rep-yesno": { "label": "Pergunte Sim / Não", "speech": "Pode me fazer uma pergunta simples de sim ou não?" },
-      "rep-slower": { "label": "Fale mais devagar", "speech": "Eu compreendo, apenas fale um pouco mais devagar." }
+      "l3-qt-yes": {
+        "label": "Sim, por favor",
+        "speech": "Sim, concordo com isso."
+      },
+      "l3-qt-no": {
+        "label": "Não / Pausa",
+        "speech": "Não obrigado, vamos pausar."
+      },
+      "l3-qt-wait": {
+        "label": "Um momento",
+        "speech": "Aguarde um momento enquanto escolho."
+      },
+      "l3-qt-help": {
+        "label": "Preciso de ajuda",
+        "speech": "Poderia me ajudar com algo aqui perto?"
+      },
+      "rep-time": {
+        "label": "Dê-me tempo",
+        "speech": "Por favor aguarde um instante — sei o que quero dizer."
+      },
+      "rep-scratch": {
+        "label": "Opção errada",
+        "speech": "Desculpe, selecionei a opção errada."
+      },
+      "rep-yesno": {
+        "label": "Pergunte Sim / Não",
+        "speech": "Pode me fazer uma pergunta simples de sim ou não?"
+      },
+      "rep-slower": {
+        "label": "Fale mais devagar",
+        "speech": "Eu compreendo, apenas fale um pouco mais devagar."
+      },
+      "l3-qt-maybe": {
+        "label": "Ainda não sei",
+        "speech": "Ainda não tenho certeza, deixe-me pensar."
+      },
+      "l3-qt-thanks": {
+        "label": "Muito obrigado",
+        "speech": "Obrigado, agradeço sua paciência."
+      },
+      "l3-qt-repeat": {
+        "label": "Pode repetir?",
+        "speech": "Poderia repetir o que acabou de perguntar?"
+      },
+      "l3-hc-pain": {
+        "label": "Estou com dor",
+        "speech": "Estou sentindo dor ou desconforto agora."
+      },
+      "l3-hc-dizzy": {
+        "label": "Tonto / Instável",
+        "speech": "Estou tonto, fique perto de mim por favor."
+      },
+      "l3-hc-meddue": {
+        "label": "Hora do remédio",
+        "speech": "Podemos ver o horário da próxima medicação?"
+      },
+      "l3-hc-nurse": {
+        "label": "Chamar enfermagem",
+        "speech": "Por favor chame a enfermagem ou o médico."
+      },
+      "l3-dn-water": {
+        "label": "Água, por favor",
+        "speech": "Poderia me dar um pouco de água, por favor?"
+      },
+      "l3-dn-tea": {
+        "label": "Chá ou café",
+        "speech": "Gostaria de uma xícara de chá ou café quente."
+      },
+      "l3-dn-hungry": {
+        "label": "Estou com fome",
+        "speech": "Estou com fome, quando é a próxima refeição?"
+      },
+      "l3-dn-restroom": {
+        "label": "Ir ao banheiro",
+        "speech": "Preciso usar o banheiro em breve."
+      },
+      "l3-dn-tired": {
+        "label": "Preciso descansar",
+        "speech": "Estou cansado e gostaria de me deitar."
+      },
+      "l3-pe-arm": {
+        "label": "Apoiar meu braço",
+        "speech": "Por favor apoie meu antebraço na almofada."
+      },
+      "l3-pe-glasses": {
+        "label": "Meus óculos",
+        "speech": "Pode me alcançar meus óculos, por favor?"
+      },
+      "l3-fs-hello": {
+        "label": "Bom ver você",
+        "speech": "É muito bom ver você hoje."
+      },
+      "l3-fs-agree": {
+        "label": "Eu concordo",
+        "speech": "Concordo plenamente com você."
+      },
+      "l3-fs-decide": {
+        "label": "Decidir juntos",
+        "speech": "Inclua-me diretamente nesta decisão."
+      },
+      "l3-ll-music": {
+        "label": "Música ou rádio",
+        "speech": "Podemos colocar minha música ou rádio favorita?"
+      },
+      "l3-ll-walk": {
+        "label": "Caminhada curta",
+        "speech": "Vamos dar uma volta de dez minutos lá fora?"
+      },
+      "l3-qt-definitely": {
+        "label": "Com certeza",
+        "speech": "Sim, com certeza, pode seguir."
+      },
+      "l3-qt-works": {
+        "label": "Serve para mim",
+        "speech": "Isso funciona bem para mim."
+      },
+      "l3-qt-rathernot": {
+        "label": "Prefiro não",
+        "speech": "Prefiro não fazer isso agora."
+      },
+      "l3-qt-finish": {
+        "label": "Deixe-me terminar",
+        "speech": "Aguarde por favor e deixe-me concluir a ideia."
+      },
+      "l3-qt-toofast": {
+        "label": "Muito rápido",
+        "speech": "A conversa está indo rápido demais para mim."
+      },
+      "l3-qt-onequestion": {
+        "label": "Uma pergunta só",
+        "speech": "Por favor faça uma pergunta de cada vez."
+      },
+      "l3-qr-wrongbtn": {
+        "label": "Botão errado",
+        "speech": "Ignore o anterior, apertei o botão errado."
+      },
+      "l3-qr-notmeant": {
+        "label": "Não quis dizer isso",
+        "speech": "Não era isso que eu queria dizer, vou esclarecer."
+      },
+      "l3-qr-twochoices": {
+        "label": "Duas opções",
+        "speech": "Pode resumir em duas opções claras?"
+      },
+      "l3-qr-lookscreen": {
+        "label": "Veja minha tela",
+        "speech": "Por favor aproxime-se e leia minha tela."
+      },
+      "l3-hc-sharppain": {
+        "label": "Dor ao mover",
+        "speech": "Sinto uma dor aguda quando movo a articulação."
+      },
+      "l3-hc-painmed": {
+        "label": "Alívio da dor",
+        "speech": "Posso tomar algo para aliviar a dor?"
+      },
+      "l3-dn-shower": {
+        "label": "Banho morno",
+        "speech": "Gostaria de tomar um banho morno hoje."
+      },
+      "l3-sh-groceries": {
+        "label": "Lista de compras",
+        "speech": "Vamos montar a lista de compras da semana."
+      },
+      "l3-sh-pickmyself": {
+        "label": "Escolher sozinho",
+        "speech": "Leve-me até a prateleira para eu mesmo escolher."
+      },
+      "l3-sh-checkprice": {
+        "label": "Ver o preço",
+        "speech": "Quanto custa este item?"
+      },
+      "l3-sh-paycard": {
+        "label": "Pagar com cartão",
+        "speech": "Vou pagar por aproximação com cartão ou celular."
+      },
+      "l3-hm-doorlock": {
+        "label": "Trancar a porta",
+        "speech": "Verifique por favor se a porta da frente está trancada."
+      },
+      "l3-fs-howwork": {
+        "label": "Como vai o trabalho?",
+        "speech": "Como têm corrido as coisas no trabalho?"
+      },
+      "l3-rl-thankyouhere": {
+        "label": "Obrigado por estar",
+        "speech": "Obrigado por estar ao meu lado em tudo isso."
+      },
+      "l3-rl-sitclose": {
+        "label": "Sente-se perto",
+        "speech": "Venha sentar-se aqui perto de mim um pouco."
+      },
+      "l3-rl-howyouholding": {
+        "label": "Como você está?",
+        "speech": "E você, como está lidando com tanta coisa?"
+      },
+      "l3-cm-coffeemeet": {
+        "label": "Tomar um café",
+        "speech": "Vamos encontrar um amigo num café tranquilo."
+      },
+      "l3-cm-quiettable": {
+        "label": "Mesa silenciosa",
+        "speech": "Podemos pedir uma mesa tranquila longe do som?"
+      },
+      "l3-cm-ordermyself": {
+        "label": "Vou pedir sozinho",
+        "speech": "Quero fazer meu próprio pedido ao atendente."
+      },
+      "l3-fw-mindsharp": {
+        "label": "Mente lúcida",
+        "speech": "A afasia afeta as palavras, não meu discernimento."
+      },
+      "l3-fw-adulttone": {
+        "label": "Tom adulto natural",
+        "speech": "Fale comigo em um tom adulto natural, por favor."
+      },
+      "l3-au-mydecision": {
+        "label": "Minha decisão",
+        "speech": "Esta é uma decisão pessoal minha."
+      },
+      "l3-au-trymyself": {
+        "label": "Tentar sozinho",
+        "speech": "Fique por perto e deixe-me tentar fazer sozinho primeiro."
+      },
+      "l3-au-askbefore": {
+        "label": "Pergunte antes",
+        "speech": "Pergunte-me antes de mover minhas coisas ou cadeira."
+      },
+      "l3-tr-accesstaxi": {
+        "label": "Táxi acessível",
+        "speech": "Vamos pedir um táxi acessível e espaçoso."
+      },
+      "l3-tr-traintimes": {
+        "label": "Horários transporte",
+        "speech": "Veja os horários fora do horário de pico."
+      },
+      "l3-tr-wherelift": {
+        "label": "Onde é o elevador?",
+        "speech": "Com licença, onde fica o elevador acessível?"
+      },
+      "l3-in-cooking": {
+        "label": "Culinária e receitas",
+        "speech": "Vamos escolher uma receita boa para fazer juntos."
+      },
+      "rep-topicchange": {
+        "label": "Outro assunto",
+        "speech": "Na verdade, quero falar sobre um assunto diferente."
+      },
+      "rep-dontfinish": {
+        "label": "Deixe-me selecionar",
+        "speech": "Aguarde o aparelho falar em vez de tentar adivinhar."
+      },
+      "rep-writechoice": {
+        "label": "Escreva opções",
+        "speech": "Escreva duas ou três opções e eu confirmo a certa."
+      },
+      "rep-understood": {
+        "label": "Eu entendi",
+        "speech": "Entendo perfeitamente, dê-me um instante para responder."
+      },
+      "l3-hc-drowsy": {
+        "label": "Remédio dá sono",
+        "speech": "Minha medicação está me deixando com sono."
+      },
+      "l3-hc-bp": {
+        "label": "Medir a pressão",
+        "speech": "Poderíamos verificar minha pressão arterial?"
+      },
+      "l3-hc-plan": {
+        "label": "Explicar o plano",
+        "speech": "Por favor explique claramente o plano de hoje."
+      },
+      "l3-hc-gpbook": {
+        "label": "Marcar consulta",
+        "speech": "Precisamos agendar uma consulta de retorno."
+      },
+      "l3-dn-wash": {
+        "label": "Lavar mãos e rosto",
+        "speech": "Gostaria de lavar as mãos e o rosto."
+      },
+      "l3-dn-clothes": {
+        "label": "Roupa limpa",
+        "speech": "Gostaria de vestir roupas limpas e confortáveis."
+      },
+      "l3-dn-nap": {
+        "label": "Descanso curto",
+        "speech": "Deixe-me fechar os olhos por meia hora."
+      },
+      "l3-dn-bedready": {
+        "label": "Pronto para dormir",
+        "speech": "Estou pronto para me deitar para a noite."
+      },
+      "l3-pe-situp": {
+        "label": "Sentar mais reto",
+        "speech": "Pode me ajudar a sentar mais ereto na cadeira?"
+      },
+      "l3-pe-pillow": {
+        "label": "Ajustar travesseiro",
+        "speech": "Por favor ajuste o travesseiro atrás das costas."
+      },
+      "l3-pe-cold": {
+        "label": "Com frio / Cobertor",
+        "speech": "Estou com frio, pode me trazer uma manta?"
+      },
+      "l3-pe-warm": {
+        "label": "Calor / Ar fresco",
+        "speech": "Está quente aqui, um pouco de ar fresco ajudaria."
+      },
+      "l3-pe-lights": {
+        "label": "Ajustar a luz",
+        "speech": "Podemos suavizar a luz ou ajustar a cortina?"
+      },
+      "l3-pe-phone": {
+        "label": "Meu celular",
+        "speech": "Por favor passe meu celular para ver as mensagens."
+      },
+      "l3-pe-device": {
+        "label": "Tela AAC perto",
+        "speech": "Posicione a tela AAC onde eu veja com clareza."
+      },
+      "l3-rh-speech": {
+        "label": "Treino de fala",
+        "speech": "Vamos praticar meus exercícios de linguagem."
+      },
+      "l3-rh-emgcal": {
+        "label": "Calibrar sensor EMG",
+        "speech": "Vamos conferir juntos o sensor muscular."
+      },
+      "l3-rh-physio": {
+        "label": "Exercício de braço",
+        "speech": "Estou pronto para os exercícios de braço e mão."
+      },
+      "l3-rh-slowpace": {
+        "label": "Passo a passo",
+        "speech": "Vamos fazer este exercício devagar, passo a passo."
+      },
+      "l3-rh-enough": {
+        "label": "Músculo cansado",
+        "speech": "Meu antebraço cansou, vamos descansar ou usar varredura."
+      },
+      "l3-rh-proud": {
+        "label": "Bom progresso",
+        "speech": "A sessão de hoje foi bastante produtiva."
+      },
+      "l3-fs-yourday": {
+        "label": "Conte seu dia",
+        "speech": "Conte como foi sua semana, gosto de ouvir você."
+      },
+      "l3-fs-disagree": {
+        "label": "Vejo diferente",
+        "speech": "Eu penso de outra forma, vamos conversar sobre isso."
+      },
+      "l3-fs-quietco": {
+        "label": "Companhia calma",
+        "speech": "Cansado de falar, mas adoro sua companhia tranquila."
+      },
+      "l3-fs-onevoice": {
+        "label": "Um de cada vez",
+        "speech": "Fica muito mais fácil quando fala uma pessoa por vez."
+      },
+      "l3-fs-goodbye": {
+        "label": "Boa volta",
+        "speech": "Obrigado pela visita, boa viagem de volta e até breve."
+      },
+      "l3-fw-good": {
+        "label": "Calmo e bem",
+        "speech": "Hoje estou me sentindo tranquilo e estável."
+      },
+      "l3-fw-frust": {
+        "label": "Frustrado com fala",
+        "speech": "Sei exatamente o que penso, só demora para sair."
+      },
+      "l3-fw-overwhelm": {
+        "label": "Preciso de calma",
+        "speech": "Está tudo rápido demais agora, vamos desacelerar."
+      },
+      "l3-fw-intellect": {
+        "label": "Entendo tudo",
+        "speech": "Entendo tudo o que dizem, só preciso de tempo para responder."
+      },
+      "l3-ll-news": {
+        "label": "Notícias de hoje",
+        "speech": "Gostaria de ouvir ou ler as notícias de hoje."
+      },
+      "l3-ll-podcast": {
+        "label": "Podcast / Audiolivro",
+        "speech": "Coloque um episódio do meu podcast ou audiolivro."
+      },
+      "l3-ll-window": {
+        "label": "Perto da janela",
+        "speech": "Gostaria de sentar perto da janela para ver lá fora."
+      },
+      "l3-ll-parkbench": {
+        "label": "Parque ou jardim",
+        "speech": "Vamos sentar um pouco na praça ou no jardim."
+      },
+      "l3-ll-schedule": {
+        "label": "Agenda de hoje",
+        "speech": "O que vem a seguir na minha programação de hoje?"
+      },
+      "l3-ll-photos": {
+        "label": "Ver fotografias",
+        "speech": "Vamos ver juntos fotos recentes da família."
+      },
+      "l3-ll-privacy": {
+        "label": "Tempo sozinho",
+        "speech": "Gostaria de vinte minutos de sossego sozinho."
+      },
+      "l3-hm-parcel": {
+        "label": "Correio ou entrega",
+        "speech": "Chegou alguma correspondência ou encomenda hoje?"
+      },
+      "l3-hm-tidytable": {
+        "label": "Arrumar a mesa",
+        "speech": "Podemos organizar um pouco esta mesa?"
+      },
+      "l3-in-photoart": {
+        "label": "Arte e fotografia",
+        "speech": "Gosto de ver fotografia, design e exposições."
+      },
+      "l3-in-gardening": {
+        "label": "Plantas e jardim",
+        "speech": "Vamos cuidar das plantas na varanda."
+      }
+    },
+    "l2": {
+      "l2-qt-repair": {
+        "label": "Reparo de Conversa",
+        "shortLabel": "Reparar"
+      },
+      "l2-dn-shopping": {
+        "label": "Compras e Pagamentos",
+        "shortLabel": "Compras"
+      },
+      "l2-dn-home": {
+        "label": "Casa e Rotina",
+        "shortLabel": "Casa"
+      },
+      "l2-fs-relationships": {
+        "label": "Parceiro, Família e Amigos",
+        "shortLabel": "Relações"
+      },
+      "l2-fs-community": {
+        "label": "Passeios e Encontros",
+        "shortLabel": "Encontros"
+      },
+      "l2-fw-autonomy": {
+        "label": "Autonomia e Decisões",
+        "shortLabel": "Autonomia"
+      },
+      "l2-ll-travel": {
+        "label": "Viagens e Transporte",
+        "shortLabel": "Transporte"
+      },
+      "l2-ll-interests": {
+        "label": "Hobbies e Interesses",
+        "shortLabel": "Interesses"
+      },
+      "l2-qt-responses": {
+        "label": "Sim / Não",
+        "shortLabel": "Sim / Não"
+      },
+      "l2-qt-pacing": {
+        "label": "Ritmo e Ajuda",
+        "shortLabel": "Ritmo e Ajuda"
+      },
+      "l2-hc-symptoms": {
+        "label": "Sintomas",
+        "shortLabel": "Sintomas"
+      },
+      "l2-hc-medication": {
+        "label": "Medicação",
+        "shortLabel": "Medicação"
+      },
+      "l2-hc-careteam": {
+        "label": "Equipe Médica",
+        "shortLabel": "Equipe Médica"
+      },
+      "l2-dn-drink-food": {
+        "label": "Bebida e Comida",
+        "shortLabel": "Bebida e Comida"
+      },
+      "l2-dn-personal": {
+        "label": "Higiene",
+        "shortLabel": "Higiene"
+      },
+      "l2-dn-sleep": {
+        "label": "Sono e Descanso",
+        "shortLabel": "Sono e Descanso"
+      },
+      "l2-pe-posture": {
+        "label": "Postura e Braço",
+        "shortLabel": "Postura e Braço"
+      },
+      "l2-pe-room": {
+        "label": "Ambiente",
+        "shortLabel": "Ambiente"
+      },
+      "l2-pe-items": {
+        "label": "Meus Itens",
+        "shortLabel": "Meus Itens"
+      },
+      "l2-rh-session": {
+        "label": "Exercícios",
+        "shortLabel": "Exercícios"
+      },
+      "l2-rh-goals": {
+        "label": "Metas",
+        "shortLabel": "Metas"
+      },
+      "l2-fs-greetings": {
+        "label": "Saudações",
+        "shortLabel": "Saudações"
+      },
+      "l2-fs-dialogue": {
+        "label": "Opiniões",
+        "shortLabel": "Opiniões"
+      },
+      "l2-fs-quiet": {
+        "label": "Despedidas",
+        "shortLabel": "Despedidas"
+      },
+      "l2-fw-state": {
+        "label": "Como Estou",
+        "shortLabel": "Como Estou"
+      },
+      "l2-fw-aphasia": {
+        "label": "Apoio Afasia",
+        "shortLabel": "Apoio Afasia"
+      },
+      "l2-ll-media": {
+        "label": "Música e Notícias",
+        "shortLabel": "Música e Notícias"
+      },
+      "l2-ll-outdoors": {
+        "label": "Ar Livre",
+        "shortLabel": "Ar Livre"
+      },
+      "l2-ll-routine": {
+        "label": "Agenda",
+        "shortLabel": "Agenda"
+      }
+    },
+    "l4": {
+      "l4-softer": {
+        "label": "Tom gentil",
+        "prefix": "Quando tiver um momento, "
+      },
+      "l4-urgent": {
+        "label": "Importante agora",
+        "prefix": "Isto é importante agora: "
+      },
+      "l4-discuss": {
+        "label": "Conversar juntos",
+        "suffix": " Podemos conversar sobre isso?"
+      }
     }
   }
 }
