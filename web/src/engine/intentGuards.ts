@@ -17,6 +17,10 @@ const EXPLICIT_REFUSAL =
   /\b(no\b|no thank|rather not|i refuse|decline|do not|don't|stop)\b|不要|不想|拒绝|不行|停下|算了/i;
 const THIRD_PERSON_PATRONIZING =
   /\b(the patient|the user wants|he wants|she wants)\b|患者想要|病人想要|使用者想要/i;
+const URGENT_INTENT =
+  /\b(right now|immediately|urgent|urgently|emergency|as soon as possible|cannot breathe|can't breathe|choking|bleeding|severe pain|having pain|dizzy|short of breath)\b|疼痛|剧痛|头晕|马上|立刻|紧急|呼吸困难|喘不上气|气短|流血/i;
+const URGENCY_DOWNGRADE_HEDGE =
+  /\b(no rush|no hurry|take your time|it can wait|not urgent|whenever you get around|some other day)\b|不用着急|不着急|不急|改天再|以后再说|晚点也没关系/i;
 
 export function countNegations(text: string): number {
   const cleaned = text.replace(BENIGN_COURTESY_HEDGES, ' ');
@@ -32,6 +36,16 @@ export function hasAffirmativeConsent(text: string): boolean {
 export function hasExplicitRefusal(text: string): boolean {
   const cleaned = text.replace(BENIGN_COURTESY_HEDGES, ' ');
   return EXPLICIT_REFUSAL.test(cleaned);
+}
+
+export function hasUrgentIntent(text: string): boolean {
+  return URGENT_INTENT.test(text);
+}
+
+export function downgradesUrgency(sourceText: string, candidateText: string): boolean {
+  if (!hasUrgentIntent(sourceText)) return false;
+  if (URGENCY_DOWNGRADE_HEDGE.test(sourceText)) return false;
+  return URGENCY_DOWNGRADE_HEDGE.test(candidateText);
 }
 
 export function violatesFirstPersonAutonomy(text: string): boolean {
@@ -105,6 +119,7 @@ export function anchorRecall(sourceText: string, candidateText: string): number 
 export type IntentViolation =
   | 'NEGATION_CHANGED'
   | 'POLARITY_FLIPPED'
+  | 'URGENCY_DOWNGRADED'
   | 'AUTONOMY_VIOLATION'
   | 'INVENTED_NUMBER'
   | 'LOW_ANCHOR_RECALL'
@@ -115,6 +130,7 @@ export function checkIntentPreserved(params: {
   candidateText: string;
   minAnchorRecall?: number;
   requireVerbatim?: boolean;
+  allowPaceHedgeOnUrgent?: boolean;
 }): { ok: true } | { ok: false; violation: IntentViolation } {
   if (violatesFirstPersonAutonomy(params.candidateText)) {
     return { ok: false, violation: 'AUTONOMY_VIOLATION' };
@@ -126,6 +142,12 @@ export function checkIntentPreserved(params: {
   }
   if (srcRef && !srcAff && hasAffirmativeConsent(params.candidateText)) {
     return { ok: false, violation: 'POLARITY_FLIPPED' };
+  }
+  if (
+    !params.allowPaceHedgeOnUrgent &&
+    downgradesUrgency(params.sourceText, params.candidateText)
+  ) {
+    return { ok: false, violation: 'URGENCY_DOWNGRADED' };
   }
   if (countNegations(params.sourceText) !== countNegations(params.candidateText)) {
     return { ok: false, violation: 'NEGATION_CHANGED' };

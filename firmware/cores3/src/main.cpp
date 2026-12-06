@@ -370,7 +370,9 @@ void renderScreen(uint32_t nowMs) {
 
     char hdrBuf[64];
     snprintf(hdrBuf, sizeof(hdrBuf), "%s · %s · %s",
-             g_aac.isResearchMode() ? "RESEARCH LOCK" : "CONFIRM SPEECH",
+             g_aac.isReconfirmRequired()
+                 ? "RECONFIRM WORDING"
+                 : (g_aac.isResearchMode() ? "RESEARCH LOCK" : "CONFIRM SPEECH"),
              g_aac.moodLabel(g_aac.pendingMood()),
              g_aac.intensityLabel(g_aac.pendingIntensity()));
     g_canvas.setFont(&fonts::Font0);
@@ -382,32 +384,51 @@ void renderScreen(uint32_t nowMs) {
     g_canvas.setTextColor(th.ink, th.row);
     g_canvas.drawString(g_aac.pendingConfirmSpeech(), 20, 72);
 
-    const char* btnLabels[3];
     if (g_aac.isConfirmAdjusting()) {
-      btnLabels[0] = g_aac.moodLabel(g_aac.pendingMood());
-      btnLabels[1] = g_aac.intensityLabel(g_aac.pendingIntensity());
-      btnLabels[2] = g_aac.locale() == LANG_ZH_HANS ? "完成" : "Done";
-    } else {
-      btnLabels[0] = g_aac.locale() == LANG_ZH_HANS ? "确认播报" : "Speak";
-      btnLabels[1] = g_aac.locale() == LANG_ZH_HANS ? "取消" : "Cancel";
-      btnLabels[2] = g_aac.locale() == LANG_ZH_HANS ? "语气" : "Mood";
-    }
-    const uint8_t curFocus =
-        g_aac.isConfirmAdjusting() ? g_aac.confirmAdjustFocus() : g_aac.confirmFocusIndex();
-    const int btnX[3] = {12, 112, 212};
-    const int btnW = 96;
-    for (int b = 0; b < 3; ++b) {
-      const bool foc = (curFocus == b);
-      const uint32_t bg = foc ? th.focusBg : th.row;
-      g_canvas.fillRoundRect(btnX[b], 160, btnW, 58, 6, bg);
-      if (foc) {
-        drawFocusBorder(g_canvas, btnX[b], 160, btnW, 58, 6, th.focusBorder);
-      } else {
-        g_canvas.drawRoundRect(btnX[b], 160, btnW, 58, 6, th.border);
+      const char* adjLabels[4] = {
+          g_aac.moodLabel(g_aac.pendingMood()),
+          g_aac.intensityLabel(g_aac.pendingIntensity()),
+          g_aac.locale() == LANG_ZH_HANS ? "完成" : "Done",
+          g_aac.locale() == LANG_ZH_HANS ? "重写" : "Regen"};
+      const uint8_t curAdj = g_aac.confirmAdjustFocus();
+      const int adjX[4] = {10, 86, 162, 236};
+      const int adjW = 72;
+      for (int b = 0; b < 4; ++b) {
+        const bool foc = (curAdj == b);
+        const uint32_t bg = foc ? th.focusBg : th.row;
+        g_canvas.fillRoundRect(adjX[b], 160, adjW, 58, 6, bg);
+        if (foc) {
+          drawFocusBorder(g_canvas, adjX[b], 160, adjW, 58, 6, th.focusBorder);
+        } else {
+          g_canvas.drawRoundRect(adjX[b], 160, adjW, 58, 6, th.border);
+        }
+        g_canvas.setTextColor(foc ? th.focusInk : th.ink, bg);
+        g_canvas.setTextDatum(middle_center);
+        g_canvas.drawString(adjLabels[b], adjX[b] + adjW / 2, 189);
       }
-      g_canvas.setTextColor(foc ? th.focusInk : th.ink, bg);
-      g_canvas.setTextDatum(middle_center);
-      g_canvas.drawString(btnLabels[b], btnX[b] + btnW / 2, 189);
+    } else {
+      const char* btnLabels[3] = {
+          g_aac.isReconfirmRequired()
+              ? (g_aac.locale() == LANG_ZH_HANS ? "再次确认" : "Reconfirm")
+              : (g_aac.locale() == LANG_ZH_HANS ? "确认播报" : "Speak"),
+          g_aac.locale() == LANG_ZH_HANS ? "取消" : "Cancel",
+          g_aac.locale() == LANG_ZH_HANS ? "语气" : "Mood"};
+      const uint8_t curFocus = g_aac.confirmFocusIndex();
+      const int btnX[3] = {12, 112, 212};
+      const int btnW = 96;
+      for (int b = 0; b < 3; ++b) {
+        const bool foc = (curFocus == b);
+        const uint32_t bg = foc ? th.focusBg : th.row;
+        g_canvas.fillRoundRect(btnX[b], 160, btnW, 58, 6, bg);
+        if (foc) {
+          drawFocusBorder(g_canvas, btnX[b], 160, btnW, 58, 6, th.focusBorder);
+        } else {
+          g_canvas.drawRoundRect(btnX[b], 160, btnW, 58, 6, th.border);
+        }
+        g_canvas.setTextColor(foc ? th.focusInk : th.ink, bg);
+        g_canvas.setTextDatum(middle_center);
+        g_canvas.drawString(btnLabels[b], btnX[b] + btnW / 2, 189);
+      }
     }
   }
 
@@ -589,18 +610,20 @@ void loop() {
     if (g_aac.hasPendingConfirm()) {
       if (touch.y >= 156) {
         if (g_aac.isConfirmAdjusting()) {
-          if (touch.x < 110) {
+          if (touch.x < 84) {
             g_aac.setConfirmMood(
                 static_cast<MtVoiceMood>((g_aac.pendingMood() + 1) % MOOD_COUNT),
                 g_aac.pendingIntensity());
-          } else if (touch.x < 210) {
+          } else if (touch.x < 160) {
             g_aac.setConfirmMood(
                 g_aac.pendingMood(),
                 static_cast<MtVoiceIntensity>((g_aac.pendingIntensity() + 1) % INTENSITY_COUNT));
-          } else {
+          } else if (touch.x < 235) {
             // Done: step to Done and select to return focus to Speak
             while (g_aac.confirmAdjustFocus() != 2) g_aac.stepNext();
             g_aac.selectFocused();
+          } else {
+            g_aac.regenerateConfirmWording();
           }
           g_audio.playEarcon(EARCON_SELECT);
         } else if (touch.x >= 210) {

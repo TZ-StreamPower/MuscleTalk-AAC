@@ -70,6 +70,7 @@ export function createDefaultVoicePersonality(): VoicePersonality {
     rateScale: 1.0,
     volume: 0.9,
     resetMoodAfterSpeech: true,
+    personaSummary: '',
     presets: basePresets,
   };
 }
@@ -94,6 +95,7 @@ export function normalizeVoicePersonality(
   const favs = Array.isArray(partial.favouriteMoods)
     ? partial.favouriteMoods.filter((m): m is VoiceMood => ALL_VOICE_MOODS.includes(m))
     : def.favouriteMoods;
+  const rawSummary = typeof partial.personaSummary === 'string' ? partial.personaSummary.trim().slice(0, 80) : '';
 
   return {
     defaultMood: ALL_VOICE_MOODS.includes(partial.defaultMood as VoiceMood)
@@ -112,6 +114,7 @@ export function normalizeVoicePersonality(
       typeof partial.resetMoodAfterSpeech === 'boolean'
         ? partial.resetMoodAfterSpeech
         : true,
+    personaSummary: rawSummary,
     presets,
   };
 }
@@ -168,6 +171,96 @@ export function computeBoundedProsody(params: {
  * - Refusal or pain/distress phrases NEVER receive cheerful/celebratory suffixes.
  * - Any candidate failing `checkIntentPreserved` falls back immediately to verbatim `baseSpeech`.
  */
+const REGEN_ALT_RULES: Record<
+  'en' | 'zh-Hans',
+  Record<VoiceMood, Array<{ prefix?: string; suffix?: string }>>
+> = {
+  en: {
+    NEUTRAL: [
+      {},
+      { prefix: 'Just to share clearly - ' },
+      { suffix: ' Please let me know.' },
+    ],
+    WARM: [
+      { suffix: ' Thank you.' },
+      { prefix: 'I appreciate your patience - ' },
+      { suffix: ' I really appreciate your help.' },
+    ],
+    POLITE: [
+      { prefix: 'Excuse me, when you can - ' },
+      { prefix: 'Pardon me - ' },
+      { prefix: 'May I share this politely - ' },
+    ],
+    REQUESTING: [
+      { suffix: ' Could you help me with this, please?' },
+      { prefix: 'Could I ask for a hand - ' },
+      { suffix: ' Please assist me with this.' },
+    ],
+    ASSERTIVE: [
+      { prefix: 'I want to be clear - ' },
+      { prefix: 'Let me state clearly - ' },
+      { suffix: ' I mean this clearly.' },
+    ],
+    EMPHATIC: [
+      { suffix: ' This is important.' },
+      { prefix: 'Please hear me clearly - ' },
+      { suffix: ' Please pay close attention to this.' },
+    ],
+    REFUSAL: [
+      { prefix: 'I want to be clear - ' },
+      { prefix: 'My answer is firm - ' },
+      { suffix: ' Please respect my choice.' },
+    ],
+    CHEERFUL: [
+      { suffix: ' Thanks!' },
+      { prefix: 'Glad to say - ' },
+      { suffix: ' That feels really good!' },
+    ],
+  },
+  'zh-Hans': {
+    NEUTRAL: [
+      {},
+      { prefix: '我想清楚表达：' },
+      { suffix: '，请知悉。' },
+    ],
+    WARM: [
+      { suffix: '，谢谢。' },
+      { prefix: '感谢您的耐心，' },
+      { suffix: '，非常感谢您的照顾。' },
+    ],
+    POLITE: [
+      { prefix: '麻烦您，' },
+      { prefix: '不好意思打扰一下，' },
+      { prefix: '劳烦您听我说：' },
+    ],
+    REQUESTING: [
+      { suffix: '，能请你帮我一下吗？' },
+      { prefix: '想请您帮个忙：' },
+      { suffix: '，拜托您协助我处理。' },
+    ],
+    ASSERTIVE: [
+      { prefix: '我想说清楚：' },
+      { prefix: '请允许我明确说明：' },
+      { suffix: '，这是我的明确意愿。' },
+    ],
+    EMPHATIC: [
+      { suffix: '，这对我很重要。' },
+      { prefix: '请务必留意：' },
+      { suffix: '，请认真对待这件事。' },
+    ],
+    REFUSAL: [
+      { prefix: '我想明确表示：' },
+      { prefix: '我的决定很明确：' },
+      { suffix: '，请尊重我的意愿。' },
+    ],
+    CHEERFUL: [
+      { suffix: '，谢谢！' },
+      { prefix: '很高兴跟您说：' },
+      { suffix: '，感觉真不错！' },
+    ],
+  },
+};
+
 export function applyExpressiveVoice(params: {
   baseSpeech: string;
   locale: LocaleCode;
@@ -176,6 +269,8 @@ export function applyExpressiveVoice(params: {
   personality?: VoicePersonality;
   baseRate?: number;
   basePitch?: number;
+  alreadyStyledFor?: { mood: VoiceMood; intensity: VoiceIntensity };
+  variantIndex?: number;
 }): {
   speech: string;
   prosody: VoiceProsody;
@@ -185,6 +280,7 @@ export function applyExpressiveVoice(params: {
 } {
   const base = params.baseSpeech.trim();
   const locKey: 'en' | 'zh-Hans' = params.locale === 'zh-Hans' ? 'zh-Hans' : 'en';
+  const variantIdx = Math.max(0, Math.floor(params.variantIndex ?? 0));
   const prosody = computeBoundedProsody({
     personality: params.personality,
     mood: params.mood,
@@ -193,7 +289,33 @@ export function applyExpressiveVoice(params: {
     basePitch: params.basePitch,
   });
 
-  if (params.mood === 'NEUTRAL' || !base) {
+  if (!base) {
+    return {
+      speech: base,
+      prosody,
+      wordingChanged: false,
+      safetyHeldVerbatim: false,
+      notice: null,
+    };
+  }
+
+  // Prevent redundant double-wrapping when L4 candidate was already generated for this exact mood & intensity
+  if (
+    variantIdx === 0 &&
+    params.alreadyStyledFor &&
+    params.alreadyStyledFor.mood === params.mood &&
+    params.alreadyStyledFor.intensity === params.intensity
+  ) {
+    return {
+      speech: base,
+      prosody,
+      wordingChanged: false,
+      safetyHeldVerbatim: false,
+      notice: null,
+    };
+  }
+
+  if (params.mood === 'NEUTRAL' && variantIdx === 0) {
     return {
       speech: base,
       prosody,
@@ -237,9 +359,15 @@ export function applyExpressiveVoice(params: {
     };
   }
 
-  const ruleTable = (rawPresets.wording as Record<string, any>)[locKey]?.[params.mood]?.[
-    params.intensity
-  ] as { prefix?: string; suffix?: string } | undefined;
+  let ruleTable: { prefix?: string; suffix?: string } | undefined;
+  if (variantIdx > 0) {
+    const alts = REGEN_ALT_RULES[locKey][params.mood];
+    ruleTable = alts[variantIdx % alts.length];
+  } else {
+    ruleTable = (rawPresets.wording as Record<string, any>)[locKey]?.[params.mood]?.[
+      params.intensity
+    ] as { prefix?: string; suffix?: string } | undefined;
+  }
 
   if (!ruleTable || (!ruleTable.prefix && !ruleTable.suffix)) {
     return {

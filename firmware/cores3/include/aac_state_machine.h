@@ -132,6 +132,8 @@ public:
   uint8_t confirmFocusIndex() const { return confirmFocusIndex_; }
   bool isConfirmAdjusting() const { return confirmAdjusting_; }
   uint8_t confirmAdjustFocus() const { return confirmAdjustFocus_; }
+  bool isReconfirmRequired() const { return reconfirmRequired_; }
+  uint8_t confirmRegenIndex() const { return confirmRegenIndex_; }
   MtVoiceMood pendingMood() const { return pendingMood_; }
   MtVoiceIntensity pendingIntensity() const { return pendingIntensity_; }
   MtVoiceMood defaultMood() const { return defaultMood_; }
@@ -155,6 +157,7 @@ public:
   const char* activateTargetAt(uint8_t targetIdx);
   const char* confirmModalDirect(bool confirm);
   void setConfirmMood(MtVoiceMood mood, MtVoiceIntensity intensity);
+  void regenerateConfirmWording();
   void goBack();
   void jumpQuickTalk();
   void undoLast();
@@ -204,6 +207,8 @@ private:
   uint8_t confirmFocusIndex_;
   bool confirmAdjusting_;
   uint8_t confirmAdjustFocus_;
+  uint8_t confirmRegenIndex_;
+  bool reconfirmRequired_;
   MtVoiceMood pendingMood_;
   MtVoiceIntensity pendingIntensity_;
   const char* pendingId_;

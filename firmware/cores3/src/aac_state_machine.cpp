@@ -124,6 +124,8 @@ MtAacStateMachine::MtAacStateMachine()
       confirmFocusIndex_(0),
       confirmAdjusting_(false),
       confirmAdjustFocus_(0),
+      confirmRegenIndex_(0),
+      reconfirmRequired_(false),
       pendingMood_(MOOD_NEUTRAL),
       pendingIntensity_(INTENSITY_NORMAL),
       pendingId_(nullptr),
@@ -134,7 +136,7 @@ MtAacStateMachine::MtAacStateMachine()
       pendingIsRepair_(false),
       pausedDisconnected_(false),
       historyCount_(0),
-      statusMsg_("MuscleTalk v0.5.1") {
+      statusMsg_("MuscleTalk v0.5.2") {
   titleBuf_[0] = '\0';
   pageLabelBuf_[0] = '\0';
   pendingBaseSpeechBuf_[0] = '\0';
@@ -190,10 +192,10 @@ void MtAacStateMachine::rebuildPendingSpeech() {
   const bool distressSrc = isDistressText(base);
   if ((pendingMood_ == MOOD_REFUSAL && agreeSrc && !refusalSrc) ||
       (pendingMood_ == MOOD_CHEERFUL && (refusalSrc || distressSrc)) ||
-      pendingMood_ == MOOD_NEUTRAL ||
-      (pendingMood_ == MOOD_WARM && pendingIntensity_ == INTENSITY_SOFT) ||
-      (pendingMood_ == MOOD_REFUSAL && pendingIntensity_ == INTENSITY_SOFT) ||
-      (pendingMood_ == MOOD_CHEERFUL && pendingIntensity_ == INTENSITY_SOFT)) {
+      (pendingMood_ == MOOD_NEUTRAL && confirmRegenIndex_ == 0) ||
+      (pendingMood_ == MOOD_WARM && pendingIntensity_ == INTENSITY_SOFT && confirmRegenIndex_ == 0) ||
+      (pendingMood_ == MOOD_REFUSAL && pendingIntensity_ == INTENSITY_SOFT && confirmRegenIndex_ == 0) ||
+      (pendingMood_ == MOOD_CHEERFUL && pendingIntensity_ == INTENSITY_SOFT && confirmRegenIndex_ == 0)) {
     snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s", base);
     pendingSpeech_ = pendingSpeechBuf_;
     return;
@@ -201,7 +203,15 @@ void MtAacStateMachine::rebuildPendingSpeech() {
 
   const char* pfx = nullptr;
   const char* sfx = nullptr;
-  if (locale_ == LANG_ZH_HANS) {
+  if (confirmRegenIndex_ > 0 && pendingMood_ == MOOD_NEUTRAL) {
+    if (locale_ == LANG_ZH_HANS) {
+      if ((confirmRegenIndex_ % 2) == 1) pfx = "我想清楚表达：";
+      else sfx = "，请知悉。";
+    } else {
+      if ((confirmRegenIndex_ % 2) == 1) pfx = "Just to share clearly - ";
+      else sfx = " Please let me know.";
+    }
+  } else if (locale_ == LANG_ZH_HANS) {
     switch (pendingMood_) {
       case MOOD_WARM:
         sfx = (pendingIntensity_ == INTENSITY_STRONG) ? "，非常感谢你。" : "，谢谢。";
@@ -273,23 +283,23 @@ void MtAacStateMachine::rebuildPendingSpeech() {
 
   if (pfx) {
     if (locale_ == LANG_EN) {
-      char low[140];
+      char low[120];
       formatLowerFirstEn(low, sizeof(low), base);
-      snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s%s", pfx, low);
+      snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%.38s%.118s", pfx, low);
     } else {
-      snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s%s", pfx, base);
+      snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%.38s%.118s", pfx, base);
     }
   } else if (sfx) {
-    char stem[140];
-    snprintf(stem, sizeof(stem), "%s", base);
+    char stem[116];
+    snprintf(stem, sizeof(stem), "%.115s", base);
     stripTrailingPunct(stem);
     if (locale_ == LANG_ZH_HANS) {
-      snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s%s", stem, sfx);
+      snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s%.40s", stem, sfx);
     } else {
-      snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s.%s", stem, sfx);
+      snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s.%.40s", stem, sfx);
     }
   } else {
-    snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s", base);
+    snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%.158s", base);
   }
   pendingSpeech_ = pendingSpeechBuf_;
 }
@@ -299,6 +309,28 @@ void MtAacStateMachine::setConfirmMood(MtVoiceMood mood, MtVoiceIntensity intens
   pendingMood_ = mood;
   pendingIntensity_ = intensity;
   rebuildPendingSpeech();
+}
+
+void MtAacStateMachine::regenerateConfirmWording() {
+  if (!confirmPending_) return;
+  confirmRegenIndex_ = static_cast<uint8_t>((confirmRegenIndex_ + 1) % 3);
+  if (confirmRegenIndex_ == 0) confirmRegenIndex_ = 1;
+  reconfirmRequired_ = true;
+  confirmAdjusting_ = false;
+  confirmAdjustFocus_ = 0;
+  confirmFocusIndex_ = 0;  // Focus Speak for explicit reconfirmation
+  if (pendingIsL4_ && activePhraseIdx_ >= 0 &&
+      activePhraseIdx_ < static_cast<int32_t>(MT_L3_COUNT)) {
+    MtScanTarget tmp[MAX_TARGETS];
+    const size_t cnt = buildTargets(tmp);
+    size_t slot = confirmRegenIndex_ % 3;
+    if (slot < cnt && tmp[slot].kind == TGT_L4_CANDIDATE && tmp[slot].speech) {
+      snprintf(pendingBaseSpeechBuf_, sizeof(pendingBaseSpeechBuf_), "%s",
+               tmp[slot].speech);
+    }
+  }
+  rebuildPendingSpeech();
+  statusMsg_ = "Wording regenerated - reconfirm";
 }
 
 const char* MtAacStateMachine::statusLine() const {
@@ -526,67 +558,67 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
     const MtL4Mode activeMode =
         (l4Mode_ == L4_REPHRASE && compCount > 0) ? L4_COMPOSE : l4Mode_;
 
-    char combinedBuf[144];
+    char combinedBuf[160];
     if (compCount > 0) {
-      char s0[64], s1[64], s2[64];
-      snprintf(s0, sizeof(s0), "%s", baseSpeech);
+      char s0[48], s1[48], s2[48];
+      snprintf(s0, sizeof(s0), "%.47s", baseSpeech);
       stripTrailingPunct(s0);
       const char* sp1 = pick(locale_, MT_L3_PHRASES[compIdx[0]].speechEn,
                              MT_L3_PHRASES[compIdx[0]].speechZh);
-      snprintf(s1, sizeof(s1), "%s", sp1);
+      snprintf(s1, sizeof(s1), "%.47s", sp1);
       stripTrailingPunct(s1);
       if (compCount == 2) {
         const char* sp2 = pick(locale_, MT_L3_PHRASES[compIdx[1]].speechEn,
                                MT_L3_PHRASES[compIdx[1]].speechZh);
-        snprintf(s2, sizeof(s2), "%s", sp2);
+        snprintf(s2, sizeof(s2), "%.47s", sp2);
         stripTrailingPunct(s2);
         if (locale_ == LANG_ZH_HANS) {
-          snprintf(combinedBuf, sizeof(combinedBuf), "%s，%s，另外%s。", s0, s1, s2);
+          snprintf(combinedBuf, sizeof(combinedBuf), "%.44s，%.44s，另外%.44s。", s0, s1, s2);
         } else {
-          char l1[64], l2[64];
+          char l1[48], l2[48];
           formatLowerFirstEn(l1, sizeof(l1), s1);
           formatLowerFirstEn(l2, sizeof(l2), s2);
-          snprintf(combinedBuf, sizeof(combinedBuf), "%s, %s, and %s.", s0, l1, l2);
+          snprintf(combinedBuf, sizeof(combinedBuf), "%.44s, %.44s, and %.44s.", s0, l1, l2);
         }
       } else {
         if (locale_ == LANG_ZH_HANS) {
-          snprintf(combinedBuf, sizeof(combinedBuf), "%s，另外%s。", s0, s1);
+          snprintf(combinedBuf, sizeof(combinedBuf), "%.68s，另外%.68s。", s0, s1);
         } else {
-          char l1[64];
+          char l1[48];
           formatLowerFirstEn(l1, sizeof(l1), s1);
-          snprintf(combinedBuf, sizeof(combinedBuf), "%s, and %s.", s0, l1);
+          snprintf(combinedBuf, sizeof(combinedBuf), "%.68s, and %.68s.", s0, l1);
         }
       }
     } else {
-      snprintf(combinedBuf, sizeof(combinedBuf), "%s", baseSpeech);
+      snprintf(combinedBuf, sizeof(combinedBuf), "%.158s", baseSpeech);
     }
 
     for (size_t i = 0; i < MT_L4_STUB_COUNT; ++i) {
       const MtL4StubTemplate& tpl = MT_L4_STUBS[i];
       if (activeMode == L4_COMPOSE && compCount > 0) {
         if (i == 0) {
-          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s", combinedBuf);
+          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%.158s", combinedBuf);
         } else if (i == 1) {
           if (locale_ == LANG_ZH_HANS) {
-            snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "麻烦您一下，%s", combinedBuf);
+            snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "麻烦您一下，%.140s", combinedBuf);
           } else {
             char low[144];
             formatLowerFirstEn(low, sizeof(low), combinedBuf);
-            snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "When you can, %s", low);
+            snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "When you can, %.140s", low);
           }
         } else {
-          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s", combinedBuf);
+          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%.158s", combinedBuf);
         }
       } else if (activeMode == L4_CONTINUE) {
         if (locale_ == LANG_ZH_HANS) {
           snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]),
-                   i == 0 ? "补充一下：%s" : (i == 1 ? "等您方便时，%s" : "%s"),
+                   i == 0 ? "补充一下：%.135s" : (i == 1 ? "等您方便时，%.135s" : "%.158s"),
                    combinedBuf);
         } else {
           char low[144];
           formatLowerFirstEn(low, sizeof(low), combinedBuf);
           snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]),
-                   i == 0 ? "Also, %s" : (i == 1 ? "When you have a moment, %s" : "%s"),
+                   i == 0 ? "Also, %.135s" : (i == 1 ? "When you have a moment, %.130s" : "%.158s"),
                    i == 2 ? combinedBuf : low);
         }
       } else {
@@ -596,12 +628,12 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
           if (locale_ == LANG_EN) {
             char low[144];
             formatLowerFirstEn(low, sizeof(low), combinedBuf);
-            snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s%s", pfx, low);
+            snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%.38s%.118s", pfx, low);
           } else {
-            snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s%s", pfx, combinedBuf);
+            snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%.38s%.118s", pfx, combinedBuf);
           }
         } else {
-          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s%s",
+          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%.118s%.38s",
                    combinedBuf, sfx ? sfx : "");
         }
       }
@@ -788,7 +820,7 @@ void MtAacStateMachine::stepNext() {
 
   if (confirmPending_) {
     if (confirmAdjusting_) {
-      confirmAdjustFocus_ = static_cast<uint8_t>((confirmAdjustFocus_ + 1) % 3);
+      confirmAdjustFocus_ = static_cast<uint8_t>((confirmAdjustFocus_ + 1) % 4);
     } else {
       confirmFocusIndex_ = static_cast<uint8_t>((confirmFocusIndex_ + 1) % 3);
     }
@@ -807,7 +839,7 @@ void MtAacStateMachine::stepPrevious() {
 
   if (confirmPending_) {
     if (confirmAdjusting_) {
-      confirmAdjustFocus_ = static_cast<uint8_t>((confirmAdjustFocus_ + 2) % 3);
+      confirmAdjustFocus_ = static_cast<uint8_t>((confirmAdjustFocus_ + 3) % 4);
     } else {
       confirmFocusIndex_ = static_cast<uint8_t>((confirmFocusIndex_ + 2) % 3);
     }
@@ -833,6 +865,8 @@ const char* MtAacStateMachine::selectFocused() {
         pendingIntensity_ =
             static_cast<MtVoiceIntensity>((pendingIntensity_ + 1) % INTENSITY_COUNT);
         rebuildPendingSpeech();
+      } else if (confirmAdjustFocus_ == 3) {
+        regenerateConfirmWording();
       } else {
         confirmAdjusting_ = false;
         confirmFocusIndex_ = 0;  // Return focus to Speak Now after previewing mood
@@ -868,6 +902,8 @@ const char* MtAacStateMachine::confirmModalDirect(bool confirm) {
   if (!confirmPending_) return nullptr;
   confirmPending_ = false;
   confirmAdjusting_ = false;
+  reconfirmRequired_ = false;
+  confirmRegenIndex_ = 0;
   if (!confirm) {
     statusMsg_ = "Selection cancelled";
     return nullptr;
@@ -1068,6 +1104,8 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
         confirmPending_ = true;
         confirmAdjusting_ = false;
         confirmAdjustFocus_ = 0;
+        confirmRegenIndex_ = 0;
+        reconfirmRequired_ = false;
         confirmFocusIndex_ = 0;
         pendingId_ = tgt.id;
         pendingLabel_ = tgt.label;

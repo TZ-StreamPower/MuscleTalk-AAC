@@ -163,6 +163,30 @@ describe('v0.5.1 Hardened Local Loopback L4 Gateway (Mocked Upstream — Zero Li
     const pain = rawVocab.l3Phrases.find((p) => p.id === 'l3-hc-pain');
     const water = rawVocab.l3Phrases.find((p) => p.id === 'l3-dn-water');
 
+    // Default liveApiApproved = false -> MUST stay in MOCK mode without invoking upstream!
+    const unapprovedOutcome = await generateL4CandidatesWithFallback({
+      request: {
+        seedPhrase: pain,
+        companionPhrases: [water],
+        mode: 'COMPOSE',
+        locale: 'en',
+      },
+      settings: {
+        ...DEFAULT_AI_SETTINGS,
+        provider: 'GEMINI_GATEWAY',
+        geminiModelId: 'gemini-2.5-pro-exp',
+        gatewayUrl: gw.generateUrl,
+        privacyAllowExternalGateway: true,
+        liveApiApproved: false,
+      },
+      sessionToken: gw.token,
+      offlineAdapter,
+      fetchImpl: gw.fetchClient,
+    });
+    expect(mockUpstream).toHaveBeenCalledTimes(0);
+    expect(unapprovedOutcome.provenance).toBe('MOCK');
+
+    // Explicit liveApiApproved = true -> calls mocked upstream once and marks LIVE
     const liveOutcome = await generateL4CandidatesWithFallback({
       request: {
         seedPhrase: pain,
@@ -176,6 +200,7 @@ describe('v0.5.1 Hardened Local Loopback L4 Gateway (Mocked Upstream — Zero Li
         geminiModelId: 'gemini-2.5-pro-exp',
         gatewayUrl: gw.generateUrl,
         privacyAllowExternalGateway: true,
+        liveApiApproved: true,
       },
       sessionToken: gw.token,
       offlineAdapter,
@@ -188,6 +213,29 @@ describe('v0.5.1 Hardened Local Loopback L4 Gateway (Mocked Upstream — Zero Li
     expect(liveOutcome.fallbackUsed).toBe(false);
     expect(liveOutcome.modelId).toBe('gemini-2.5-pro-exp');
     expect(liveOutcome.usage.promptTokens).toBe(42);
+
+    // Gateway deduplication: identical second call returns deduplicated=true without calling upstream again!
+    const dedupOutcome = await generateL4CandidatesWithFallback({
+      request: {
+        seedPhrase: pain,
+        companionPhrases: [water],
+        mode: 'COMPOSE',
+        locale: 'en',
+      },
+      settings: {
+        ...DEFAULT_AI_SETTINGS,
+        provider: 'GEMINI_GATEWAY',
+        geminiModelId: 'gemini-2.5-pro-exp',
+        gatewayUrl: gw.generateUrl,
+        privacyAllowExternalGateway: true,
+        liveApiApproved: true,
+      },
+      sessionToken: gw.token,
+      offlineAdapter,
+      fetchImpl: gw.fetchClient,
+    });
+    expect(mockUpstream).toHaveBeenCalledTimes(1);
+    expect(dedupOutcome.deduplicated).toBe(true);
 
     // Upstream AbortError timeout -> gateway returns 504 -> client falls back safely to OFFLINE!
     const abortUpstream = vi.fn().mockRejectedValue(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
@@ -207,6 +255,7 @@ describe('v0.5.1 Hardened Local Loopback L4 Gateway (Mocked Upstream — Zero Li
         provider: 'gemini',
         mode: 'REPHRASE',
         locale: 'en',
+        liveApproved: true,
         fragments: [{ id: pain.id, speech: pain.speech }],
       }),
     });
@@ -219,6 +268,7 @@ describe('v0.5.1 Hardened Local Loopback L4 Gateway (Mocked Upstream — Zero Li
         provider: 'GEMINI_GATEWAY',
         gatewayUrl: timeoutGw.generateUrl,
         privacyAllowExternalGateway: true,
+        liveApiApproved: true,
       },
       sessionToken: timeoutGw.token,
       offlineAdapter,

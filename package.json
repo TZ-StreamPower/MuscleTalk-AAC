@@ -1,6 +1,6 @@
 {
   "name": "muscletalk-aac",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "description": "Embedded-first, EMG-driven, customisable AAC research prototype for adults with post-stroke aphasia and motor impairments.",
   "repository": {
@@ -15,6 +15,7 @@
     "sync:firmware": "node scripts/sync-firmware-data.mjs",
     "build:audio-pack": "node scripts/build-audio-pack.mjs",
     "build:expressive-pilot": "node scripts/build-expressive-pilot.mjs",
+    "bench:l4-expressive": "node scripts/run-l4-benchmark.mjs",
     "start:l4-gateway": "node scripts/local-l4-gateway.mjs",
     "dev": "npm --workspace web run dev",
     "build": "npm run sync:firmware && npm --workspace web run build",

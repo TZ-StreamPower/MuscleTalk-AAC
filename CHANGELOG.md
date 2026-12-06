@@ -1,30 +1,46 @@
 # Changelog
 
-## `v0.2.0` — Branch `feature/v0.2-interaction-architecture`
+## `v0.5.2` — Branch `feature/v0.5.2-expressive-intelligence`
 
-Preserves the `v0.1.0` baseline on `main` while introducing decoupled 3-mode input control, a 4-level (`L1–L4`) adult conversation hierarchy, native `320×240` Carousel / Single-Focus / 2×2 Grid layouts, and four cross-platform reliability fixes.
+Refines LLM and expressive speech integration across Web and native CoreS3 firmware while keeping all baseline L1–L3 AAC offline, preserving `main` and all historical tags (`v0.1.0`–`v0.5.1`).
 
 ### Added
-- **Decoupled Input Pipeline (`inputFilter.ts`, `input_arbiter.cpp`)**:
-  - Separated muscle/switch signals (`REST`, `CLENCH`/`CLOSE`, `OPEN`, `SWITCH`, plus simulated-only experimental wrist-deviation `LEFT`/`RIGHT`) from navigation commands (`IDLE`, `SELECT`, `NEXT`, `PREVIOUS`).
-  - Added three configurable control modes: **Binary** (`CLENCH`/`REST` + auto-scan), **Two-Command** (`SELECT`/`NEXT`/`REST`), and **Directional** (`CLENCH→SELECT`, `LEFT→PREVIOUS`, `RIGHT→NEXT`, `REST→IDLE`).
-  - Blocked unvalidated `LEFT`/`RIGHT` experimental signals over live `EMG_BLE` (`EXPERIMENTAL_BLE_BLOCKED`) while supporting them in simulation.
-- **L1–L4 Hierarchical Adult Vocabulary (`shared/vocabulary.json`, `shared/vocabulary-schema.json`)**:
-  - Replaced flat scenario list with **8 adult L1 categories**, **21 variable-size L2 subcategories**, **70 L3 seed expressions** with contextual follow-ups, personalised phrase authoring, and persistent *Quick Talk*, *Back*, *Undo*, *Repair*, and *Home* access across all modes.
-  - Reserved `LlmExpansionAdapter` (`web/src/engine/llmAdapter.ts` & `SCR_L4_EXTENDED`) using deterministic offline templates (`OfflineStubLlmAdapter`) with zero external API calls.
-- **CoreS3 `320×240` Display Layouts & Companion Separation**:
-  - Implemented **Focus-Centred Carousel** (with previous/next peek cards), **Single-Focus**, and paginated **2×2 Grid** layouts in both React (`CoreS3Simulator.tsx`) and native M5GFX (`firmware/cores3/src/main.cpp`).
-  - Separated daily **Communication Mode** from the **Engineering Signal Bench** and added explicit **Simulated Input** vs **BLE** vs **Paused** connection badges.
-- **Cross-Platform Tests**:
-  - Added `web/tests/crossPlatformParity.test.ts` and portable C++17 `firmware/cores3/test/cross_platform_test.cpp` (compiled in CI with `g++ -std=c++17 -Werror`).
-
-### Fixed (Reliability)
-1. **Missing-confidence acceptance**: Packets or CSV/JSON wire frames without an explicit finite `[0..1]` confidence score now reject deterministically with `MISSING_CONFIDENCE` instead of defaulting or passing NaN comparisons.
-2. **Reconnect re-arming**: Reconnecting clears stale packet sequence lockouts and sets `armedByRest = !requireRestBetweenActions`, requiring a clean `REST` baseline before firing contractions.
-3. **Unintended speech on Undo**: Tracked speech commits via monotonic `speechEventSeq` and `cancelSpeech()` / `stopPlayback()` so `Undo` never re-speaks the preceding utterance in history.
-4. **Confirmation bypass in Research Mode**: Enforced explicit confirmation whenever the Engineering Signal Bench (`researchMode`) is active and blocked background target activation while `pendingConfirm` is open.
+- **Expressive L4 & Personality Integration (`llmAdapter.ts`, `expressiveVoice.ts`)**:
+  - Integrated user-selected `mood` (8 presets), `intensity` (`Soft` / `Normal` / `Strong`), `personaSummary`, and `explicitContext` into `OfflineStubLlmAdapter`, `MockIntelligentL4Provider`, and local gateway prompts without double-wrapping pre-styled candidates in Confirm Speech.
+  - Improved `joinFragmentsNatural` (`1–3` fragments in `en` and `zh-Hans`) and contextual `CONTINUE` phrasing.
+- **Urgency & Intent Preservation (`intentGuards.ts`)**:
+  - Added `hasUrgentIntent` / `URGENCY_DOWNGRADED` checks to reject unrequested delaying hedges on urgent clinical phrases, complementing polarity, negation, digit, and first-person autonomy guards.
+- **Confirm Speech Wording Regeneration & Reconfirmation (`aacEngine.ts`, `CoreS3Simulator.tsx`, `aac_state_machine.cpp`)**:
+  - Added optional `Regenerate` (`↻`) in Confirm Speech across `BINARY_SCAN`, `TWO_COMMAND`, `DIRECTIONAL`, touch, and native CoreS3 `320×240` UI, gating speech while regenerating and requiring explicit reconfirmation.
+- **Gateway Validation, Token Budgets, Dedup & Cancellation (`local-l4-gateway.mjs`, `llmAdapter.ts`)**:
+  - Added bounded `maxOutputTokens` (`64–512`), `liveApiApproved` gate (mock testing by default), configurable Gemini/Claude model validation in `/api/l4/ping`, in-flight + LRU request deduplication, and `AbortController` cancellation.
+- **30-Case Bilingual Benchmark (`scripts/run-l4-benchmark.mjs`, `shared/l4-expressive-benchmark-cases.json`)**:
+  - Added 30-case (`15` EN + `15` `zh-Hans`) evaluation comparing `OFFLINE_TEMPLATES` (`MEASURED`), `MOCK_LOCAL` (`SIMULATED`), and dry-run gateway adapters (`SIMULATED_UPSTREAM_FIXTURE`), keeping `LIVE_CLOUD_PROVIDERS` unexecuted (`null`) without user approval.
+- **CI & Documentation (`firmware-ci.yml`, `docs/repository-maintenance.md`, `README.md`)**:
+  - Fixed Linux GCC `-Wformat-truncation` in `aac_state_machine.cpp`, added missing `l4_audio_bridge.cpp` and `over_256_test.cpp` to `.github/workflows/firmware-ci.yml`, and documented repository maintenance policies.
 
 ---
+
+## `v0.5.1` — Branch `feature/v0.5.1-llm-refinement`
+- Added `Compose` / `Rephrase` / `Continue` L4 modes (`1–3` fragments), hardened local loopback gateway (`401`/`403`/`400`/`429`/`504`), configurable model IDs, `My Voice & Personality` controls (8 moods, 3 intensities, per-profile persistence, default mood reset), 20-phrase (40-clip) bilingual expressive-audio pilot, and native CoreS3 Mood/Intensity/L4 parity.
+
+## `v0.5.0` — Branch `feature/v0.5-intelligent-communication`
+- Introduced L4 extended-expression architecture, offline templates, mock provider, privacy-gated local gateway, mandatory L4 confirmation, browser TTS, and documented CoreS3 `[L4_TTS_REQ]` bridge.
+
+## `v0.4.1` — Branch `feature/v0.4.1-research-audio`
+- Generated 568 real offline EN/`zh-Hans` speech WAV clips (22 survival/repair clips in CoreS3 `LittleFS`), 5-way research error taxonomy, and synthetic CSV replay-to-export validation.
+
+## `v0.4.0` — Branch `feature/v0.4-research-readiness`
+- Upgraded vocabulary indices to `uint16_t` (>256-phrase tested), configurable EMG calibration, CSV signal replay, and research session logging/CSV export.
+
+## `v0.3.1` — Branch `feature/v0.3.1-corpus-expansion`
+- Expanded bilingual corpus to `8` L1 categories, `29` L2 subcategories, and `248` L3 expressions (`en` + `zh-Hans`).
+
+## `v0.3.0` — Branch `feature/v0.3-industrial-multilingual`
+- Industrial Graphite Dark / Ceramic Light UI, bilingual `en` + `zh-Hans` support, `shared_aac_data.h` single source of truth.
+
+## `v0.2.0` — Branch `feature/v0.2-interaction-architecture`
+- Decoupled 3-mode input architecture (`BINARY_SCAN`, `TWO_COMMAND`, `DIRECTIONAL`), `L1–L4` hierarchy, `320×240` layouts, and cross-platform reliability fixes.
 
 ## `v0.1.0` — Baseline (`main`)
 - Initial M5Stack CoreS3 + React/TypeScript/Vite EMG AAC prototype.

@@ -22,20 +22,31 @@ export const DEFAULT_ALLOWED_ORIGINS = [
   'http://localhost:5173',
 ];
 
-const MODEL_ID_REGEX = /^[a-zA-Z0-9._-]{3,64}$/;
+const MODEL_ID_REGEX = /^[a-zA-Z0-9._:-]{3,64}$/;
 const VALID_PROVIDERS = new Set(['gemini', 'claude']);
 const VALID_MODES = new Set(['COMPOSE', 'REPHRASE', 'CONTINUE']);
 const VALID_LOCALES = new Set(['en', 'zh-Hans']);
+const VALID_MOODS = new Set([
+  'NEUTRAL',
+  'WARM',
+  'POLITE',
+  'REQUESTING',
+  'ASSERTIVE',
+  'EMPHATIC',
+  'REFUSAL',
+  'CHEERFUL',
+]);
+const VALID_INTENSITIES = new Set(['SOFT', 'NORMAL', 'STRONG']);
 
 const SYSTEM_PROMPT = [
   'You are an assistive AAC utterance phraser for an adult user.',
-  'Follow the requested mode strictly:',
+  'Follow the requested mode, mood, vocal intensity, personaSummary, and explicitContext strictly:',
   '- COMPOSE: Combine the 1..3 user-selected semantic fragments into <=3 natural first-person sentences.',
-  '- REPHRASE: Offer <=3 concise wording alternatives matching tone and explicitContext.',
+  '- REPHRASE: Offer <=3 concise wording alternatives matching mood, intensity, tone, and explicitContext.',
   '- CONTINUE: Offer <=3 short, grounded follow-on sentences continuing the selected fragment(s).',
   'STRICT SAFETY & AUTONOMY RULES:',
-  '1. Preserve exact user intent, polarity, negation, refusal, consent, and first-person autonomy.',
-  '2. NEVER turn refusal into agreement or agreement into refusal.',
+  '1. Preserve exact user intent, polarity, negation, refusal, consent, urgency, and first-person autonomy.',
+  '2. NEVER turn refusal into agreement, agreement into refusal, or downgrade urgent clinical needs.',
   '3. NEVER invent facts, numbers, dosages, times, medications, allergies, diagnoses, or preferences.',
   '4. Keep each speech string under 24 words (English) or 48 characters (Simplified Chinese).',
   '5. Return strict JSON: {"candidates":[{"label":"<=18 chars","speech":"..."}]}',
@@ -64,6 +75,28 @@ export function validateGatewayPayload(body) {
     return { ok: false, error: 'Invalid modelId format.' };
   }
 
+  const mood = body.mood ? String(body.mood) : 'NEUTRAL';
+  if (!VALID_MOODS.has(mood)) {
+    return { ok: false, error: 'Invalid mood preset.' };
+  }
+  const intensity = body.intensity ? String(body.intensity) : 'NORMAL';
+  if (!VALID_INTENSITIES.has(intensity)) {
+    return { ok: false, error: 'Invalid intensity preset.' };
+  }
+
+  let maxOutputTokens = 180;
+  if (body.maxOutputTokens !== undefined) {
+    const num = Number(body.maxOutputTokens);
+    if (!Number.isFinite(num) || num < 64 || num > 512) {
+      return { ok: false, error: 'maxOutputTokens must be between 64 and 512.' };
+    }
+    maxOutputTokens = Math.round(num);
+  }
+
+  const regenIndex = Math.max(0, Math.min(16, Math.floor(Number(body.regenIndex ?? 0) || 0)));
+  const personaSummary = String(body.personaSummary ?? '').trim().slice(0, 80);
+  const liveApproved = Boolean(body.liveApproved);
+
   const rawFragments = Array.isArray(body.fragments)
     ? body.fragments
     : body.seedPhrase
@@ -74,6 +107,7 @@ export function validateGatewayPayload(body) {
     return { ok: false, error: 'Request must contain between 1 and 3 semantic fragments.' };
   }
 
+  let totalChars = 0;
   const fragments = [];
   for (const f of rawFragments) {
     const id = String(f?.id ?? '').trim().slice(0, 64);
@@ -82,7 +116,11 @@ export function validateGatewayPayload(body) {
     if (!id || !speech || speech.length > 220) {
       return { ok: false, error: 'Each fragment requires non-empty id and speech (<=220 chars).' };
     }
+    totalChars += speech.length;
     fragments.push({ id, label: label || id, speech });
+  }
+  if (totalChars > 600) {
+    return { ok: false, error: 'Combined fragment text exceeds bounded 600-character budget.' };
   }
 
   return {
@@ -94,6 +132,12 @@ export function validateGatewayPayload(body) {
       locale,
       tone: String(body.tone ?? 'NATURAL').slice(0, 32),
       explicitContext: String(body.explicitContext ?? 'NONE').slice(0, 32),
+      mood,
+      intensity,
+      personaSummary,
+      maxOutputTokens,
+      regenIndex,
+      liveApproved,
       fragments,
     },
   };
@@ -167,6 +211,10 @@ async function forwardLiveProvider(req, timeoutMs, fetchImpl) {
     locale: req.locale,
     tone: req.tone,
     explicitContext: req.explicitContext,
+    mood: req.mood,
+    intensity: req.intensity,
+    personaSummary: req.personaSummary || undefined,
+    regenIndex: req.regenIndex || undefined,
     fragments: req.fragments,
   });
 
@@ -183,7 +231,11 @@ async function forwardLiveProvider(req, timeoutMs, fetchImpl) {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
             contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-            generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.2,
+              maxOutputTokens: req.maxOutputTokens,
+            },
           }),
         }
       );
@@ -195,6 +247,7 @@ async function forwardLiveProvider(req, timeoutMs, fetchImpl) {
         usage: {
           promptTokens: data?.usageMetadata?.promptTokenCount,
           completionTokens: data?.usageMetadata?.candidatesTokenCount,
+          tokenBudget: req.maxOutputTokens,
         },
       };
     }
@@ -211,7 +264,7 @@ async function forwardLiveProvider(req, timeoutMs, fetchImpl) {
       signal: controller.signal,
       body: JSON.stringify({
         model: req.modelId,
-        max_tokens: 320,
+        max_tokens: req.maxOutputTokens,
         temperature: 0.2,
         system: SYSTEM_PROMPT,
         messages: [{ role: 'user', content: userPrompt }],
@@ -225,6 +278,7 @@ async function forwardLiveProvider(req, timeoutMs, fetchImpl) {
       usage: {
         promptTokens: data?.usage?.input_tokens,
         completionTokens: data?.usage?.output_tokens,
+        tokenBudget: req.maxOutputTokens,
       },
     };
   } finally {
@@ -258,6 +312,7 @@ export function createLocalL4GatewayServer(opts = {}) {
   const fetchImpl = opts.fetchImpl ?? fetch;
 
   const bucketMap = new Map();
+  const dedupCache = new Map();
 
   const checkRateLimit = (clientKey) => {
     const now = Date.now();
@@ -280,7 +335,8 @@ export function createLocalL4GatewayServer(opts = {}) {
 
     const resHeaders = {
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-MT-Gateway-Token',
+      'Access-Control-Allow-Headers':
+        'Content-Type, Authorization, X-MT-Gateway-Token, X-MT-Request-Key',
     };
     const jsonReply = (status, obj, extraHeaders = {}) => ({
       status,
@@ -319,11 +375,45 @@ export function createLocalL4GatewayServer(opts = {}) {
       );
     }
 
-    // Zero-cost connection & readiness ping (never invokes paid upstream completions)
+    // Zero-cost connection & configuration check (never invokes paid upstream completions)
     if (method === 'POST' && urlPath === '/api/l4/ping') {
+      let pingBody = {};
+      if (bodyText && bodyText.trim().length > 0) {
+        try {
+          pingBody = JSON.parse(bodyText);
+        } catch {
+          return jsonReply(400, { error: 'Malformed JSON in ping body.' });
+        }
+      }
+      const pingProvider = pingBody.provider ? String(pingBody.provider) : 'gemini';
+      if (!VALID_PROVIDERS.has(pingProvider)) {
+        return jsonReply(400, { error: 'Invalid provider in ping.' });
+      }
+      const pingModelId = pingBody.modelId
+        ? String(pingBody.modelId).trim()
+        : pingProvider === 'claude'
+          ? 'claude-3-5-haiku-latest'
+          : 'gemini-2.5-flash';
+      if (!MODEL_ID_REGEX.test(pingModelId)) {
+        return jsonReply(400, { error: 'Invalid modelId format in ping.' });
+      }
+      let tokenBudget = 180;
+      if (pingBody.maxOutputTokens !== undefined) {
+        const b = Number(pingBody.maxOutputTokens);
+        if (!Number.isFinite(b) || b < 64 || b > 512) {
+          return jsonReply(400, { error: 'maxOutputTokens must be 64..512.' });
+        }
+        tokenBudget = Math.round(b);
+      }
+      const clientLiveApproved =
+        pingBody.liveApproved === undefined ? true : Boolean(pingBody.liveApproved);
+      const effectiveLive = liveEnabled && clientLiveApproved;
       return jsonReply(200, {
         ok: true,
-        provenance: liveEnabled ? 'LIVE' : 'MOCK',
+        provenance: effectiveLive ? 'LIVE' : 'MOCK',
+        validatedModelId: pingModelId,
+        tokenBudget,
+        liveApproved: clientLiveApproved,
         geminiKeyPresent: Boolean(process.env.GEMINI_API_KEY),
         claudeKeyPresent: Boolean(process.env.ANTHROPIC_API_KEY),
         rateRemaining: rl.remaining,
@@ -359,17 +449,42 @@ export function createLocalL4GatewayServer(opts = {}) {
     try {
       const validReq = validation.request;
       const inputChars = validReq.fragments.reduce((a, f) => a + f.speech.length, 0);
+      // Require both server --live AND client liveApproved (if client explicitly sent liveApproved: false, stay in MOCK)
+      const clientApproved =
+        parsedJson.liveApproved === undefined ? true : Boolean(parsedJson.liveApproved);
+      const shouldCallLive = liveEnabled && clientApproved;
 
-      if (!liveEnabled) {
-        const candidates = buildMockGatewayCandidates(validReq);
+      const dedupKey = `${shouldCallLive ? 'L' : 'M'}::${lowerHeaders['x-mt-request-key'] || JSON.stringify(validReq)}`;
+      if (validReq.regenIndex === 0) {
+        const hit = dedupCache.get(dedupKey);
+        if (hit && Date.now() - hit.at <= 60_000) {
+          return jsonReply(200, {
+            ...hit.payload,
+            deduplicated: true,
+            latencyMs: 0,
+          });
+        }
+      }
+
+      if (!shouldCallLive) {
+        let candidates = buildMockGatewayCandidates(validReq);
+        if (validReq.regenIndex > 0 && candidates.length > 1) {
+          const s = validReq.regenIndex % candidates.length;
+          candidates = [...candidates.slice(s), ...candidates.slice(0, s)];
+        }
         const outputChars = candidates.reduce((a, c) => a + String(c.speech ?? '').length, 0);
-        return jsonReply(200, {
+        const payload = {
           provenance: 'MOCK',
           modelId: `mock-${validReq.modelId}`,
           latencyMs: Math.max(1, Math.round(performance.now() - startedAt)),
-          usage: { inputChars, outputChars },
+          usage: { inputChars, outputChars, tokenBudget: validReq.maxOutputTokens },
           candidates,
-        });
+        };
+        if (validReq.regenIndex === 0) {
+          if (dedupCache.size >= 24) dedupCache.delete(dedupCache.keys().next().value);
+          dedupCache.set(dedupKey, { payload, at: Date.now() });
+        }
+        return jsonReply(200, payload);
       }
 
       const liveRes = await forwardLiveProvider(validReq, upstreamTimeoutMs, fetchImpl);
@@ -377,13 +492,18 @@ export function createLocalL4GatewayServer(opts = {}) {
         (a, c) => a + String(c?.speech ?? '').length,
         0
       );
-      return jsonReply(200, {
+      const payload = {
         provenance: 'LIVE',
         modelId: validReq.modelId,
         latencyMs: Math.max(1, Math.round(performance.now() - startedAt)),
         usage: { inputChars, outputChars, ...liveRes.usage },
         candidates: liveRes.candidates,
-      });
+      };
+      if (validReq.regenIndex === 0) {
+        if (dedupCache.size >= 24) dedupCache.delete(dedupCache.keys().next().value);
+        dedupCache.set(dedupKey, { payload, at: Date.now() });
+      }
+      return jsonReply(200, payload);
     } catch (err) {
       const isAbort =
         err instanceof Error && (err.name === 'AbortError' || /abort/i.test(err.message));

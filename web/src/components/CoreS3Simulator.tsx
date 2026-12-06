@@ -33,6 +33,7 @@ interface CoreS3SimulatorProps {
       | { type: 'SET_MOOD'; mood: VoiceMood }
       | { type: 'CYCLE_INTENSITY' }
       | { type: 'SET_INTENSITY'; intensity: VoiceIntensity }
+      | { type: 'REGENERATE_WORDING' }
   ) => void;
   onDeckAction: (action: 'BACK' | 'SELECT' | 'REPAIR' | 'LEFT' | 'RIGHT' | 'REST') => void;
 }
@@ -373,22 +374,57 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
               {state.pendingConfirm && (
                 <div className="cs3-overlay" role="dialog" aria-label="Confirm speech">
                   <div className="cs3-confirm-box">
-                    <div className="cs3-confirm-tag">
-                      {tUi('confirm.header', uiLoc)}
-                      {' · '}
-                      {uiLoc === 'zh-Hans'
-                        ? MOOD_LABELS[state.pendingConfirm.mood].zh
-                        : MOOD_LABELS[state.pendingConfirm.mood].en}
-                      {' ('}
-                      {uiLoc === 'zh-Hans'
-                        ? INTENSITY_LABELS[state.pendingConfirm.intensity].zh
-                        : INTENSITY_LABELS[state.pendingConfirm.intensity].en}
-                      {')'}
-                      {state.pendingConfirm.level === 'L4'
-                        ? ` · ${tUi('confirm.l4Lock', uiLoc)}`
-                        : ctx.workspaceMode === 'ENGINEERING_BENCH'
-                          ? ` · ${tUi('confirm.researchLock', uiLoc)}`
+                    <div
+                      className="cs3-confirm-tag"
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <span>
+                        {state.pendingConfirm.reconfirmRequired
+                          ? tUi('confirm.reconfirmLock', uiLoc)
+                          : tUi('confirm.header', uiLoc)}
+                        {' · '}
+                        {uiLoc === 'zh-Hans'
+                          ? MOOD_LABELS[state.pendingConfirm.mood].zh
+                          : MOOD_LABELS[state.pendingConfirm.mood].en}
+                        {' ('}
+                        {uiLoc === 'zh-Hans'
+                          ? INTENSITY_LABELS[state.pendingConfirm.intensity].zh
+                          : INTENSITY_LABELS[state.pendingConfirm.intensity].en}
+                        {')'}
+                        {state.pendingConfirm.level === 'L4'
+                          ? ` · ${tUi('confirm.l4Lock', uiLoc)}`
+                          : ctx.workspaceMode === 'ENGINEERING_BENCH'
+                            ? ` · ${tUi('confirm.researchLock', uiLoc)}`
+                            : ''}
+                        {state.pendingConfirm.latencyMs !== undefined
+                          ? ` · ${state.pendingConfirm.latencyMs}ms${
+                              state.pendingConfirm.deduplicated ? ' DEDUP' : ''
+                            }`
                           : ''}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onAdjustConfirmVoice?.({ type: 'REGENERATE_WORDING' })
+                        }
+                        title="Regenerate wording (requires explicit reconfirmation)"
+                        style={{
+                          fontSize: 8.5,
+                          padding: '1px 5px',
+                          borderRadius: 3,
+                          border: '1px solid var(--border-strong)',
+                          background: 'var(--bg-surface)',
+                          color: 'var(--ink-primary)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        ↻ {tUi('confirm.regenBtn', uiLoc)}
+                      </button>
                     </div>
                     <div className="cs3-confirm-speech">
                       “{state.pendingConfirm.speech}”
@@ -410,13 +446,20 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
                     <div className="cs3-confirm-actions">
                       <button
                         type="button"
+                        disabled={state.pendingConfirm.regenStatus === 'GENERATING'}
                         className={`cs3-confirm-btn ${
                           state.pendingConfirm.modalFocusIndex === 0 ? 'focused' : ''
                         }`}
                         onClick={() => onTouchConfirmModal(true)}
                       >
                         <LineIcon icon="check" size={14} />
-                        <span>{tUi('confirm.speak', uiLoc)}</span>
+                        <span>
+                          {state.pendingConfirm.regenStatus === 'GENERATING'
+                            ? tUi('confirm.regenerating', uiLoc)
+                            : state.pendingConfirm.reconfirmRequired
+                              ? tUi('confirm.reconfirm', uiLoc)
+                              : tUi('confirm.speak', uiLoc)}
+                        </span>
                       </button>
                       <button
                         type="button"
@@ -501,6 +544,17 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
                       >
                         <LineIcon icon="check" size={13} />
                         <span>{tUi('confirm.doneAdjust', uiLoc)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`cs3-confirm-btn ${
+                          state.pendingConfirm.adjustFocus === 4 ? 'focused' : ''
+                        }`}
+                        onClick={() =>
+                          onAdjustConfirmVoice?.({ type: 'REGENERATE_WORDING' })
+                        }
+                      >
+                        <span>↻ {tUi('confirm.regenBtn', uiLoc)}</span>
                       </button>
                     </div>
                   )}

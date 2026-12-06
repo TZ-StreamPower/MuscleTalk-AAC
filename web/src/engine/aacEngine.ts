@@ -63,6 +63,17 @@ export type AacAction =
   | { type: 'SET_CONFIRM_MOOD'; mood: VoiceMood }
   | { type: 'SET_CONFIRM_INTENSITY'; intensity: VoiceIntensity }
   | { type: 'TOGGLE_CONFIRM_ADJUST' }
+  | { type: 'REGENERATE_CONFIRM_WORDING' }
+  | { type: 'REGENERATE_CONFIRM_START' }
+  | {
+      type: 'REGENERATE_CONFIRM_RESOLVE';
+      baseSpeech: string;
+      preStyledMood?: VoiceMood;
+      preStyledIntensity?: VoiceIntensity;
+      latencyMs: number;
+      deduplicated?: boolean;
+      notice?: string;
+    }
   | { type: 'SET_L4_MODE'; mode: L4Mode }
   | { type: 'L4_GENERATION_START' }
   | {
@@ -682,6 +693,11 @@ export function getVisibleScanTargets(
         ? 'COMPOSE'
         : state.l4Mode;
 
+    const personality = normalizeVoicePersonality(ctx.profile.voice);
+    const activeMood = state.voiceSession?.mood ?? personality.defaultMood;
+    const activeIntensity =
+      state.voiceSession?.intensity ?? personality.defaultIntensity;
+
     const resolvedCandidates =
       state.l4Candidates && state.l4Candidates.length > 0
         ? state.l4Candidates.slice(0, 3)
@@ -694,6 +710,9 @@ export function getVisibleScanTargets(
                 locale: commLoc,
                 explicitContext: ai.explicitContext,
                 tone: ai.tone,
+                mood: activeMood,
+                intensity: activeIntensity,
+                personality,
                 recentUtterances: state.utteranceHistory
                   .slice(-3)
                   .map((u) => u.speech),
@@ -966,6 +985,14 @@ function buildPendingConfirm(
     l4Slot?: L4SelectionSlot;
     moodOverride?: VoiceMood;
     intensityOverride?: VoiceIntensity;
+    preStyledMood?: VoiceMood;
+    preStyledIntensity?: VoiceIntensity;
+    regenIndex?: number;
+    regenStatus?: 'IDLE' | 'GENERATING' | 'READY';
+    reconfirmRequired?: boolean;
+    latencyMs?: number;
+    deduplicated?: boolean;
+    noticeOverride?: string | null;
     adjusting?: boolean;
     adjustFocus?: number;
     modalFocusIndex?: 0 | 1 | 2;
@@ -978,6 +1005,7 @@ function buildPendingConfirm(
     params.intensityOverride ??
     state.voiceSession?.intensity ??
     personality.defaultIntensity;
+  const regenIdx = params.regenIndex ?? 0;
 
   const styled = applyExpressiveVoice({
     baseSpeech: params.baseSpeech,
@@ -987,6 +1015,11 @@ function buildPendingConfirm(
     personality,
     baseRate: ctx.profile.speechRate,
     basePitch: ctx.profile.speechPitch,
+    alreadyStyledFor:
+      params.preStyledMood && params.preStyledIntensity
+        ? { mood: params.preStyledMood, intensity: params.preStyledIntensity }
+        : undefined,
+    variantIndex: regenIdx,
   });
 
   return {
@@ -1002,10 +1035,17 @@ function buildPendingConfirm(
     l4Slot: params.l4Slot,
     mood,
     intensity,
+    preStyledMood: params.preStyledMood,
+    preStyledIntensity: params.preStyledIntensity,
     prosody: styled.prosody,
     adjusting: params.adjusting ?? false,
     adjustFocus: params.adjustFocus ?? 0,
-    moodNotice: styled.notice,
+    moodNotice: params.noticeOverride !== undefined ? params.noticeOverride : styled.notice,
+    regenIndex: regenIdx,
+    regenStatus: params.regenStatus ?? 'IDLE',
+    reconfirmRequired: params.reconfirmRequired ?? false,
+    latencyMs: params.latencyMs,
+    deduplicated: params.deduplicated,
     modalFocusIndex: params.modalFocusIndex ?? 0,
   };
 }
@@ -1441,6 +1481,11 @@ function activateTarget(
         target.kind === 'L4_ORIGINAL_FALLBACK' ||
         requiresExplicitConfirmation(ctx);
 
+      const matchedL4Cand =
+        target.kind === 'L4_CANDIDATE'
+          ? state.l4Candidates?.find((c) => c.id === target.id)
+          : undefined;
+
       if (mustConfirm) {
         return {
           ...state,
@@ -1455,6 +1500,8 @@ function activateTarget(
             sourcePhrase: target.phraseRef,
             isRepair,
             l4Slot: target.l4Slot,
+            preStyledMood: matchedL4Cand?.mood,
+            preStyledIntensity: matchedL4Cand?.intensity,
             modalFocusIndex: 0,
           }),
           statusBanner: target.label,
@@ -1640,6 +1687,122 @@ export function aacReducer(
     const pc = state.pendingConfirm;
     const personality = normalizeVoicePersonality(ctx.profile.voice);
 
+    const regenerateSync = (currentPc: PendingConfirmation): AacState => {
+      const nextRegenIdx = currentPc.regenIndex + 1;
+      let nextBaseSpeech = currentPc.baseSpeech;
+      let preMood: VoiceMood | undefined;
+      let preInt: VoiceIntensity | undefined;
+
+      if (currentPc.level === 'L4' && currentPc.sourcePhrase && ctx.llmAdapter) {
+        const localizedSeed = localizePhrase(currentPc.sourcePhrase, currentPc.locale);
+        const ai = ctx.aiSettings ?? DEFAULT_AI_SETTINGS;
+        const cands = ctx.llmAdapter.expandSeed({
+          seedPhrase: localizedSeed,
+          mode: state.l4Mode,
+          locale: currentPc.locale,
+          explicitContext: ai.explicitContext,
+          tone: ai.tone,
+          mood: currentPc.mood,
+          intensity: currentPc.intensity,
+          personality,
+          regenIndex: nextRegenIdx,
+        });
+        if (cands.length > 0) {
+          const picked = cands[nextRegenIdx % cands.length];
+          nextBaseSpeech = picked.speech;
+          preMood = picked.mood;
+          preInt = picked.intensity;
+        }
+      }
+
+      const updated = buildPendingConfirm(ctx, state, {
+        phraseId: currentPc.phraseId,
+        label: currentPc.label,
+        baseSpeech: nextBaseSpeech,
+        locale: currentPc.locale,
+        icon: currentPc.icon,
+        level: currentPc.level,
+        sourcePhrase: currentPc.sourcePhrase,
+        isRepair: currentPc.isRepair,
+        l4Slot: currentPc.l4Slot,
+        moodOverride: currentPc.mood,
+        intensityOverride: currentPc.intensity,
+        preStyledMood: preMood,
+        preStyledIntensity: preInt,
+        regenIndex: nextRegenIdx,
+        regenStatus: 'READY',
+        reconfirmRequired: true,
+        latencyMs: 0,
+        adjusting: false,
+        adjustFocus: 0,
+        modalFocusIndex: 0,
+      });
+
+      return {
+        ...state,
+        pendingConfirm: updated,
+        statusBanner:
+          currentPc.locale === 'zh-Hans'
+            ? '措辞已更新，请重新确认播报'
+            : 'Wording regenerated — please reconfirm',
+      };
+    };
+
+    if (action.type === 'REGENERATE_CONFIRM_WORDING') {
+      return regenerateSync(pc);
+    }
+
+    if (action.type === 'REGENERATE_CONFIRM_START') {
+      return {
+        ...state,
+        pendingConfirm: {
+          ...pc,
+          regenStatus: 'GENERATING',
+          reconfirmRequired: true,
+          adjusting: false,
+          modalFocusIndex: 0,
+          moodNotice:
+            pc.locale === 'zh-Hans' ? '正在生成新措辞...' : 'Regenerating wording...',
+        },
+        statusBanner: 'Regenerating wording...',
+      };
+    }
+
+    if (action.type === 'REGENERATE_CONFIRM_RESOLVE') {
+      const updated = buildPendingConfirm(ctx, state, {
+        phraseId: pc.phraseId,
+        label: pc.label,
+        baseSpeech: action.baseSpeech,
+        locale: pc.locale,
+        icon: pc.icon,
+        level: pc.level,
+        sourcePhrase: pc.sourcePhrase,
+        isRepair: pc.isRepair,
+        l4Slot: pc.l4Slot,
+        moodOverride: pc.mood,
+        intensityOverride: pc.intensity,
+        preStyledMood: action.preStyledMood,
+        preStyledIntensity: action.preStyledIntensity,
+        regenIndex: pc.regenIndex,
+        regenStatus: 'READY',
+        reconfirmRequired: true,
+        latencyMs: action.latencyMs,
+        deduplicated: action.deduplicated,
+        noticeOverride: action.notice ?? null,
+        adjusting: false,
+        adjustFocus: 0,
+        modalFocusIndex: 0,
+      });
+      return {
+        ...state,
+        pendingConfirm: updated,
+        statusBanner:
+          pc.locale === 'zh-Hans'
+            ? '措辞已更新，请重新确认播报'
+            : 'Wording regenerated — please reconfirm',
+      };
+    }
+
     if (action.type === 'SET_CONFIRM_MOOD') {
       const updated = buildPendingConfirm(ctx, state, {
         phraseId: pc.phraseId,
@@ -1653,6 +1816,11 @@ export function aacReducer(
         l4Slot: pc.l4Slot,
         moodOverride: action.mood,
         intensityOverride: pc.intensity,
+        preStyledMood: pc.preStyledMood,
+        preStyledIntensity: pc.preStyledIntensity,
+        regenIndex: pc.regenIndex,
+        regenStatus: pc.regenStatus === 'GENERATING' ? 'READY' : pc.regenStatus,
+        reconfirmRequired: pc.reconfirmRequired,
         adjusting: pc.adjusting,
         adjustFocus: pc.adjustFocus,
         modalFocusIndex: 0,
@@ -1678,6 +1846,11 @@ export function aacReducer(
         l4Slot: pc.l4Slot,
         moodOverride: pc.mood,
         intensityOverride: action.intensity,
+        preStyledMood: pc.preStyledMood,
+        preStyledIntensity: pc.preStyledIntensity,
+        regenIndex: pc.regenIndex,
+        regenStatus: pc.regenStatus === 'GENERATING' ? 'READY' : pc.regenStatus,
+        reconfirmRequired: pc.reconfirmRequired,
         adjusting: pc.adjusting,
         adjustFocus: pc.adjustFocus,
         modalFocusIndex: 0,
@@ -1710,6 +1883,12 @@ export function aacReducer(
           statusBanner: 'Cancelled',
         };
       }
+      if (pc.regenStatus === 'GENERATING') {
+        return {
+          ...state,
+          statusBanner: 'Wait: regenerating wording before reconfirm',
+        };
+      }
       return commitUtterance(
         state,
         ctx,
@@ -1735,8 +1914,8 @@ export function aacReducer(
     if (action.type === 'NEXT' || action.type === 'PREVIOUS') {
       const delta = action.type === 'NEXT' ? 1 : -1;
       if (pc.adjusting) {
-        // 4 adjust controls: 0 = Fav Mood, 1 = All 8 Moods, 2 = Intensity, 3 = Done (Speak Now)
-        const nextAdj = (pc.adjustFocus + delta + 4) % 4;
+        // 5 adjust controls: 0 = Fav Mood, 1 = All 8 Moods, 2 = Intensity, 3 = Done (Speak Now), 4 = Regenerate Wording
+        const nextAdj = (pc.adjustFocus + delta + 5) % 5;
         return {
           ...state,
           pendingConfirm: {
@@ -1776,6 +1955,10 @@ export function aacReducer(
             l4Slot: pc.l4Slot,
             moodOverride: nextMood,
             intensityOverride: pc.intensity,
+            preStyledMood: pc.preStyledMood,
+            preStyledIntensity: pc.preStyledIntensity,
+            regenIndex: pc.regenIndex,
+            reconfirmRequired: pc.reconfirmRequired,
             adjusting: true,
             adjustFocus: 0,
             modalFocusIndex: 0,
@@ -1804,6 +1987,10 @@ export function aacReducer(
             l4Slot: pc.l4Slot,
             moodOverride: nextMood,
             intensityOverride: pc.intensity,
+            preStyledMood: pc.preStyledMood,
+            preStyledIntensity: pc.preStyledIntensity,
+            regenIndex: pc.regenIndex,
+            reconfirmRequired: pc.reconfirmRequired,
             adjusting: true,
             adjustFocus: 1,
             modalFocusIndex: 0,
@@ -1833,6 +2020,10 @@ export function aacReducer(
             l4Slot: pc.l4Slot,
             moodOverride: pc.mood,
             intensityOverride: nextInt,
+            preStyledMood: pc.preStyledMood,
+            preStyledIntensity: pc.preStyledIntensity,
+            regenIndex: pc.regenIndex,
+            reconfirmRequired: pc.reconfirmRequired,
             adjusting: true,
             adjustFocus: 2,
             modalFocusIndex: 0,
@@ -1843,6 +2034,9 @@ export function aacReducer(
             pendingConfirm: updated,
             statusBanner: `Intensity · ${nextInt}`,
           };
+        }
+        if (pc.adjustFocus === 4) {
+          return regenerateSync(pc);
         }
         // adjustFocus === 3 -> Done, return focus directly to Speak Now (0)
         return {
@@ -1872,7 +2066,13 @@ export function aacReducer(
             adjusting: true,
             adjustFocus: 0,
           },
-          statusBanner: 'Adjust Mood & Intensity',
+          statusBanner: 'Adjust Mood & Wording',
+        };
+      }
+      if (pc.regenStatus === 'GENERATING') {
+        return {
+          ...state,
+          statusBanner: 'Wait: regenerating wording before reconfirm',
         };
       }
       return commitUtterance(

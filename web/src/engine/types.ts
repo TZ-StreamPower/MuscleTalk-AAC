@@ -202,6 +202,8 @@ export interface VoicePersonality {
   rateScale: number;
   volume: number;
   resetMoodAfterSpeech: boolean;
+  /** Optional user-authored style descriptor (<= 80 chars, never invents personal facts). */
+  personaSummary?: string;
   presets: Record<VoiceMood, MoodPreset>;
 }
 
@@ -216,12 +218,16 @@ export interface AiExtensionSettings {
   provider: L4ProviderKind;
   tone: L4TonePreset;
   explicitContext: L4ContextTag;
-  /** @deprecated v0.5.1 uses explicit per-session fragment selection (max 3 fragments). */
+  /** @deprecated v0.5.1+ uses explicit per-session fragment selection (max 3 fragments). */
   combineRecentL3Count: 1 | 2;
   gatewayUrl: string;
   geminiModelId: string;
   claudeModelId: string;
   timeoutMs: number;
+  /** Bounded generation output token budget (64..512, default 180). */
+  maxOutputTokens?: number;
+  /** Explicit user approval gate before live external LLM calls (false = mock testing by default). */
+  liveApiApproved?: boolean;
   privacyAllowExternalGateway: boolean;
   privacyLogCandidateText: boolean;
 }
@@ -235,6 +241,8 @@ export interface L4Candidate {
   isOfflineStub: boolean;
   provenance?: L4Provenance;
   slot?: 1 | 2 | 3;
+  mood?: VoiceMood;
+  intensity?: VoiceIntensity;
 }
 
 export interface UserProfile {
@@ -347,11 +355,20 @@ export interface PendingConfirmation {
   l4Slot?: L4SelectionSlot;
   mood: VoiceMood;
   intensity: VoiceIntensity;
+  /** Tracks mood/intensity already baked into an L4 candidate to prevent double framing. */
+  preStyledMood?: VoiceMood;
+  preStyledIntensity?: VoiceIntensity;
   prosody: VoiceProsody;
   adjusting: boolean;
   adjustFocus: number;
   moodNotice: string | null;
-  /** 0 = Speak Now (default), 1 = Cancel, 2 = Adjust mood (optional). */
+  /** Optional wording regeneration counter & status; requires explicit reconfirmation before speech. */
+  regenIndex: number;
+  regenStatus: 'IDLE' | 'GENERATING' | 'READY';
+  reconfirmRequired: boolean;
+  latencyMs?: number;
+  deduplicated?: boolean;
+  /** 0 = Speak Now (default), 1 = Cancel, 2 = Adjust mood / regenerate (optional). */
   modalFocusIndex: 0 | 1 | 2;
 }
 

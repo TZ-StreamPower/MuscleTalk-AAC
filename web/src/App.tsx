@@ -177,8 +177,10 @@ export const App: React.FC = () => {
   const [gatewaySessionToken, setGatewaySessionToken] = useState<string>('');
   const [l4Readout, setL4Readout] = useState<L4TelemetryReadout>({
     requestCount: 0,
+    dedupCount: 0,
+    cancelledCount: 0,
     lastProvenance: 'OFFLINE',
-    lastModelId: 'offline-templates-v0.5.1',
+    lastModelId: 'offline-templates-v0.5.2',
     lastLatencyMs: 0,
     totalInputChars: 0,
     totalOutputChars: 0,
@@ -673,7 +675,7 @@ export const App: React.FC = () => {
       return;
     }
 
-    let cancelled = false;
+    const abortCtrl = new AbortController();
     const commLoc = config.languages.commLocale;
     const localizedSeed = localizePhrase(aacState.activePhrase, commLoc);
     const explicitFragIds = aacState.l4Fragments
@@ -696,6 +698,10 @@ export const App: React.FC = () => {
       aacState.l4Mode === 'REPHRASE' && companionPhrases.length > 0
         ? 'COMPOSE'
         : aacState.l4Mode;
+    const personality = normalizeVoicePersonality(activeProfile.voice);
+    const activeMood = aacState.voiceSession?.mood ?? personality.defaultMood;
+    const activeIntensity =
+      aacState.voiceSession?.intensity ?? personality.defaultIntensity;
 
     if (config.aiSettings.provider !== 'OFFLINE_TEMPLATES') {
       setAacState((prev) => aacReducer(prev, { type: 'L4_GENERATION_START' }, dataCtx));
@@ -709,15 +715,28 @@ export const App: React.FC = () => {
         locale: commLoc,
         explicitContext: config.aiSettings.explicitContext,
         tone: config.aiSettings.tone,
+        mood: activeMood,
+        intensity: activeIntensity,
+        personality,
+        recentUtterances: aacState.utteranceHistory.slice(-3).map((u) => u.speech),
       },
       settings: config.aiSettings,
       sessionToken: gatewaySessionToken,
       offlineAdapter: llmAdapter,
       mockProvider: mockL4Provider,
+      signal: abortCtrl.signal,
     }).then((outcome) => {
-      if (cancelled) return;
+      if (abortCtrl.signal.aborted || outcome.cancelled) {
+        setL4Readout((prev) => ({
+          ...prev,
+          cancelledCount: (prev.cancelledCount ?? 0) + 1,
+        }));
+        return;
+      }
       setL4Readout((prev) => ({
         requestCount: prev.requestCount + 1,
+        dedupCount: (prev.dedupCount ?? 0) + (outcome.deduplicated ? 1 : 0),
+        cancelledCount: prev.cancelledCount ?? 0,
         lastProvenance: outcome.provenance,
         lastModelId: outcome.modelId,
         lastLatencyMs: outcome.latencyMs,
@@ -786,7 +805,7 @@ export const App: React.FC = () => {
     });
 
     return () => {
-      cancelled = true;
+      abortCtrl.abort();
     };
   }, [
     aacState.screen,
@@ -794,6 +813,7 @@ export const App: React.FC = () => {
     aacState.l4Status,
     aacState.l4Mode,
     aacState.l4Fragments,
+    aacState.voiceSession,
     aacState.utteranceHistory,
     config.aiSettings,
     gatewaySessionToken,
@@ -804,8 +824,85 @@ export const App: React.FC = () => {
     mockL4Provider,
     activeRun,
     participantId,
-    activeProfile.controlMode,
-    activeProfile.uiLayout,
+    activeProfile,
+  ]);
+
+  // Async Confirm Speech wording regeneration (with AbortController cancellation & mandatory reconfirmation)
+  const lastHandledConfirmRegenRef = useRef<number>(0);
+  useEffect(() => {
+    const pc = aacState.pendingConfirm;
+    if (!pc) {
+      lastHandledConfirmRegenRef.current = 0;
+      return;
+    }
+    if (
+      pc.regenIndex === 0 ||
+      pc.regenIndex <= lastHandledConfirmRegenRef.current ||
+      config.aiSettings.provider === 'OFFLINE_TEMPLATES' ||
+      !pc.sourcePhrase
+    ) {
+      lastHandledConfirmRegenRef.current = pc.regenIndex;
+      return;
+    }
+    lastHandledConfirmRegenRef.current = pc.regenIndex;
+
+    const abortCtrl = new AbortController();
+    const personality = normalizeVoicePersonality(activeProfile.voice);
+    const localizedSeed = localizePhrase(pc.sourcePhrase, pc.locale);
+
+    setAacState((prev) => aacReducer(prev, { type: 'REGENERATE_CONFIRM_START' }, dataCtx));
+
+    generateL4CandidatesWithFallback({
+      request: {
+        seedPhrase: localizedSeed,
+        mode: aacState.l4Mode,
+        locale: pc.locale,
+        explicitContext: config.aiSettings.explicitContext,
+        tone: config.aiSettings.tone,
+        mood: pc.mood,
+        intensity: pc.intensity,
+        personality,
+        regenIndex: pc.regenIndex,
+      },
+      settings: config.aiSettings,
+      sessionToken: gatewaySessionToken,
+      offlineAdapter: llmAdapter,
+      mockProvider: mockL4Provider,
+      signal: abortCtrl.signal,
+    }).then((outcome) => {
+      if (abortCtrl.signal.aborted || outcome.cancelled) return;
+      const picked = outcome.candidates[pc.regenIndex % Math.max(1, outcome.candidates.length)];
+      if (!picked) return;
+      setAacState((prev) =>
+        aacReducer(
+          prev,
+          {
+            type: 'REGENERATE_CONFIRM_RESOLVE',
+            baseSpeech: picked.speech,
+            preStyledMood: picked.mood,
+            preStyledIntensity: picked.intensity,
+            latencyMs: outcome.latencyMs,
+            deduplicated: outcome.deduplicated,
+            notice: outcome.notice,
+          },
+          dataCtx
+        )
+      );
+    });
+
+    return () => {
+      abortCtrl.abort();
+    };
+  }, [
+    aacState.pendingConfirm?.regenIndex,
+    aacState.pendingConfirm?.phraseId,
+    aacState.l4Mode,
+    activeProfile.voice,
+    config.aiSettings,
+    gatewaySessionToken,
+    dataCtx,
+    llmAdapter,
+    mockL4Provider,
   ]);
 
   // Binary Auto-Scanning Timer
@@ -1309,7 +1406,7 @@ export const App: React.FC = () => {
           </div>
           <div>
             <h1 className="brand-title">
-              {tUi('app.title', uiLoc)} <span className="version-pill">v0.5.1</span>
+              {tUi('app.title', uiLoc)} <span className="version-pill">v0.5.2</span>
               <span
                 className={`status-tag ${
                   connectionState === 'DISCONNECTED' ? 'paused' : 'sim'
@@ -1494,6 +1591,9 @@ export const App: React.FC = () => {
                 setAacState((prev) => {
                   if (!prev.pendingConfirm) return prev;
                   const pc = prev.pendingConfirm;
+                  if (adj.type === 'REGENERATE_WORDING') {
+                    return aacReducer(prev, { type: 'REGENERATE_CONFIRM_WORDING' }, dataCtx);
+                  }
                   if (adj.type === 'TOGGLE_ADJUST') {
                     return aacReducer(prev, { type: 'TOGGLE_CONFIRM_ADJUST' }, dataCtx);
                   }

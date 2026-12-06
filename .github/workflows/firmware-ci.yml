@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - 'feature/**'
     tags:
       - 'v*'
   pull_request:
@@ -44,9 +45,16 @@ jobs:
             -Ifirmware/cores3/include \
             firmware/cores3/src/input_arbiter.cpp \
             firmware/cores3/src/aac_state_machine.cpp \
+            firmware/cores3/src/l4_audio_bridge.cpp \
             firmware/cores3/test/cross_platform_test.cpp \
             -o /tmp/mt_cross_platform_test
           /tmp/mt_cross_platform_test
+          g++ -std=c++17 -Wall -Wextra -Werror -DMT_TEST_OVER_256 \
+            -Ifirmware/cores3/include \
+            firmware/cores3/src/aac_state_machine.cpp \
+            firmware/cores3/test/over_256_test.cpp \
+            -o /tmp/mt_over_256_test
+          /tmp/mt_over_256_test
 
       - name: Build production web bundle
         run: npm run build

@@ -47,6 +47,9 @@ import { ConfigManager } from './ConfigManager';
 
 export interface L4TelemetryReadout {
   requestCount: number;
+  dedupCount?: number;
+  cancelledCount?: number;
+  tokenBudget?: number;
   lastProvenance: L4Provenance;
   lastModelId: string;
   lastLatencyMs: number;
@@ -834,10 +837,12 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
           {l4Readout && (
             <div className="hig-row">
               <div>
-                <div className="hig-row-label">L4 Provenance, Latency &amp; Session Usage</div>
+                <div className="hig-row-label">L4 Provenance, Latency, Dedup &amp; Session Usage</div>
                 <div className="hig-row-sub">
                   Provenance: <strong>{l4Readout.lastProvenance}</strong> ({l4Readout.lastModelId}) · Last Latency:{' '}
-                  <strong>{l4Readout.lastLatencyMs} ms</strong> · Requests: <strong>{l4Readout.requestCount}</strong> · Fallbacks:{' '}
+                  <strong>{l4Readout.lastLatencyMs} ms</strong> · Requests: <strong>{l4Readout.requestCount}</strong> · Dedup:{' '}
+                  <strong>{l4Readout.dedupCount ?? 0}</strong> · Cancelled:{' '}
+                  <strong>{l4Readout.cancelledCount ?? 0}</strong> · Fallbacks:{' '}
                   <strong>{l4Readout.fallbackCount}</strong> · Chars in/out:{' '}
                   <strong>
                     {l4Readout.totalInputChars}/{l4Readout.totalOutputChars}
@@ -847,6 +852,49 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
               <span className="version-pill">{l4Readout.lastProvenance}</span>
             </div>
           )}
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Bounded Output Token Budget</div>
+              <div className="hig-row-sub">
+                {aiSettings.maxOutputTokens ?? 180} max output tokens (bounded 64–512 tok · input capped at 600 chars)
+              </div>
+            </div>
+            <input
+              type="range"
+              aria-label="Bounded output token budget"
+              min={64}
+              max={512}
+              step={16}
+              value={aiSettings.maxOutputTokens ?? 180}
+              onChange={(e) =>
+                onSetAiSettings?.({
+                  ...aiSettings,
+                  maxOutputTokens: Number(e.target.value),
+                })
+              }
+            />
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Approve Live External API Calls</div>
+              <div className="hig-row-sub">
+                Off by default (strictly Mock testing). Live Gemini/Claude completions require both this explicit approval and a local `--live` gateway.
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              aria-label="Approve live external API calls"
+              checked={Boolean(aiSettings.liveApiApproved)}
+              onChange={(e) =>
+                onSetAiSettings?.({
+                  ...aiSettings,
+                  liveApiApproved: e.target.checked,
+                })
+              }
+            />
+          </div>
 
           <div className="hig-row">
             <div>
@@ -952,6 +1000,24 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
                 ))}
               </select>
             </div>
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Persona Style Summary (L4 Integration)</div>
+              <div className="hig-row-sub">
+                Optional concise style note (&le; 80 chars) passed into L4 phrasing without inventing personal facts
+              </div>
+            </div>
+            <input
+              type="text"
+              aria-label="Persona style summary"
+              maxLength={80}
+              value={voicePers.personaSummary ?? ''}
+              onChange={(e) => updateVoice({ personaSummary: e.target.value })}
+              placeholder="e.g. Calm, polite adult phrasing"
+              style={{ width: 220, fontSize: '0.76rem', padding: '4px 6px' }}
+            />
           </div>
 
           <div className="hig-row">

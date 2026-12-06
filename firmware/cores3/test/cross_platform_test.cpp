@@ -196,6 +196,27 @@ static void testL1ToL4AndResearchConfirmationLock() {
   assert(spokeV51 != nullptr);
   assert(smV51.lastSpokenMood() == MOOD_POLITE);
 
+  // Verify v0.5.2 CoreS3 Confirm Speech wording regeneration & explicit reconfirmation
+  smV51.jumpQuickTalk();
+  assert(smV51.activateTargetAt(0) == nullptr);
+  assert(smV51.hasPendingConfirm());
+  assert(!smV51.isReconfirmRequired());
+  const char initialCoreSpeech[160] = "Yes, that sounds right.";
+  assert(strcmp(smV51.pendingConfirmSpeech(), initialCoreSpeech) == 0);
+  // Open adjust tray (focus 2 -> select) -> step to Regen (adjustFocus 3) -> select -> requires explicit reconfirmation!
+  smV51.stepPrevious();  // 0 -> 2 (Mood)
+  assert(smV51.selectFocused() == nullptr);
+  assert(smV51.isConfirmAdjusting());
+  smV51.stepPrevious();  // 0 -> 3 (Regen)
+  assert(smV51.confirmAdjustFocus() == 3);
+  assert(smV51.selectFocused() == nullptr);  // Regenerates without speaking!
+  assert(smV51.hasPendingConfirm());
+  assert(smV51.isReconfirmRequired());
+  assert(smV51.confirmFocusIndex() == 0);
+  assert(strcmp(smV51.pendingConfirmSpeech(), initialCoreSpeech) != 0);
+  assert(strstr(smV51.pendingConfirmSpeech(), "yes, that sounds right") != nullptr);
+  assert(smV51.selectFocused() != nullptr);  // Explicit reconfirmation speaks!
+
   // Test L4 Mode cycling & multi-fragment composition on CoreS3
   smV51.jumpQuickTalk();
   const size_t qtCnt = smV51.buildTargets(targets);
