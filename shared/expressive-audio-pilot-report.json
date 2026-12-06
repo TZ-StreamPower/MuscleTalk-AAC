@@ -1,0 +1,318 @@
+{
+  "version": "0.5.1",
+  "redistributionPolicy": "NOT_REDISTRIBUTED_IN_GIT: Synthesized WAV binaries from proprietary Windows SAPI voices remain gitignored in dist/audio-pack-expressive-pilot/.",
+  "representativePhrases": 20,
+  "locales": [
+    "en",
+    "zh-Hans"
+  ],
+  "totalPilotClips": 40,
+  "verifiedPilotClips": 40,
+  "failedPilotClips": 0,
+  "baseline568PackPreservedCount": 568,
+  "voices": {
+    "enCulture": "en-US",
+    "zhVoice": "Microsoft Huihui Desktop",
+    "zhCulture": "zh-CN",
+    "enVoice": "Microsoft Zira Desktop"
+  },
+  "storage": {
+    "totalBytes": 5155088,
+    "totalMiB": 4.92,
+    "maxClipBytes": 218802,
+    "psramCapBytes": 327680,
+    "fitsCoreS3PsramBuffer": true
+  },
+  "measuredMeanRmsByIntensity": {
+    "SOFT": 1148,
+    "NORMAL": 1780,
+    "STRONG": 2541
+  },
+  "actualTtsLimitations": [
+    "Concatenative SAPI5 desktop voices (Microsoft Zira Desktop en-US & Microsoft Huihui Desktop zh-CN) reliably apply SSML <prosody rate> and <prosody volume> scaling (reflected in measured Soft < Normal < Strong RMS amplitude), but <prosody pitch> semitone shifts are quantised/narrowed by diphone concatenation and Mandarin lexical tone constraints.",
+    "Offline OS SAPI5 voices cannot synthesize paralinguistic emotional timbre (warmth, laughter, sighs, or empathetic breathiness); expressive differentiation relies on bounded rate/volume/pitch shifts plus explicit, intent-preserving lexical framing (\"Excuse me, when you can - ...\", \"This is important.\").",
+    "Browser Web Speech API voice availability and pitch/rate responsiveness vary across Chromium, WebKit, and OS backends, and dynamic multi-variant expressive packs scale linearly in storage (~2.7 MiB per 40 clips -> ~38 MiB per full 568-clip mood layer), making microSD storage mandatory beyond a small pilot."
+  ],
+  "entries": [
+    {
+      "id": "l3-qt-yes",
+      "mood": "NEUTRAL",
+      "intensity": "NORMAL",
+      "enText": "Yes, that sounds right.",
+      "zhText": "好的，我同意这样做。",
+      "enRelPath": "aac/audio-expressive/en/l3-qt-yes--neutral-normal.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-qt-yes--neutral-normal.wav",
+      "ssmlProsody": {
+        "pitchSt": 0,
+        "ratePct": 0,
+        "volumePct": 90
+      }
+    },
+    {
+      "id": "l3-qt-no",
+      "mood": "REFUSAL",
+      "intensity": "NORMAL",
+      "enText": "I want to be clear - no thank you, let's pause here.",
+      "zhText": "我想明确表示：不用了，请先暂停一下。",
+      "enRelPath": "aac/audio-expressive/en/l3-qt-no--refusal-normal.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-qt-no--refusal-normal.wav",
+      "ssmlProsody": {
+        "pitchSt": -1.2,
+        "ratePct": -5,
+        "volumePct": 87
+      }
+    },
+    {
+      "id": "l3-qt-definitely",
+      "mood": "CHEERFUL",
+      "intensity": "STRONG",
+      "enText": "Yes, definitely - go right ahead. Thanks, that is great!",
+      "zhText": "是的，非常确定，请继续吧，谢谢你，太好了！",
+      "enRelPath": "aac/audio-expressive/en/l3-qt-definitely--cheerful-strong.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-qt-definitely--cheerful-strong.wav",
+      "ssmlProsody": {
+        "pitchSt": 2.7,
+        "ratePct": 12,
+        "volumePct": 100
+      }
+    },
+    {
+      "id": "l3-qt-rathernot",
+      "mood": "REFUSAL",
+      "intensity": "STRONG",
+      "enText": "I am firm about this - I would rather not do that right now.",
+      "zhText": "我的态度很坚定：我现在不太想这样做。",
+      "enRelPath": "aac/audio-expressive/en/l3-qt-rathernot--refusal-strong.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-qt-rathernot--refusal-strong.wav",
+      "ssmlProsody": {
+        "pitchSt": -1.8,
+        "ratePct": -8,
+        "volumePct": 100
+      }
+    },
+    {
+      "id": "l3-qt-wait",
+      "mood": "POLITE",
+      "intensity": "SOFT",
+      "enText": "Excuse me - please hold on a moment while I select my answer.",
+      "zhText": "打扰一下，请稍等一下，我正在选择回答。",
+      "enRelPath": "aac/audio-expressive/en/l3-qt-wait--polite-soft.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-qt-wait--polite-soft.wav",
+      "ssmlProsody": {
+        "pitchSt": 0.3,
+        "ratePct": -2,
+        "volumePct": 65
+      }
+    },
+    {
+      "id": "l3-qt-repeat",
+      "mood": "REQUESTING",
+      "intensity": "NORMAL",
+      "enText": "Could you repeat what you just asked?",
+      "zhText": "刚才那句话能再说一遍吗？",
+      "enRelPath": "aac/audio-expressive/en/l3-qt-repeat--requesting-normal.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-qt-repeat--requesting-normal.wav",
+      "ssmlProsody": {
+        "pitchSt": 1.2,
+        "ratePct": -2,
+        "volumePct": 83
+      }
+    },
+    {
+      "id": "l3-hc-pain",
+      "mood": "EMPHATIC",
+      "intensity": "STRONG",
+      "enText": "I am having pain or discomfort right now. This is really important to me.",
+      "zhText": "我现在身体有疼痛或不舒服，这对我来说非常重要。",
+      "enRelPath": "aac/audio-expressive/en/l3-hc-pain--emphatic-strong.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-hc-pain--emphatic-strong.wav",
+      "ssmlProsody": {
+        "pitchSt": 0.9,
+        "ratePct": -12,
+        "volumePct": 100
+      }
+    },
+    {
+      "id": "l3-hc-drowsy",
+      "mood": "NEUTRAL",
+      "intensity": "SOFT",
+      "enText": "My medication is making me feel quite drowsy.",
+      "zhText": "吃完药以后我感觉很犯困。",
+      "enRelPath": "aac/audio-expressive/en/l3-hc-drowsy--neutral-soft.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-hc-drowsy--neutral-soft.wav",
+      "ssmlProsody": {
+        "pitchSt": 0,
+        "ratePct": 0,
+        "volumePct": 72
+      }
+    },
+    {
+      "id": "l3-hc-bp",
+      "mood": "REQUESTING",
+      "intensity": "SOFT",
+      "enText": "Could we check my blood pressure?",
+      "zhText": "我们可以测一下血压吗？",
+      "enRelPath": "aac/audio-expressive/en/l3-hc-bp--requesting-soft.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-hc-bp--requesting-soft.wav",
+      "ssmlProsody": {
+        "pitchSt": 0.72,
+        "ratePct": -1,
+        "volumePct": 66
+      }
+    },
+    {
+      "id": "l3-dn-water",
+      "mood": "POLITE",
+      "intensity": "NORMAL",
+      "enText": "Excuse me, when you can - could I have some water, please?",
+      "zhText": "麻烦您，请给我喝一点水好吗？",
+      "enRelPath": "aac/audio-expressive/en/l3-dn-water--polite-normal.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-dn-water--polite-normal.wav",
+      "ssmlProsody": {
+        "pitchSt": 0.5,
+        "ratePct": -3,
+        "volumePct": 81
+      }
+    },
+    {
+      "id": "l3-dn-restroom",
+      "mood": "EMPHATIC",
+      "intensity": "NORMAL",
+      "enText": "I need to use the washroom soon. This is important.",
+      "zhText": "我一会儿需要去洗手间，这对我很重要。",
+      "enRelPath": "aac/audio-expressive/en/l3-dn-restroom--emphatic-normal.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-dn-restroom--emphatic-normal.wav",
+      "ssmlProsody": {
+        "pitchSt": 0.6,
+        "ratePct": -8,
+        "volumePct": 90
+      }
+    },
+    {
+      "id": "l3-dn-tired",
+      "mood": "WARM",
+      "intensity": "SOFT",
+      "enText": "I am feeling fatigued and would like to lie down.",
+      "zhText": "我感觉累了，想躺下来休息。",
+      "enRelPath": "aac/audio-expressive/en/l3-dn-tired--warm-soft.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-dn-tired--warm-soft.wav",
+      "ssmlProsody": {
+        "pitchSt": 0.48,
+        "ratePct": -4,
+        "volumePct": 61
+      }
+    },
+    {
+      "id": "l3-pe-arm",
+      "mood": "REQUESTING",
+      "intensity": "STRONG",
+      "enText": "Please support my forearm and shoulder on the cushion. I really need your help with this.",
+      "zhText": "请把我的前臂和肩膀垫在软枕上，我真的需要你的帮助。",
+      "enRelPath": "aac/audio-expressive/en/l3-pe-arm--requesting-strong.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-pe-arm--requesting-strong.wav",
+      "ssmlProsody": {
+        "pitchSt": 1.8,
+        "ratePct": -3,
+        "volumePct": 99
+      }
+    },
+    {
+      "id": "l3-pe-glasses",
+      "mood": "POLITE",
+      "intensity": "STRONG",
+      "enText": "Excuse me, if I may ask politely - could you pass me my glasses and give them a wipe?",
+      "zhText": "劳烦您，请听我说一下，请把眼镜递给我并帮我擦一下。",
+      "enRelPath": "aac/audio-expressive/en/l3-pe-glasses--polite-strong.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-pe-glasses--polite-strong.wav",
+      "ssmlProsody": {
+        "pitchSt": 0.75,
+        "ratePct": -4,
+        "volumePct": 97
+      }
+    },
+    {
+      "id": "l3-fs-hello",
+      "mood": "WARM",
+      "intensity": "NORMAL",
+      "enText": "It is really good to see you today. Thank you.",
+      "zhText": "今天能见到你真的很高兴，谢谢。",
+      "enRelPath": "aac/audio-expressive/en/l3-fs-hello--warm-normal.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-fs-hello--warm-normal.wav",
+      "ssmlProsody": {
+        "pitchSt": 0.8,
+        "ratePct": -6,
+        "volumePct": 77
+      }
+    },
+    {
+      "id": "l3-fs-agree",
+      "mood": "ASSERTIVE",
+      "intensity": "NORMAL",
+      "enText": "I want to be clear - I agree with you on that.",
+      "zhText": "我想说清楚：这件事我完全赞同你的看法。",
+      "enRelPath": "aac/audio-expressive/en/l3-fs-agree--assertive-normal.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-fs-agree--assertive-normal.wav",
+      "ssmlProsody": {
+        "pitchSt": -0.8,
+        "ratePct": 0,
+        "volumePct": 87
+      }
+    },
+    {
+      "id": "l3-fs-decide",
+      "mood": "ASSERTIVE",
+      "intensity": "STRONG",
+      "enText": "I need to be very clear - please include me directly in making this decision.",
+      "zhText": "我必须说得很清楚：做这个决定时请一定直接听取我的意见。",
+      "enRelPath": "aac/audio-expressive/en/l3-fs-decide--assertive-strong.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-fs-decide--assertive-strong.wav",
+      "ssmlProsody": {
+        "pitchSt": -1.2,
+        "ratePct": 0,
+        "volumePct": 100
+      }
+    },
+    {
+      "id": "l3-fs-goodbye",
+      "mood": "WARM",
+      "intensity": "STRONG",
+      "enText": "Thank you for visiting - safe journey home and see you soon. Thank you so much.",
+      "zhText": "谢谢你来看我，回去路上慢点，下次见，非常感谢你。",
+      "enRelPath": "aac/audio-expressive/en/l3-fs-goodbye--warm-strong.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-fs-goodbye--warm-strong.wav",
+      "ssmlProsody": {
+        "pitchSt": 1.2,
+        "ratePct": -9,
+        "volumePct": 92
+      }
+    },
+    {
+      "id": "l3-ll-music",
+      "mood": "CHEERFUL",
+      "intensity": "NORMAL",
+      "enText": "Could we put on my favourite music or radio station. Thanks!",
+      "zhText": "可以播放我喜欢的音乐或广播电台吗，谢谢！",
+      "enRelPath": "aac/audio-expressive/en/l3-ll-music--cheerful-normal.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-ll-music--cheerful-normal.wav",
+      "ssmlProsody": {
+        "pitchSt": 1.8,
+        "ratePct": 8,
+        "volumePct": 86
+      }
+    },
+    {
+      "id": "l3-ll-walk",
+      "mood": "POLITE",
+      "intensity": "NORMAL",
+      "enText": "Excuse me, when you can - could we go outside or along the corridor for ten minutes?",
+      "zhText": "麻烦您，我们可以去户外或走廊活动十分钟吗？",
+      "enRelPath": "aac/audio-expressive/en/l3-ll-walk--polite-normal.wav",
+      "zhRelPath": "aac/audio-expressive/zh-Hans/l3-ll-walk--polite-normal.wav",
+      "ssmlProsody": {
+        "pitchSt": 0.5,
+        "ratePct": -3,
+        "volumePct": 81
+      }
+    }
+  ]
+}

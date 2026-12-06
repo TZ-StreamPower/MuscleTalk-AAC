@@ -149,10 +149,69 @@ static void testL1ToL4AndResearchConfirmationLock() {
 
   char bridgeFrame[320];
   const size_t frameLen = MtL4AudioBridge::formatTtsHandoffFrame(
-      bridgeFrame, sizeof(bridgeFrame), "l4-1", LANG_ZH_HANS, "请给我一点时间。");
+      bridgeFrame, sizeof(bridgeFrame), "l4-1", LANG_ZH_HANS, "请给我一点时间。",
+      "Polite", "Strong");
   assert(frameLen > 0);
   assert(strstr(bridgeFrame, "[L4_TTS_REQ]") == bridgeFrame);
+  assert(strstr(bridgeFrame, "\"v\":\"" MT_SPEC_VERSION "\"") != nullptr);
   assert(strstr(bridgeFrame, "\"locale\":\"zh-Hans\"") != nullptr);
+  assert(strstr(bridgeFrame, "\"mood\":\"Polite\"") != nullptr);
+  assert(strstr(bridgeFrame, "\"intensity\":\"Strong\"") != nullptr);
+
+  // Verify v0.5.1 CoreS3 Mood/Intensity confirm flow, intent-safety guard, reset & L4 Mode/Fragment
+  MtAacStateMachine smV51;
+  smV51.setProfileIndex(1);  // TWO_COMMAND, explicitConfirmation = true
+  smV51.jumpQuickTalk();     // l3-qt-yes ("Yes, that sounds right.")
+  assert(smV51.activateTargetAt(0) == nullptr);  // Opens Confirm Speech
+  assert(smV51.hasPendingConfirm());
+  assert(smV51.confirmFocusIndex() == 0);  // Speak is default focus!
+
+  // Intent-safety guard: MOOD_REFUSAL on affirmative phrase MUST hold affirmative wording verbatim
+  smV51.setConfirmMood(MOOD_REFUSAL, INTENSITY_STRONG);
+  assert(strstr(smV51.pendingConfirmSpeech(), "Yes") != nullptr);
+  assert(strstr(smV51.pendingConfirmSpeech(), "firm") == nullptr);
+
+  // Navigate to Mood (0 -> 1 -> 2), adjust to POLITE + STRONG, Done -> focus back to 0 (Speak)
+  smV51.stepNext();
+  smV51.stepNext();
+  assert(smV51.confirmFocusIndex() == 2);
+  assert(smV51.selectFocused() == nullptr);
+  assert(smV51.isConfirmAdjusting());
+  // Reset from MOOD_REFUSAL (6) -> MOOD_CHEERFUL (7) -> MOOD_NEUTRAL (0) -> MOOD_WARM (1) -> MOOD_POLITE (2)
+  for (int k = 0; k < 4; ++k) assert(smV51.selectFocused() == nullptr);
+  assert(smV51.pendingMood() == MOOD_POLITE);
+  smV51.stepNext();  // Intensity (currently STRONG from setConfirmMood -> SOFT -> NORMAL)
+  assert(smV51.selectFocused() == nullptr);
+  assert(smV51.pendingIntensity() == INTENSITY_SOFT);
+  assert(smV51.selectFocused() == nullptr);
+  assert(smV51.pendingIntensity() == INTENSITY_NORMAL);
+  smV51.stepNext();  // Done
+  assert(smV51.selectFocused() == nullptr);
+  assert(!smV51.isConfirmAdjusting());
+  assert(smV51.confirmFocusIndex() == 0);
+  assert(strstr(smV51.pendingConfirmSpeech(), "Excuse me") != nullptr);
+
+  // Confirm speech -> commits POLITE/NORMAL, and resets session mood back to default NEUTRAL
+  const char* spokeV51 = smV51.selectFocused();
+  assert(spokeV51 != nullptr);
+  assert(smV51.lastSpokenMood() == MOOD_POLITE);
+
+  // Test L4 Mode cycling & multi-fragment composition on CoreS3
+  smV51.jumpQuickTalk();
+  const size_t qtCnt = smV51.buildTargets(targets);
+  int qtL4Idx = -1;
+  for (size_t i = 0; i < qtCnt; ++i) {
+    if (targets[i].kind == TGT_L4_OPEN) { qtL4Idx = static_cast<int>(i); break; }
+  }
+  assert(qtL4Idx >= 0);
+  assert(smV51.activateTargetAt(static_cast<uint8_t>(qtL4Idx)) == nullptr);
+  assert(smV51.screen() == SCR_L4_EXTENDED);
+  const size_t l4c = smV51.buildTargets(targets);
+  assert(l4c >= 7);
+  assert(targets[5].kind == TGT_L4_MODE);
+  assert(targets[6].kind == TGT_L4_FRAGMENT);
+  assert(smV51.activateTargetAt(5) == nullptr);
+  assert(smV51.l4Mode() == L4_COMPOSE);
 }
 
 int main() {

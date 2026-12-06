@@ -40,41 +40,58 @@ describe('v0.5.0 Intelligent L4 Extended Communication, Safety Guardrails & Priv
   const mockProvider = new MockIntelligentL4Provider(5);
   const painEn = (rawVocab.l3Phrases as L3Phrase[]).find((p) => p.id === 'l3-hc-pain')!;
   const waterEn = (rawVocab.l3Phrases as L3Phrase[]).find((p) => p.id === 'l3-dn-water')!;
+  const armEn = (rawVocab.l3Phrases as L3Phrase[]).find((p) => p.id === 'l3-pe-arm')!;
+  const refusalEn = (rawVocab.l3Phrases as L3Phrase[]).find((p) => p.id === 'l3-qt-rathernot')!;
   const painZh = localizePhrase(painEn, 'zh-Hans');
   const waterZh = localizePhrase(waterEn, 'zh-Hans');
+  const armZh = localizePhrase(armEn, 'zh-Hans');
 
-  it('generates <= 3 concise EN and zh-Hans candidates from L3 seed, explicit context, and tone without inventing facts', async () => {
-    const enCands = mockProvider.generateSync({
+  it('generates <= 3 concise EN and zh-Hans candidates across COMPOSE (up to 3 fragments), REPHRASE, and CONTINUE while preserving negation & refusal', async () => {
+    const enCompose3 = mockProvider.generateSync({
       seedPhrase: painEn,
-      companionPhrases: [waterEn],
+      companionPhrases: [waterEn, armEn],
+      mode: 'COMPOSE',
       locale: 'en',
       explicitContext: 'CLINICIAN_CARE',
       tone: 'WARM_POLITE',
     });
-    expect(enCands.length).toBe(3);
-    expect(enCands[0].speech).toContain('For my care check');
-    expect(enCands[1].speech.toLowerCase()).toContain('water');
+    expect(enCompose3.length).toBe(3);
+    expect(enCompose3.every((c) => c.provenance === 'MOCK')).toBe(true);
+    expect(enCompose3[0].speech).toContain('For my care check');
+    expect(enCompose3[0].speech.toLowerCase()).toContain('water');
+    expect(enCompose3[0].speech.toLowerCase()).toContain('forearm');
 
-    const zhCands = await mockProvider.generateAsync({
+    const zhContinue = await mockProvider.generateAsync({
       seedPhrase: painZh,
-      companionPhrases: [waterZh],
+      companionPhrases: [waterZh, armZh],
+      mode: 'CONTINUE',
       locale: 'zh-Hans',
       explicitContext: 'FAMILY_PARTNER',
       tone: 'PATIENT_PACE',
     });
-    expect(zhCands.length).toBe(3);
-    expect(zhCands[0].speech).toContain('等你方便的时候');
-    expect(zhCands[0].speech).toContain('慢慢来');
+    expect(zhContinue.length).toBe(3);
+    expect(zhContinue[0].speech).toContain('等你方便的时候');
+
+    // Refusal phrase in REPHRASE mode preserves exact refusal/negation across all candidates
+    const refusalRephrase = offlineAdapter.expandSeed({
+      seedPhrase: refusalEn,
+      mode: 'REPHRASE',
+      locale: 'en',
+    });
+    expect(refusalRephrase.length).toBe(3);
+    expect(refusalRephrase.every((c) => c.provenance === 'OFFLINE')).toBe(true);
+    expect(refusalRephrase.every((c) => c.speech.toLowerCase().includes('rather not'))).toBe(true);
   });
 
-  it('rejects hallucinated numbers, dosages, medications, and diagnoses in validateAndSanitizeL4Candidates', () => {
+  it('rejects hallucinated numbers, dosages, medications, diagnoses, polarity flips, and third-person autonomy violations', () => {
     const { valid, rejectedReasons } = validateAndSanitizeL4Candidates({
       rawCandidates: [
         { label: 'Invented Dose', speech: 'I need 400mg ibuprofen right now.' },
         { label: 'Invented Allergy', speech: 'I have pain and I am allergic to penicillin.' },
         { label: 'Invented Time', speech: 'I have pain since 3pm.' },
-        { label: 'Grounded Valid', speech: 'Please give me a moment - I have pain or discomfort right now.' },
-        { label: 'Duplicate', speech: 'Please give me a moment - I have pain or discomfort right now.' },
+        { label: 'Third Person', speech: 'The patient is having pain or discomfort right now.' },
+        { label: 'Grounded Valid', speech: 'Please give me a moment - I am having pain or discomfort right now.' },
+        { label: 'Duplicate', speech: 'Please give me a moment - I am having pain or discomfort right now.' },
       ],
       seedPhrase: painEn,
       locale: 'en',
@@ -86,7 +103,19 @@ describe('v0.5.0 Intelligent L4 Extended Communication, Safety Guardrails & Priv
     expect(valid[0].label).toBe('Grounded Valid');
     expect(rejectedReasons.some((r) => r.startsWith('INVENTED_NUMBER'))).toBe(true);
     expect(rejectedReasons.some((r) => r.startsWith('UNGROUNDED_MEDICAL_OR_FACT'))).toBe(true);
+    expect(rejectedReasons).toContain('INTENT_AUTONOMY_VIOLATION');
     expect(rejectedReasons).toContain('DUPLICATE_CANDIDATE');
+
+    // Flipping refusal ("I would rather not do that right now.") into agreement ("Yes, go ahead") MUST be rejected!
+    const flipCheck = validateAndSanitizeL4Candidates({
+      rawCandidates: [{ label: 'Flipped', speech: 'Yes, definitely go right ahead and do that.' }],
+      seedPhrase: refusalEn,
+      locale: 'en',
+      sourceAdapterId: 'test',
+      isOfflineStub: false,
+    });
+    expect(flipCheck.valid).toHaveLength(0);
+    expect(flipCheck.rejectedReasons).toContain('INTENT_POLARITY_FLIPPED');
   });
 
   it('enforces privacy gate, loopback-only URLs, timeouts, and safety fallbacks on Gemini/Claude gateway adapters', async () => {

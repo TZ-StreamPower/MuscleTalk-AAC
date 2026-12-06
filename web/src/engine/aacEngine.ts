@@ -1,4 +1,11 @@
 import {
+  ALL_VOICE_INTENSITIES,
+  ALL_VOICE_MOODS,
+  applyExpressiveVoice,
+  MOOD_LABELS,
+  normalizeVoicePersonality,
+} from './expressiveVoice';
+import {
   getLanguageDescriptor,
   localizeFollowUp,
   localizeL1,
@@ -16,15 +23,20 @@ import {
   L2Subcategory,
   L3Phrase,
   L4Candidate,
+  L4Mode,
   L4SelectionSlot,
   LanguagePreferences,
   LocaleCode,
+  PendingConfirmation,
   ScanTarget,
   SemanticDot,
   SettingsGroupId,
   ThemeMode,
   UserProfile,
   UtteranceEntry,
+  UtteranceVoice,
+  VoiceIntensity,
+  VoiceMood,
   WorkspaceMode,
 } from './types';
 
@@ -48,6 +60,10 @@ export type AacAction =
   | { type: 'IDLE' }
   | { type: 'DIRECT_ACTIVATE_INDEX'; index: number; timestampMs: number }
   | { type: 'CONFIRM_MODAL_DIRECT'; confirm: boolean; timestampMs: number }
+  | { type: 'SET_CONFIRM_MOOD'; mood: VoiceMood }
+  | { type: 'SET_CONFIRM_INTENSITY'; intensity: VoiceIntensity }
+  | { type: 'TOGGLE_CONFIRM_ADJUST' }
+  | { type: 'SET_L4_MODE'; mode: L4Mode }
   | { type: 'L4_GENERATION_START' }
   | {
       type: 'L4_GENERATION_RESOLVE';
@@ -88,6 +104,9 @@ export function createInitialAacState(): AacState {
     l4Candidates: null,
     l4Status: 'IDLE',
     l4Notice: null,
+    l4Mode: 'REPHRASE',
+    l4Fragments: [],
+    voiceSession: null,
     pendingConfirm: null,
     pausedDisconnected: false,
     statusBanner: 'L1 · Select category',
@@ -355,6 +374,44 @@ function buildSettingsGroupTargets(
     ];
   }
 
+  if (group === 'voicePersonality') {
+    const vp = normalizeVoicePersonality(prof.voice);
+    const moodInfo = MOOD_LABELS[vp.defaultMood];
+    const moodBadge = uiLoc === 'zh-Hans' ? moodInfo.zh : moodInfo.en;
+    return [
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-voice-mood',
+        label: uiLoc === 'zh-Hans' ? '默认语气风格' : 'Default Mood',
+        valueBadge: moodBadge,
+        levelTag: 'MOOD',
+        semanticDot: 'emerald',
+        icon: 'heart',
+        settingMutation: 'CYCLE_VOICE_MOOD',
+      },
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-voice-intensity',
+        label: uiLoc === 'zh-Hans' ? '默认声音强度' : 'Vocal Intensity',
+        valueBadge: vp.defaultIntensity,
+        levelTag: 'VOL',
+        semanticDot: 'blue',
+        icon: 'ear',
+        settingMutation: 'CYCLE_VOICE_INTENSITY',
+      },
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-voice-reset',
+        label: uiLoc === 'zh-Hans' ? '播报后复位临时语气' : 'Reset Mood After Speech',
+        valueBadge: vp.resetMoodAfterSpeech ? 'ON' : 'OFF',
+        levelTag: 'SAFE',
+        semanticDot: vp.resetMoodAfterSpeech ? 'emerald' : 'amber',
+        icon: 'undo',
+        settingMutation: 'TOGGLE_VOICE_RESET',
+      },
+    ];
+  }
+
   // accessibility
   return [
     {
@@ -483,6 +540,7 @@ export function getVisibleScanTargets(
       { id: 'interaction', key: 'settings.interaction', dot: 'emerald', icon: 'sensor' },
       { id: 'accessibility', key: 'settings.accessibility', dot: 'coral', icon: 'check' },
       { id: 'aiAssistant', key: 'settings.aiAssistant', dot: 'blue', icon: 'spark' },
+      { id: 'voicePersonality', key: 'settings.voicePersonality', dot: 'emerald', icon: 'ear' },
     ];
     targets = paginateIfGrid(groups, state, ctx, (g) => ({
       kind: 'SETTINGS_GROUP_ITEM',
@@ -533,21 +591,48 @@ export function getVisibleScanTargets(
 
     type L3OrExtend =
       | { kind: 'PHRASE'; phrase: L3Phrase }
+      | { kind: 'FRAGMENT'; seed: L3Phrase; pinned: boolean }
       | { kind: 'EXTEND'; seed: L3Phrase };
 
     const aiEnabled = ctx.aiSettings?.enabled ?? true;
+    const showFragmentControl = state.l4Mode === 'COMPOSE' || state.l4Fragments.length > 0;
     const entries: L3OrExtend[] = list.map((phrase) => ({ kind: 'PHRASE', phrase }));
     if (aiEnabled && seedForL4 && seedForL4.l4Extendable) {
+      if (showFragmentControl) {
+        const pinned = state.l4Fragments.includes(seedForL4.id);
+        entries.push({ kind: 'FRAGMENT', seed: seedForL4, pinned });
+      }
       entries.push({ kind: 'EXTEND', seed: seedForL4 });
     }
 
     targets = paginateIfGrid(entries, state, ctx, (entry) => {
+      if (entry.kind === 'FRAGMENT') {
+        const totalPinned = state.l4Fragments.length;
+        return {
+          kind: 'L4_FRAGMENT',
+          id: `l4-frag-${entry.seed.id}`,
+          label: entry.pinned
+            ? `${tUi('nav.unpinFragment', uiLoc)} (${totalPinned}/2)`
+            : `${tUi('nav.pinFragment', uiLoc)} (${totalPinned}/2)`,
+          sublabel: entry.seed.label,
+          levelTag: 'FRAG',
+          semanticDot: entry.pinned ? 'emerald' : 'slate',
+          icon: entry.pinned ? 'check' : 'note',
+          accent: entry.pinned ? 'sage' : 'stone',
+          phraseRef: entry.seed,
+        };
+      }
       if (entry.kind === 'EXTEND') {
+        const fragCount =
+          1 + state.l4Fragments.filter((fid) => fid !== entry.seed.id).slice(0, 2).length;
         return {
           kind: 'L4_OPEN',
           id: `l4-open-${entry.seed.id}`,
           label: tUi('nav.extendL4', uiLoc),
-          sublabel: entry.seed.label,
+          sublabel:
+            fragCount > 1
+              ? `${entry.seed.label} +${fragCount - 1}`
+              : entry.seed.label,
           levelTag: 'L4',
           semanticDot: 'blue',
           icon: 'spark',
@@ -575,17 +660,27 @@ export function getVisibleScanTargets(
   } else if (state.screen === 'L4_EXTENDED' && state.activePhrase) {
     const ai = ctx.aiSettings ?? DEFAULT_AI_SETTINGS;
     const localizedSeed = localizePhrase(state.activePhrase, commLoc);
-    const companionIds =
-      ai.combineRecentL3Count === 2
+    const explicitFragIds = state.l4Fragments
+      .filter((fid) => fid !== localizedSeed.id)
+      .slice(0, 2);
+    const fallbackRecentIds =
+      explicitFragIds.length === 0 && ai.combineRecentL3Count === 2
         ? state.utteranceHistory
             .filter((u) => u.level === 'L3' && u.phraseId !== localizedSeed.id)
             .slice(-1)
             .map((u) => u.phraseId)
         : [];
+    const companionIds =
+      explicitFragIds.length > 0 ? explicitFragIds : fallbackRecentIds;
     const companionPhrases = companionIds
       .map((id) => ctx.l3Phrases.find((p) => p.id === id))
       .filter((p): p is L3Phrase => Boolean(p))
       .map((p) => localizePhrase(p, commLoc));
+
+    const activeMode: L4Mode =
+      state.l4Mode === 'REPHRASE' && companionPhrases.length > 0
+        ? 'COMPOSE'
+        : state.l4Mode;
 
     const resolvedCandidates =
       state.l4Candidates && state.l4Candidates.length > 0
@@ -595,6 +690,7 @@ export function getVisibleScanTargets(
               .expandSeed({
                 seedPhrase: localizedSeed,
                 companionPhrases,
+                mode: activeMode,
                 locale: commLoc,
                 explicitContext: ai.explicitContext,
                 tone: ai.tone,
@@ -618,7 +714,9 @@ export function getVisibleScanTargets(
     type L4ScreenItem =
       | { kind: 'CAND'; cand: L4Candidate; slotIdx: number }
       | { kind: 'ORIG'; seed: L3Phrase }
-      | { kind: 'CANCEL' };
+      | { kind: 'CANCEL' }
+      | { kind: 'MODE'; mode: L4Mode; fragCount: number }
+      | { kind: 'PIN_FRAG'; seed: L3Phrase; pinnedCount: number };
 
     const l4Items: L4ScreenItem[] = resolvedCandidates.map((cand, slotIdx) => ({
       kind: 'CAND',
@@ -627,8 +725,59 @@ export function getVisibleScanTargets(
     }));
     l4Items.push({ kind: 'ORIG', seed: localizedSeed });
     l4Items.push({ kind: 'CANCEL' });
+    l4Items.push({
+      kind: 'MODE',
+      mode: activeMode,
+      fragCount: 1 + companionPhrases.length,
+    });
+    l4Items.push({
+      kind: 'PIN_FRAG',
+      seed: state.activePhrase ?? localizedSeed,
+      pinnedCount: state.l4Fragments.length,
+    });
 
     targets = paginateIfGrid(l4Items, state, ctx, (item) => {
+      if (item.kind === 'PIN_FRAG') {
+        const alreadyPinned = state.l4Fragments.includes(item.seed.id);
+        return {
+          kind: 'L4_FRAGMENT',
+          id: `l4-pin-${item.seed.id}`,
+          label: alreadyPinned
+            ? `${tUi('nav.unpinFragment', uiLoc)} (${item.pinnedCount}/2)`
+            : `${tUi('nav.pinFragment', uiLoc)} (${item.pinnedCount}/2)`,
+          sublabel: item.seed.label,
+          levelTag: 'FRAG',
+          semanticDot: alreadyPinned ? 'emerald' : 'slate',
+          icon: alreadyPinned ? 'check' : 'note',
+          accent: alreadyPinned ? 'sage' : 'stone',
+          phraseRef: item.seed,
+        };
+      }
+      if (item.kind === 'MODE') {
+        const modeLabel =
+          item.mode === 'COMPOSE'
+            ? uiLoc === 'zh-Hans'
+              ? '组合表达'
+              : 'Compose'
+            : item.mode === 'CONTINUE'
+              ? uiLoc === 'zh-Hans'
+                ? '接续表达'
+                : 'Continue'
+              : uiLoc === 'zh-Hans'
+                ? '润色重述'
+                : 'Rephrase';
+        return {
+          kind: 'L4_MODE',
+          id: 'l4-mode-cycle',
+          label: `${tUi('nav.l4Mode', uiLoc)}: ${modeLabel}`,
+          sublabel: `${item.fragCount}/3 fragments`,
+          valueBadge: modeLabel,
+          levelTag: 'MODE',
+          semanticDot: 'amber',
+          icon: 'compass',
+          accent: 'terracotta',
+        };
+      }
       if (item.kind === 'ORIG') {
         return {
           kind: 'L4_ORIGINAL_FALLBACK',
@@ -802,8 +951,68 @@ function syncActivePhraseOnFocus(
   return state.activePhrase;
 }
 
+function buildPendingConfirm(
+  ctx: AacDataContext,
+  state: AacState,
+  params: {
+    phraseId: string;
+    label: string;
+    baseSpeech: string;
+    locale: LocaleCode;
+    icon: ScanTarget['icon'];
+    level: 'L3' | 'L4' | 'FOLLOWUP' | 'REPAIR';
+    sourcePhrase?: L3Phrase;
+    isRepair?: boolean;
+    l4Slot?: L4SelectionSlot;
+    moodOverride?: VoiceMood;
+    intensityOverride?: VoiceIntensity;
+    adjusting?: boolean;
+    adjustFocus?: number;
+    modalFocusIndex?: 0 | 1 | 2;
+  }
+): PendingConfirmation {
+  const personality = normalizeVoicePersonality(ctx.profile.voice);
+  const mood =
+    params.moodOverride ?? state.voiceSession?.mood ?? personality.defaultMood;
+  const intensity =
+    params.intensityOverride ??
+    state.voiceSession?.intensity ??
+    personality.defaultIntensity;
+
+  const styled = applyExpressiveVoice({
+    baseSpeech: params.baseSpeech,
+    locale: params.locale,
+    mood,
+    intensity,
+    personality,
+    baseRate: ctx.profile.speechRate,
+    basePitch: ctx.profile.speechPitch,
+  });
+
+  return {
+    phraseId: params.phraseId,
+    label: params.label,
+    speech: styled.speech,
+    baseSpeech: params.baseSpeech,
+    locale: params.locale,
+    icon: params.icon,
+    level: params.level,
+    sourcePhrase: params.sourcePhrase,
+    isRepair: params.isRepair,
+    l4Slot: params.l4Slot,
+    mood,
+    intensity,
+    prosody: styled.prosody,
+    adjusting: params.adjusting ?? false,
+    adjustFocus: params.adjustFocus ?? 0,
+    moodNotice: styled.notice,
+    modalFocusIndex: params.modalFocusIndex ?? 0,
+  };
+}
+
 function commitUtterance(
   state: AacState,
+  ctx: AacDataContext,
   payload: {
     phraseId: string;
     label: string;
@@ -813,9 +1022,17 @@ function commitUtterance(
     sourcePhrase?: L3Phrase;
     isRepair?: boolean;
     l4Slot?: L4SelectionSlot;
+    voice?: UtteranceVoice;
   },
   timestampMs: number
 ): AacState {
+  const personality = normalizeVoicePersonality(ctx.profile.voice);
+  const nextVoiceSession = personality.resetMoodAfterSpeech
+    ? null
+    : payload.voice
+      ? { mood: payload.voice.mood, intensity: payload.voice.intensity }
+      : state.voiceSession;
+
   const entry: UtteranceEntry = {
     id: `${payload.phraseId}-${timestampMs}`,
     phraseId: payload.phraseId,
@@ -826,6 +1043,7 @@ function commitUtterance(
     level: payload.level,
     isRepair: payload.isRepair,
     l4Slot: payload.l4Slot,
+    voice: payload.voice,
   };
 
   const nextHistory = [...state.utteranceHistory, entry].slice(-25);
@@ -843,6 +1061,8 @@ function commitUtterance(
       l4Candidates: null,
       l4Status: 'IDLE',
       l4Notice: null,
+      l4Fragments: [],
+      voiceSession: nextVoiceSession,
       pageIndex: 0,
       focusIndex: 0,
       pendingConfirm: null,
@@ -857,6 +1077,7 @@ function commitUtterance(
     return {
       ...state,
       screen: state.returnScreen,
+      voiceSession: nextVoiceSession,
       pageIndex: 0,
       focusIndex: 0,
       pendingConfirm: null,
@@ -874,6 +1095,8 @@ function commitUtterance(
       l4Candidates: null,
       l4Status: 'IDLE',
       l4Notice: null,
+      l4Fragments: [],
+      voiceSession: nextVoiceSession,
       pageIndex: 0,
       focusIndex: 0,
       pendingConfirm: null,
@@ -886,6 +1109,7 @@ function commitUtterance(
 
   return {
     ...state,
+    voiceSession: nextVoiceSession,
     focusIndex: 0,
     pendingConfirm: null,
     utteranceHistory: nextHistory,
@@ -1016,20 +1240,21 @@ function countPageableItems(state: AacState, ctx: AacDataContext): number {
   if (state.screen === 'L2_SUBCATEGORIES') {
     return ctx.l2Subcategories.filter((s) => s.l1Id === state.activeL1Id).length;
   }
+  const showFragmentControl = state.l4Mode === 'COMPOSE' || state.l4Fragments.length > 0;
   if (state.screen === 'FAVOURITES_VIEW') {
     const favs = ctx.l3Phrases.filter((p) => p.favourite);
-    return favs.length + (aiEnabled && favs[0]?.l4Extendable ? 1 : 0);
+    return favs.length + (aiEnabled && favs[0]?.l4Extendable ? (showFragmentControl ? 2 : 1) : 0);
   }
   if (state.screen === 'L3_EXPRESSIONS') {
     const list = ctx.l3Phrases.filter((p) => p.l2Id === state.activeL2Id);
     const seed = state.activePhrase ?? list[0];
-    return list.length + (aiEnabled && seed?.l4Extendable ? 1 : 0);
+    return list.length + (aiEnabled && seed?.l4Extendable ? (showFragmentControl ? 2 : 1) : 0);
   }
   if (state.screen === 'L4_EXTENDED') {
     const candCount = state.l4Candidates ? state.l4Candidates.slice(0, 3).length : 3;
-    return candCount + 2; // candidates + Original Fallback + Cancel L4
+    return candCount + 4; // candidates + Original Fallback + Cancel L4 + Mode + Fragment Pin
   }
-  if (state.screen === 'SETTINGS_ROOT') return 5;
+  if (state.screen === 'SETTINGS_ROOT') return 6;
   if (state.screen === 'REPAIR_VIEW') return ctx.repairPhrases.length;
   return 4;
 }
@@ -1109,13 +1334,57 @@ function activateTarget(
         statusBanner: `${target.label} updated`,
       };
 
+    case 'L4_FRAGMENT': {
+      const seed = target.phraseRef ?? state.activePhrase;
+      if (!seed) return state;
+      const exists = state.l4Fragments.includes(seed.id);
+      const nextFrags = exists
+        ? state.l4Fragments.filter((id) => id !== seed.id)
+        : [...state.l4Fragments, seed.id].slice(-2);
+      const returnToL3 = state.screen === 'L4_EXTENDED' && !exists;
+      return {
+        ...state,
+        screen: returnToL3 ? 'L3_EXPRESSIONS' : state.screen,
+        l4Mode: nextFrags.length > 0 ? 'COMPOSE' : state.l4Mode,
+        l4Fragments: nextFrags,
+        l4Candidates: state.screen === 'L4_EXTENDED' ? null : state.l4Candidates,
+        l4Status: state.screen === 'L4_EXTENDED' ? 'IDLE' : state.l4Status,
+        pageIndex: returnToL3 ? 0 : state.pageIndex,
+        focusIndex: returnToL3 ? 0 : state.focusIndex,
+        statusBanner: exists
+          ? `Unpinned: ${seed.label}`
+          : `Pinned (${nextFrags.length}/2): ${seed.label}`,
+      };
+    }
+
+    case 'L4_MODE': {
+      const modes: L4Mode[] = ['REPHRASE', 'COMPOSE', 'CONTINUE'];
+      const nextMode = modes[(modes.indexOf(state.l4Mode) + 1) % modes.length];
+      return {
+        ...state,
+        l4Mode: nextMode,
+        l4Candidates: null,
+        l4Status: 'IDLE',
+        l4Notice: null,
+        pageIndex: 0,
+        focusIndex: 0,
+        statusBanner: `L4 Mode · ${nextMode}`,
+      };
+    }
+
     case 'L4_OPEN': {
       const seed = target.phraseRef ?? state.activePhrase;
       if (!seed) return state;
+      const nextMode: L4Mode =
+        state.l4Fragments.some((fid) => fid !== seed.id) &&
+        state.l4Mode === 'REPHRASE'
+          ? 'COMPOSE'
+          : state.l4Mode;
       return {
         ...state,
         screen: 'L4_EXTENDED',
         activePhrase: seed,
+        l4Mode: nextMode,
         l4Candidates: null,
         l4Status: 'IDLE',
         l4Notice: null,
@@ -1176,10 +1445,10 @@ function activateTarget(
         return {
           ...state,
           activePhrase: target.phraseRef ?? state.activePhrase,
-          pendingConfirm: {
+          pendingConfirm: buildPendingConfirm(ctx, state, {
             phraseId: target.id,
             label: target.label,
-            speech,
+            baseSpeech: speech,
             locale: commLoc,
             icon: target.icon,
             level,
@@ -1187,22 +1456,40 @@ function activateTarget(
             isRepair,
             l4Slot: target.l4Slot,
             modalFocusIndex: 0,
-          },
+          }),
           statusBanner: target.label,
         };
       }
 
+      const immediateConfirm = buildPendingConfirm(ctx, state, {
+        phraseId: target.id,
+        label: target.label,
+        baseSpeech: speech,
+        locale: commLoc,
+        icon: target.icon,
+        level,
+        sourcePhrase: target.phraseRef,
+        isRepair,
+        l4Slot: target.l4Slot,
+      });
+
       return commitUtterance(
         state,
+        ctx,
         {
           phraseId: target.id,
           label: target.label,
-          speech,
+          speech: immediateConfirm.speech,
           locale: commLoc,
           level,
           sourcePhrase: target.phraseRef,
           isRepair,
           l4Slot: target.l4Slot,
+          voice: {
+            mood: immediateConfirm.mood,
+            intensity: immediateConfirm.intensity,
+            prosody: immediateConfirm.prosody,
+          },
         },
         timestampMs
       );
@@ -1335,8 +1622,86 @@ export function aacReducer(
     };
   }
 
-  // Strict Confirmation Modal Gate
+  if (action.type === 'SET_L4_MODE') {
+    return {
+      ...state,
+      l4Mode: action.mode,
+      l4Candidates: null,
+      l4Status: 'IDLE',
+      l4Notice: null,
+      pageIndex: 0,
+      focusIndex: 0,
+      statusBanner: `L4 Mode · ${action.mode}`,
+    };
+  }
+
+  // Strict Confirmation Modal Gate (Speak Now = 0 [default], Cancel = 1, Optional Mood Adjust = 2)
   if (state.pendingConfirm) {
+    const pc = state.pendingConfirm;
+    const personality = normalizeVoicePersonality(ctx.profile.voice);
+
+    if (action.type === 'SET_CONFIRM_MOOD') {
+      const updated = buildPendingConfirm(ctx, state, {
+        phraseId: pc.phraseId,
+        label: pc.label,
+        baseSpeech: pc.baseSpeech,
+        locale: pc.locale,
+        icon: pc.icon,
+        level: pc.level,
+        sourcePhrase: pc.sourcePhrase,
+        isRepair: pc.isRepair,
+        l4Slot: pc.l4Slot,
+        moodOverride: action.mood,
+        intensityOverride: pc.intensity,
+        adjusting: pc.adjusting,
+        adjustFocus: pc.adjustFocus,
+        modalFocusIndex: 0,
+      });
+      return {
+        ...state,
+        voiceSession: { mood: action.mood, intensity: pc.intensity },
+        pendingConfirm: updated,
+        statusBanner: `Mood · ${MOOD_LABELS[action.mood].en}`,
+      };
+    }
+
+    if (action.type === 'SET_CONFIRM_INTENSITY') {
+      const updated = buildPendingConfirm(ctx, state, {
+        phraseId: pc.phraseId,
+        label: pc.label,
+        baseSpeech: pc.baseSpeech,
+        locale: pc.locale,
+        icon: pc.icon,
+        level: pc.level,
+        sourcePhrase: pc.sourcePhrase,
+        isRepair: pc.isRepair,
+        l4Slot: pc.l4Slot,
+        moodOverride: pc.mood,
+        intensityOverride: action.intensity,
+        adjusting: pc.adjusting,
+        adjustFocus: pc.adjustFocus,
+        modalFocusIndex: 0,
+      });
+      return {
+        ...state,
+        voiceSession: { mood: pc.mood, intensity: action.intensity },
+        pendingConfirm: updated,
+        statusBanner: `Intensity · ${action.intensity}`,
+      };
+    }
+
+    if (action.type === 'TOGGLE_CONFIRM_ADJUST') {
+      return {
+        ...state,
+        pendingConfirm: {
+          ...pc,
+          adjusting: !pc.adjusting,
+          adjustFocus: 0,
+          modalFocusIndex: 0,
+        },
+      };
+    }
+
     if (action.type === 'CONFIRM_MODAL_DIRECT') {
       if (!action.confirm) {
         return {
@@ -1347,50 +1712,186 @@ export function aacReducer(
       }
       return commitUtterance(
         state,
+        ctx,
         {
-          phraseId: state.pendingConfirm.phraseId,
-          label: state.pendingConfirm.label,
-          speech: state.pendingConfirm.speech,
-          locale: state.pendingConfirm.locale,
-          level: state.pendingConfirm.level,
-          sourcePhrase: state.pendingConfirm.sourcePhrase,
-          isRepair: state.pendingConfirm.isRepair,
-          l4Slot: state.pendingConfirm.l4Slot,
+          phraseId: pc.phraseId,
+          label: pc.label,
+          speech: pc.speech,
+          locale: pc.locale,
+          level: pc.level,
+          sourcePhrase: pc.sourcePhrase,
+          isRepair: pc.isRepair,
+          l4Slot: pc.l4Slot,
+          voice: {
+            mood: pc.mood,
+            intensity: pc.intensity,
+            prosody: pc.prosody,
+          },
         },
         action.timestampMs
       );
     }
 
     if (action.type === 'NEXT' || action.type === 'PREVIOUS') {
-      const nextModalIdx: 0 | 1 = state.pendingConfirm.modalFocusIndex === 0 ? 1 : 0;
+      const delta = action.type === 'NEXT' ? 1 : -1;
+      if (pc.adjusting) {
+        // 4 adjust controls: 0 = Fav Mood, 1 = All 8 Moods, 2 = Intensity, 3 = Done (Speak Now)
+        const nextAdj = (pc.adjustFocus + delta + 4) % 4;
+        return {
+          ...state,
+          pendingConfirm: {
+            ...pc,
+            adjustFocus: nextAdj,
+          },
+        };
+      }
+      const nextModalIdx = ((pc.modalFocusIndex + delta + 3) % 3) as 0 | 1 | 2;
       return {
         ...state,
         pendingConfirm: {
-          ...state.pendingConfirm,
+          ...pc,
           modalFocusIndex: nextModalIdx,
         },
       };
     }
 
     if (action.type === 'SELECT') {
-      if (state.pendingConfirm.modalFocusIndex === 1) {
+      if (pc.adjusting) {
+        if (pc.adjustFocus === 0) {
+          const favPool =
+            personality.favouriteMoods.length > 0
+              ? personality.favouriteMoods
+              : ALL_VOICE_MOODS;
+          const nextMood =
+            favPool[(favPool.indexOf(pc.mood) + 1) % favPool.length];
+          const updated = buildPendingConfirm(ctx, state, {
+            phraseId: pc.phraseId,
+            label: pc.label,
+            baseSpeech: pc.baseSpeech,
+            locale: pc.locale,
+            icon: pc.icon,
+            level: pc.level,
+            sourcePhrase: pc.sourcePhrase,
+            isRepair: pc.isRepair,
+            l4Slot: pc.l4Slot,
+            moodOverride: nextMood,
+            intensityOverride: pc.intensity,
+            adjusting: true,
+            adjustFocus: 0,
+            modalFocusIndex: 0,
+          });
+          return {
+            ...state,
+            voiceSession: { mood: nextMood, intensity: pc.intensity },
+            pendingConfirm: updated,
+            statusBanner: `Mood · ${MOOD_LABELS[nextMood].en}`,
+          };
+        }
+        if (pc.adjustFocus === 1) {
+          const nextMood =
+            ALL_VOICE_MOODS[
+              (ALL_VOICE_MOODS.indexOf(pc.mood) + 1) % ALL_VOICE_MOODS.length
+            ];
+          const updated = buildPendingConfirm(ctx, state, {
+            phraseId: pc.phraseId,
+            label: pc.label,
+            baseSpeech: pc.baseSpeech,
+            locale: pc.locale,
+            icon: pc.icon,
+            level: pc.level,
+            sourcePhrase: pc.sourcePhrase,
+            isRepair: pc.isRepair,
+            l4Slot: pc.l4Slot,
+            moodOverride: nextMood,
+            intensityOverride: pc.intensity,
+            adjusting: true,
+            adjustFocus: 1,
+            modalFocusIndex: 0,
+          });
+          return {
+            ...state,
+            voiceSession: { mood: nextMood, intensity: pc.intensity },
+            pendingConfirm: updated,
+            statusBanner: `Mood · ${MOOD_LABELS[nextMood].en}`,
+          };
+        }
+        if (pc.adjustFocus === 2) {
+          const nextInt =
+            ALL_VOICE_INTENSITIES[
+              (ALL_VOICE_INTENSITIES.indexOf(pc.intensity) + 1) %
+                ALL_VOICE_INTENSITIES.length
+            ];
+          const updated = buildPendingConfirm(ctx, state, {
+            phraseId: pc.phraseId,
+            label: pc.label,
+            baseSpeech: pc.baseSpeech,
+            locale: pc.locale,
+            icon: pc.icon,
+            level: pc.level,
+            sourcePhrase: pc.sourcePhrase,
+            isRepair: pc.isRepair,
+            l4Slot: pc.l4Slot,
+            moodOverride: pc.mood,
+            intensityOverride: nextInt,
+            adjusting: true,
+            adjustFocus: 2,
+            modalFocusIndex: 0,
+          });
+          return {
+            ...state,
+            voiceSession: { mood: pc.mood, intensity: nextInt },
+            pendingConfirm: updated,
+            statusBanner: `Intensity · ${nextInt}`,
+          };
+        }
+        // adjustFocus === 3 -> Done, return focus directly to Speak Now (0)
+        return {
+          ...state,
+          pendingConfirm: {
+            ...pc,
+            adjusting: false,
+            adjustFocus: 0,
+            modalFocusIndex: 0,
+          },
+          statusBanner: 'Ready to Speak',
+        };
+      }
+
+      if (pc.modalFocusIndex === 1) {
         return {
           ...state,
           pendingConfirm: null,
           statusBanner: 'Cancelled',
         };
       }
+      if (pc.modalFocusIndex === 2) {
+        return {
+          ...state,
+          pendingConfirm: {
+            ...pc,
+            adjusting: true,
+            adjustFocus: 0,
+          },
+          statusBanner: 'Adjust Mood & Intensity',
+        };
+      }
       return commitUtterance(
         state,
+        ctx,
         {
-          phraseId: state.pendingConfirm.phraseId,
-          label: state.pendingConfirm.label,
-          speech: state.pendingConfirm.speech,
-          locale: state.pendingConfirm.locale,
-          level: state.pendingConfirm.level,
-          sourcePhrase: state.pendingConfirm.sourcePhrase,
-          isRepair: state.pendingConfirm.isRepair,
-          l4Slot: state.pendingConfirm.l4Slot,
+          phraseId: pc.phraseId,
+          label: pc.label,
+          speech: pc.speech,
+          locale: pc.locale,
+          level: pc.level,
+          sourcePhrase: pc.sourcePhrase,
+          isRepair: pc.isRepair,
+          l4Slot: pc.l4Slot,
+          voice: {
+            mood: pc.mood,
+            intensity: pc.intensity,
+            prosody: pc.prosody,
+          },
         },
         action.timestampMs
       );

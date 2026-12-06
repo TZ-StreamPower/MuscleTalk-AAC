@@ -18,7 +18,7 @@ import {
 
 describe('Cross-Platform Web <-> Native CoreS3 Firmware Parity & Memory Bounds', () => {
   it('keeps firmware shared_aac_data.h in 1:1 structural parity with shared/*.json', () => {
-    expect(firmwareHeader).toContain('#define MT_SPEC_VERSION "0.5.0"');
+    expect(firmwareHeader).toContain('#define MT_SPEC_VERSION "0.5.1"');
     expect(firmwareHeader).toContain('uint16_t l1Index;');
     expect(firmwareHeader).toContain('uint16_t l2Index;');
     expect(firmwareHeader).toContain(

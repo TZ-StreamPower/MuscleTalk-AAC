@@ -24,18 +24,22 @@ size_t MtL4AudioBridge::formatTtsHandoffFrame(char* outBuf,
                                               size_t outCap,
                                               const char* candidateId,
                                               MtLangLocale locale,
-                                              const char* speechText) {
+                                              const char* speechText,
+                                              const char* moodSlug,
+                                              const char* intensitySlug) {
   if (!outBuf || outCap == 0) return 0;
   char safeId[48];
   char safeText[200];
   copyJsonEscaped(safeId, sizeof(safeId), candidateId ? candidateId : "l4-cand");
   copyJsonEscaped(safeText, sizeof(safeText), speechText ? speechText : "");
   const char* locStr = (locale == LANG_ZH_HANS) ? "zh-Hans" : "en";
+  const char* mood = moodSlug ? moodSlug : "NEUTRAL";
+  const char* intensity = intensitySlug ? intensitySlug : "NORMAL";
 
   const int n = snprintf(
       outBuf, outCap,
-      "[L4_TTS_REQ] {\"v\":\"0.5.0\",\"id\":\"%s\",\"locale\":\"%s\",\"speech\":\"%s\"}",
-      safeId, locStr, safeText);
+      "[L4_TTS_REQ] {\"v\":\"" MT_SPEC_VERSION "\",\"id\":\"%s\",\"locale\":\"%s\",\"mood\":\"%s\",\"intensity\":\"%s\",\"speech\":\"%s\"}",
+      safeId, locStr, mood, intensity, safeText);
   if (n < 0) {
     outBuf[0] = '\0';
     return 0;
@@ -54,7 +58,7 @@ size_t MtL4AudioBridge::formatCandidateRequestFrame(char* outBuf,
 
   const int n = snprintf(
       outBuf, outCap,
-      "[L4_REQ] {\"v\":\"0.5.0\",\"seedId\":\"%s\",\"locale\":\"%s\",\"maxCandidates\":3}",
+      "[L4_REQ] {\"v\":\"" MT_SPEC_VERSION "\",\"seedId\":\"%s\",\"locale\":\"%s\",\"maxCandidates\":3}",
       safeId, locStr);
   if (n < 0) {
     outBuf[0] = '\0';

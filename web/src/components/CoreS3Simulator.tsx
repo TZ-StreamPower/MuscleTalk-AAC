@@ -3,8 +3,17 @@ import {
   AacDataContext,
   getVisibleScanTargets,
 } from '../engine/aacEngine';
+import {
+  INTENSITY_LABELS,
+  MOOD_LABELS,
+} from '../engine/expressiveVoice';
 import { localizeL1, localizeL2, tUi } from '../engine/i18n';
-import { AacState, ConnectionState } from '../engine/types';
+import {
+  AacState,
+  ConnectionState,
+  VoiceIntensity,
+  VoiceMood,
+} from '../engine/types';
 import { LineIcon } from '../illustrations/LineIcon';
 
 interface CoreS3SimulatorProps {
@@ -16,6 +25,15 @@ interface CoreS3SimulatorProps {
   onTouchTarget: (index: number) => void;
   onStepDirection: (dir: 'PREVIOUS' | 'NEXT') => void;
   onTouchConfirmModal: (confirm: boolean) => void;
+  onAdjustConfirmVoice?: (
+    action:
+      | { type: 'TOGGLE_ADJUST' }
+      | { type: 'CYCLE_FAV_MOOD' }
+      | { type: 'CYCLE_ALL_MOODS' }
+      | { type: 'SET_MOOD'; mood: VoiceMood }
+      | { type: 'CYCLE_INTENSITY' }
+      | { type: 'SET_INTENSITY'; intensity: VoiceIntensity }
+  ) => void;
   onDeckAction: (action: 'BACK' | 'SELECT' | 'REPAIR' | 'LEFT' | 'RIGHT' | 'REST') => void;
 }
 
@@ -28,6 +46,7 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
   onTouchTarget,
   onStepDirection,
   onTouchConfirmModal,
+  onAdjustConfirmVoice,
   onDeckAction,
 }) => {
   const [pressedId, setPressedId] = useState<string | null>(null);
@@ -350,12 +369,21 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
                 })}
               </div>
 
-              {/* Explicit Confirmation Overlay */}
+              {/* Explicit Confirmation Overlay with Optional Expressive Mood & Intensity */}
               {state.pendingConfirm && (
                 <div className="cs3-overlay" role="dialog" aria-label="Confirm speech">
                   <div className="cs3-confirm-box">
                     <div className="cs3-confirm-tag">
                       {tUi('confirm.header', uiLoc)}
+                      {' · '}
+                      {uiLoc === 'zh-Hans'
+                        ? MOOD_LABELS[state.pendingConfirm.mood].zh
+                        : MOOD_LABELS[state.pendingConfirm.mood].en}
+                      {' ('}
+                      {uiLoc === 'zh-Hans'
+                        ? INTENSITY_LABELS[state.pendingConfirm.intensity].zh
+                        : INTENSITY_LABELS[state.pendingConfirm.intensity].en}
+                      {')'}
                       {state.pendingConfirm.level === 'L4'
                         ? ` · ${tUi('confirm.l4Lock', uiLoc)}`
                         : ctx.workspaceMode === 'ENGINEERING_BENCH'
@@ -365,29 +393,117 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
                     <div className="cs3-confirm-speech">
                       “{state.pendingConfirm.speech}”
                     </div>
+                    {state.pendingConfirm.moodNotice && (
+                      <div
+                        style={{
+                          fontSize: 8.5,
+                          color: 'var(--ink-secondary)',
+                          marginTop: 3,
+                        }}
+                      >
+                        {state.pendingConfirm.moodNotice}
+                      </div>
+                    )}
                   </div>
-                  <div className="cs3-confirm-actions">
-                    <button
-                      type="button"
-                      className={`cs3-confirm-btn ${
-                        state.pendingConfirm.modalFocusIndex === 0 ? 'focused' : ''
-                      }`}
-                      onClick={() => onTouchConfirmModal(true)}
-                    >
-                      <LineIcon icon="check" size={15} />
-                      <span>{tUi('confirm.speak', uiLoc)}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`cs3-confirm-btn ${
-                        state.pendingConfirm.modalFocusIndex === 1 ? 'focused' : ''
-                      }`}
-                      onClick={() => onTouchConfirmModal(false)}
-                    >
-                      <LineIcon icon="stop" size={15} />
-                      <span>{tUi('confirm.cancel', uiLoc)}</span>
-                    </button>
-                  </div>
+
+                  {!state.pendingConfirm.adjusting ? (
+                    <div className="cs3-confirm-actions">
+                      <button
+                        type="button"
+                        className={`cs3-confirm-btn ${
+                          state.pendingConfirm.modalFocusIndex === 0 ? 'focused' : ''
+                        }`}
+                        onClick={() => onTouchConfirmModal(true)}
+                      >
+                        <LineIcon icon="check" size={14} />
+                        <span>{tUi('confirm.speak', uiLoc)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`cs3-confirm-btn ${
+                          state.pendingConfirm.modalFocusIndex === 1 ? 'focused' : ''
+                        }`}
+                        onClick={() => onTouchConfirmModal(false)}
+                      >
+                        <LineIcon icon="stop" size={14} />
+                        <span>{tUi('confirm.cancel', uiLoc)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`cs3-confirm-btn ${
+                          state.pendingConfirm.modalFocusIndex === 2 ? 'focused' : ''
+                        }`}
+                        onClick={() =>
+                          onAdjustConfirmVoice?.({ type: 'TOGGLE_ADJUST' })
+                        }
+                      >
+                        <LineIcon icon="spark" size={14} />
+                        <span>
+                          {tUi('confirm.moodBtn', uiLoc)}:{' '}
+                          {uiLoc === 'zh-Hans'
+                            ? MOOD_LABELS[state.pendingConfirm.mood].zh
+                            : MOOD_LABELS[state.pendingConfirm.mood].en}
+                        </span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="cs3-confirm-actions" style={{ flexWrap: 'wrap', gap: 4 }}>
+                      <button
+                        type="button"
+                        className={`cs3-confirm-btn ${
+                          state.pendingConfirm.adjustFocus === 0 ? 'focused' : ''
+                        }`}
+                        onClick={() =>
+                          onAdjustConfirmVoice?.({ type: 'CYCLE_FAV_MOOD' })
+                        }
+                      >
+                        <span>
+                          ★{' '}
+                          {uiLoc === 'zh-Hans'
+                            ? MOOD_LABELS[state.pendingConfirm.mood].zh
+                            : MOOD_LABELS[state.pendingConfirm.mood].en}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`cs3-confirm-btn ${
+                          state.pendingConfirm.adjustFocus === 1 ? 'focused' : ''
+                        }`}
+                        onClick={() =>
+                          onAdjustConfirmVoice?.({ type: 'CYCLE_ALL_MOODS' })
+                        }
+                      >
+                        <span>All 8 ›</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`cs3-confirm-btn ${
+                          state.pendingConfirm.adjustFocus === 2 ? 'focused' : ''
+                        }`}
+                        onClick={() =>
+                          onAdjustConfirmVoice?.({ type: 'CYCLE_INTENSITY' })
+                        }
+                      >
+                        <span>
+                          {uiLoc === 'zh-Hans'
+                            ? INTENSITY_LABELS[state.pendingConfirm.intensity].zh
+                            : INTENSITY_LABELS[state.pendingConfirm.intensity].en}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`cs3-confirm-btn ${
+                          state.pendingConfirm.adjustFocus === 3 ? 'focused' : ''
+                        }`}
+                        onClick={() =>
+                          onAdjustConfirmVoice?.({ type: 'TOGGLE_ADJUST' })
+                        }
+                      >
+                        <LineIcon icon="check" size={13} />
+                        <span>{tUi('confirm.doneAdjust', uiLoc)}</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 

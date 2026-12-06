@@ -7,6 +7,93 @@ namespace {
 const char* pick(MtLangLocale loc, const char* en, const char* zh) {
   return (loc == LANG_ZH_HANS && zh && zh[0] != '\0') ? zh : en;
 }
+
+bool strContainsIgnoreCase(const char* haystack, const char* needle) {
+  if (!haystack || !needle || needle[0] == '\0') return false;
+  const size_t nLen = strlen(needle);
+  for (size_t i = 0; haystack[i] != '\0'; ++i) {
+    size_t j = 0;
+    while (j < nLen && haystack[i + j] != '\0' &&
+           tolower(static_cast<unsigned char>(haystack[i + j])) ==
+               tolower(static_cast<unsigned char>(needle[j]))) {
+      ++j;
+    }
+    if (j == nLen) return true;
+  }
+  return false;
+}
+
+bool isExplicitRefusalText(const char* text) {
+  if (!text) return false;
+  return strContainsIgnoreCase(text, "no,") ||
+         strContainsIgnoreCase(text, "rather not") ||
+         strContainsIgnoreCase(text, "do not") ||
+         strContainsIgnoreCase(text, "don't") ||
+         strContainsIgnoreCase(text, "stop") ||
+         strstr(text, "不要") != nullptr ||
+         strstr(text, "不想") != nullptr ||
+         strstr(text, "不希望") != nullptr;
+}
+
+bool isAffirmativeText(const char* text) {
+  if (!text) return false;
+  return strContainsIgnoreCase(text, "yes") ||
+         strContainsIgnoreCase(text, "definitely") ||
+         strContainsIgnoreCase(text, "agree") ||
+         strContainsIgnoreCase(text, "sounds good") ||
+         strstr(text, "是的") != nullptr ||
+         strstr(text, "同意") != nullptr ||
+         strstr(text, "好的") != nullptr;
+}
+
+bool isDistressText(const char* text) {
+  if (!text) return false;
+  return strContainsIgnoreCase(text, "pain") ||
+         strContainsIgnoreCase(text, "hurt") ||
+         strContainsIgnoreCase(text, "emergency") ||
+         strContainsIgnoreCase(text, "breath") ||
+         strstr(text, "疼") != nullptr ||
+         strstr(text, "痛") != nullptr ||
+         strstr(text, "紧急") != nullptr;
+}
+
+void stripTrailingPunct(char* buf) {
+  size_t len = strlen(buf);
+  while (len > 0) {
+    const unsigned char c = static_cast<unsigned char>(buf[len - 1]);
+    if (c == '.' || c == '!' || c == '?' || c == ' ') {
+      buf[--len] = '\0';
+    } else if (len >= 3 &&
+               static_cast<unsigned char>(buf[len - 3]) == 0xE3 &&
+               static_cast<unsigned char>(buf[len - 2]) == 0x80 &&
+               static_cast<unsigned char>(buf[len - 1]) == 0x82) {
+      len -= 3;
+      buf[len] = '\0';
+    } else if (len >= 3 &&
+               static_cast<unsigned char>(buf[len - 3]) == 0xEF &&
+               static_cast<unsigned char>(buf[len - 2]) == 0xBC &&
+               (static_cast<unsigned char>(buf[len - 1]) == 0x81 ||
+                static_cast<unsigned char>(buf[len - 1]) == 0x9F)) {
+      len -= 3;
+      buf[len] = '\0';
+    } else {
+      break;
+    }
+  }
+}
+
+void formatLowerFirstEn(char* dst, size_t dstCap, const char* src) {
+  if (!src || dstCap == 0) return;
+  if (src[0] == 'I' && (src[1] == ' ' || src[1] == '\'' || src[1] == '\0')) {
+    snprintf(dst, dstCap, "%s", src);
+  } else if (src[0] != '\0') {
+    snprintf(dst, dstCap, "%c%s",
+             static_cast<char>(tolower(static_cast<unsigned char>(src[0]))),
+             src + 1);
+  } else {
+    dst[0] = '\0';
+  }
+}
 }  // namespace
 
 MtAacStateMachine::MtAacStateMachine()
@@ -15,6 +102,14 @@ MtAacStateMachine::MtAacStateMachine()
       darkTheme_(true),
       locale_(LANG_EN),
       researchMode_(false),
+      defaultMood_(MOOD_NEUTRAL),
+      defaultIntensity_(INTENSITY_NORMAL),
+      resetMoodAfterSpeech_(true),
+      sessionMood_(MOOD_NEUTRAL),
+      sessionIntensity_(INTENSITY_NORMAL),
+      hasSessionVoice_(false),
+      lastSpokenMood_(MOOD_NEUTRAL),
+      lastSpokenIntensity_(INTENSITY_NORMAL),
       screen_(SCR_L1_CATEGORIES),
       returnScreen_(SCR_L1_CATEGORIES),
       activeL1Idx_(0),
@@ -22,8 +117,15 @@ MtAacStateMachine::MtAacStateMachine()
       pageIndex_(0),
       focusIndex_(0),
       activePhraseIdx_(0),
+      l4Mode_(L4_REPHRASE),
+      l4FragIndices_{0, 0},
+      l4FragCount_(0),
       confirmPending_(false),
       confirmFocusIndex_(0),
+      confirmAdjusting_(false),
+      confirmAdjustFocus_(0),
+      pendingMood_(MOOD_NEUTRAL),
+      pendingIntensity_(INTENSITY_NORMAL),
       pendingId_(nullptr),
       pendingLabel_(nullptr),
       pendingSpeech_(nullptr),
@@ -32,9 +134,10 @@ MtAacStateMachine::MtAacStateMachine()
       pendingIsRepair_(false),
       pausedDisconnected_(false),
       historyCount_(0),
-      statusMsg_("MuscleTalk v0.5.0") {
+      statusMsg_("MuscleTalk v0.5.1") {
   titleBuf_[0] = '\0';
   pageLabelBuf_[0] = '\0';
+  pendingBaseSpeechBuf_[0] = '\0';
   pendingSpeechBuf_[0] = '\0';
 }
 
@@ -53,6 +156,149 @@ void MtAacStateMachine::cycleLayout() {
 void MtAacStateMachine::setPausedDisconnected(bool paused) {
   pausedDisconnected_ = paused;
   statusMsg_ = paused ? "Disconnected - Paused" : "Connected - Send REST";
+}
+
+const char* MtAacStateMachine::moodLabel(MtVoiceMood mood) const {
+  static const char* kEn[MOOD_COUNT] = {
+      "Neutral", "Warm", "Polite", "Requesting",
+      "Assertive", "Emphatic", "Refusal", "Cheerful"};
+  static const char* kZh[MOOD_COUNT] = {
+      "平静中性", "温暖友善", "礼貌委婉", "恳切请求",
+      "坚定明确", "强调重视", "明确拒绝", "开心轻松"};
+  const uint8_t idx = static_cast<uint8_t>(mood) % MOOD_COUNT;
+  return (locale_ == LANG_ZH_HANS) ? kZh[idx] : kEn[idx];
+}
+
+const char* MtAacStateMachine::intensityLabel(MtVoiceIntensity intensity) const {
+  static const char* kEn[INTENSITY_COUNT] = {"Soft", "Normal", "Strong"};
+  static const char* kZh[INTENSITY_COUNT] = {"轻柔", "正常", "强烈"};
+  const uint8_t idx = static_cast<uint8_t>(intensity) % INTENSITY_COUNT;
+  return (locale_ == LANG_ZH_HANS) ? kZh[idx] : kEn[idx];
+}
+
+void MtAacStateMachine::rebuildPendingSpeech() {
+  const char* base = pendingBaseSpeechBuf_;
+  if (!base || base[0] == '\0') {
+    pendingSpeechBuf_[0] = '\0';
+    pendingSpeech_ = pendingSpeechBuf_;
+    return;
+  }
+
+  // Intent-safety guard: never flip agreement into refusal or add cheerful framing to refusal/distress
+  const bool refusalSrc = isExplicitRefusalText(base);
+  const bool agreeSrc = isAffirmativeText(base);
+  const bool distressSrc = isDistressText(base);
+  if ((pendingMood_ == MOOD_REFUSAL && agreeSrc && !refusalSrc) ||
+      (pendingMood_ == MOOD_CHEERFUL && (refusalSrc || distressSrc)) ||
+      pendingMood_ == MOOD_NEUTRAL ||
+      (pendingMood_ == MOOD_WARM && pendingIntensity_ == INTENSITY_SOFT) ||
+      (pendingMood_ == MOOD_REFUSAL && pendingIntensity_ == INTENSITY_SOFT) ||
+      (pendingMood_ == MOOD_CHEERFUL && pendingIntensity_ == INTENSITY_SOFT)) {
+    snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s", base);
+    pendingSpeech_ = pendingSpeechBuf_;
+    return;
+  }
+
+  const char* pfx = nullptr;
+  const char* sfx = nullptr;
+  if (locale_ == LANG_ZH_HANS) {
+    switch (pendingMood_) {
+      case MOOD_WARM:
+        sfx = (pendingIntensity_ == INTENSITY_STRONG) ? "，非常感谢你。" : "，谢谢。";
+        break;
+      case MOOD_POLITE:
+        pfx = (pendingIntensity_ == INTENSITY_SOFT)
+                  ? "打扰一下，"
+                  : (pendingIntensity_ == INTENSITY_STRONG) ? "劳烦您，请听我说一下，" : "麻烦您，";
+        break;
+      case MOOD_REQUESTING:
+        sfx = (pendingIntensity_ == INTENSITY_SOFT)
+                  ? "，可以请你帮忙吗？"
+                  : (pendingIntensity_ == INTENSITY_STRONG) ? "，我真的需要你的帮助。" : "，能请你帮我一下吗？";
+        break;
+      case MOOD_ASSERTIVE:
+        pfx = (pendingIntensity_ == INTENSITY_SOFT)
+                  ? "说清楚一点："
+                  : (pendingIntensity_ == INTENSITY_STRONG) ? "我必须说得很清楚：" : "我想说清楚：";
+        break;
+      case MOOD_EMPHATIC:
+        sfx = (pendingIntensity_ == INTENSITY_SOFT)
+                  ? "，这很重要。"
+                  : (pendingIntensity_ == INTENSITY_STRONG) ? "，这对我来说非常重要。" : "，这对我很重要。";
+        break;
+      case MOOD_REFUSAL:
+        pfx = (pendingIntensity_ == INTENSITY_STRONG) ? "我的态度很坚定：" : "我想明确表示：";
+        break;
+      case MOOD_CHEERFUL:
+        sfx = (pendingIntensity_ == INTENSITY_STRONG) ? "，谢谢你，太好了！" : "，谢谢！";
+        break;
+      default:
+        break;
+    }
+  } else {
+    switch (pendingMood_) {
+      case MOOD_WARM:
+        sfx = (pendingIntensity_ == INTENSITY_STRONG) ? " Thank you so much." : " Thank you.";
+        break;
+      case MOOD_POLITE:
+        pfx = (pendingIntensity_ == INTENSITY_SOFT)
+                  ? "Excuse me - "
+                  : (pendingIntensity_ == INTENSITY_STRONG) ? "Excuse me, if I may ask politely - " : "Excuse me, when you can - ";
+        break;
+      case MOOD_REQUESTING:
+        sfx = (pendingIntensity_ == INTENSITY_SOFT)
+                  ? " Could you help, please?"
+                  : (pendingIntensity_ == INTENSITY_STRONG) ? " I really need your help with this." : " Could you help me with this, please?";
+        break;
+      case MOOD_ASSERTIVE:
+        pfx = (pendingIntensity_ == INTENSITY_SOFT)
+                  ? "To be clear - "
+                  : (pendingIntensity_ == INTENSITY_STRONG) ? "I need to be very clear - " : "I want to be clear - ";
+        break;
+      case MOOD_EMPHATIC:
+        sfx = (pendingIntensity_ == INTENSITY_SOFT)
+                  ? " It matters."
+                  : (pendingIntensity_ == INTENSITY_STRONG) ? " This is really important to me." : " This is important.";
+        break;
+      case MOOD_REFUSAL:
+        pfx = (pendingIntensity_ == INTENSITY_STRONG) ? "I am firm about this - " : "I want to be clear - ";
+        break;
+      case MOOD_CHEERFUL:
+        sfx = (pendingIntensity_ == INTENSITY_STRONG) ? " Thanks, that is great!" : " Thanks!";
+        break;
+      default:
+        break;
+    }
+  }
+
+  if (pfx) {
+    if (locale_ == LANG_EN) {
+      char low[140];
+      formatLowerFirstEn(low, sizeof(low), base);
+      snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s%s", pfx, low);
+    } else {
+      snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s%s", pfx, base);
+    }
+  } else if (sfx) {
+    char stem[140];
+    snprintf(stem, sizeof(stem), "%s", base);
+    stripTrailingPunct(stem);
+    if (locale_ == LANG_ZH_HANS) {
+      snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s%s", stem, sfx);
+    } else {
+      snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s.%s", stem, sfx);
+    }
+  } else {
+    snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s", base);
+  }
+  pendingSpeech_ = pendingSpeechBuf_;
+}
+
+void MtAacStateMachine::setConfirmMood(MtVoiceMood mood, MtVoiceIntensity intensity) {
+  if (!confirmPending_) return;
+  pendingMood_ = mood;
+  pendingIntensity_ = intensity;
+  rebuildPendingSpeech();
 }
 
 const char* MtAacStateMachine::statusLine() const {
@@ -165,6 +411,18 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
     pushContent({TGT_SETTING_ACTION, SET_PROFILE, "set-mode",
                  pick(locale_, "Input Mode", "控制模式"), nullptr, modeVal,
                  nullptr, "MODE", ICON_SENSOR, ACCENT_MUTED_BLUE, false});
+    pushContent({TGT_SETTING_ACTION, SET_MOOD, "set-voice-mood",
+                 pick(locale_, "Default Mood", "默认语气"), nullptr,
+                 moodLabel(defaultMood_), nullptr, "MOOD", ICON_HEART,
+                 ACCENT_SAGE, false});
+    pushContent({TGT_SETTING_ACTION, SET_INTENSITY, "set-voice-intensity",
+                 pick(locale_, "Vocal Intensity", "声音强度"), nullptr,
+                 intensityLabel(defaultIntensity_), nullptr, "VOL", ICON_EAR,
+                 ACCENT_MUTED_BLUE, false});
+    pushContent({TGT_SETTING_ACTION, SET_VOICE_RESET, "set-voice-reset",
+                 pick(locale_, "Reset Mood", "播报后复位"), nullptr,
+                 resetMoodAfterSpeech_ ? "ON" : "OFF", nullptr, "SAFE",
+                 ICON_UNDO, ACCENT_STONE, false});
   } else if (screen_ == SCR_L2_SUBCATEGORIES) {
     const uint16_t safeL1 = static_cast<uint16_t>(activeL1Idx_ % MT_L1_COUNT);
     const MtAccent acc = MT_L1_CATEGORIES[safeL1].accent;
@@ -220,6 +478,25 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
     if (seedIdx >= 0 && seedIdx < static_cast<int32_t>(MT_L3_COUNT) &&
         MT_L3_PHRASES[seedIdx].l4Extendable) {
       const MtL3Phrase& seed = MT_L3_PHRASES[seedIdx];
+      if (l4Mode_ == L4_COMPOSE || l4FragCount_ > 0) {
+        bool alreadyPinned = false;
+        for (uint8_t f = 0; f < l4FragCount_; ++f) {
+          if (l4FragIndices_[f] == static_cast<uint16_t>(seedIdx)) alreadyPinned = true;
+        }
+        pushContent({TGT_L4_FRAGMENT,
+                     static_cast<uint16_t>(seedIdx),
+                     "l4-frag",
+                     alreadyPinned
+                         ? pick(locale_, "Unpin Fragment", "取消片段")
+                         : pick(locale_, "+ Fragment", "+ 组合片段"),
+                     pick(locale_, seed.labelEn, seed.labelZh),
+                     nullptr,
+                     nullptr,
+                     "FRAG",
+                     alreadyPinned ? ICON_CHECK : ICON_NOTE,
+                     alreadyPinned ? ACCENT_SAGE : ACCENT_STONE,
+                     false});
+      }
       pushContent({TGT_L4_OPEN,
                    static_cast<uint16_t>(seedIdx),
                    "l4-open",
@@ -236,25 +513,97 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
              activePhraseIdx_ < static_cast<int32_t>(MT_L3_COUNT)) {
     const MtL3Phrase& seed = MT_L3_PHRASES[activePhraseIdx_];
     const char* baseSpeech = pick(locale_, seed.speechEn, seed.speechZh);
-    for (size_t i = 0; i < MT_L4_STUB_COUNT; ++i) {
-      const MtL4StubTemplate& tpl = MT_L4_STUBS[i];
-      const char* pfx = pick(locale_, tpl.prefixEn, tpl.prefixZh);
-      const char* sfx = pick(locale_, tpl.suffixEn, tpl.suffixZh);
-      if (pfx && pfx[0] != '\0') {
-        if (locale_ == LANG_EN &&
-            !(baseSpeech[0] == 'I' &&
-              (baseSpeech[1] == ' ' || baseSpeech[1] == '\''))) {
-          const char lowered =
-              static_cast<char>(tolower(static_cast<unsigned char>(baseSpeech[0])));
-          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s%c%s",
-                   pfx, lowered, baseSpeech + 1);
+
+    // Collect up to 2 explicitly pinned companion fragments (3 fragments max)
+    uint16_t compIdx[2] = {0, 0};
+    uint8_t compCount = 0;
+    for (uint8_t f = 0; f < l4FragCount_ && compCount < 2; ++f) {
+      if (l4FragIndices_[f] < MT_L3_COUNT &&
+          static_cast<int32_t>(l4FragIndices_[f]) != activePhraseIdx_) {
+        compIdx[compCount++] = l4FragIndices_[f];
+      }
+    }
+    const MtL4Mode activeMode =
+        (l4Mode_ == L4_REPHRASE && compCount > 0) ? L4_COMPOSE : l4Mode_;
+
+    char combinedBuf[144];
+    if (compCount > 0) {
+      char s0[64], s1[64], s2[64];
+      snprintf(s0, sizeof(s0), "%s", baseSpeech);
+      stripTrailingPunct(s0);
+      const char* sp1 = pick(locale_, MT_L3_PHRASES[compIdx[0]].speechEn,
+                             MT_L3_PHRASES[compIdx[0]].speechZh);
+      snprintf(s1, sizeof(s1), "%s", sp1);
+      stripTrailingPunct(s1);
+      if (compCount == 2) {
+        const char* sp2 = pick(locale_, MT_L3_PHRASES[compIdx[1]].speechEn,
+                               MT_L3_PHRASES[compIdx[1]].speechZh);
+        snprintf(s2, sizeof(s2), "%s", sp2);
+        stripTrailingPunct(s2);
+        if (locale_ == LANG_ZH_HANS) {
+          snprintf(combinedBuf, sizeof(combinedBuf), "%s，%s，另外%s。", s0, s1, s2);
         } else {
-          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s%s",
-                   pfx, baseSpeech);
+          char l1[64], l2[64];
+          formatLowerFirstEn(l1, sizeof(l1), s1);
+          formatLowerFirstEn(l2, sizeof(l2), s2);
+          snprintf(combinedBuf, sizeof(combinedBuf), "%s, %s, and %s.", s0, l1, l2);
         }
       } else {
-        snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s%s",
-                 baseSpeech, sfx ? sfx : "");
+        if (locale_ == LANG_ZH_HANS) {
+          snprintf(combinedBuf, sizeof(combinedBuf), "%s，另外%s。", s0, s1);
+        } else {
+          char l1[64];
+          formatLowerFirstEn(l1, sizeof(l1), s1);
+          snprintf(combinedBuf, sizeof(combinedBuf), "%s, and %s.", s0, l1);
+        }
+      }
+    } else {
+      snprintf(combinedBuf, sizeof(combinedBuf), "%s", baseSpeech);
+    }
+
+    for (size_t i = 0; i < MT_L4_STUB_COUNT; ++i) {
+      const MtL4StubTemplate& tpl = MT_L4_STUBS[i];
+      if (activeMode == L4_COMPOSE && compCount > 0) {
+        if (i == 0) {
+          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s", combinedBuf);
+        } else if (i == 1) {
+          if (locale_ == LANG_ZH_HANS) {
+            snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "麻烦您一下，%s", combinedBuf);
+          } else {
+            char low[144];
+            formatLowerFirstEn(low, sizeof(low), combinedBuf);
+            snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "When you can, %s", low);
+          }
+        } else {
+          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s", combinedBuf);
+        }
+      } else if (activeMode == L4_CONTINUE) {
+        if (locale_ == LANG_ZH_HANS) {
+          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]),
+                   i == 0 ? "补充一下：%s" : (i == 1 ? "等您方便时，%s" : "%s"),
+                   combinedBuf);
+        } else {
+          char low[144];
+          formatLowerFirstEn(low, sizeof(low), combinedBuf);
+          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]),
+                   i == 0 ? "Also, %s" : (i == 1 ? "When you have a moment, %s" : "%s"),
+                   i == 2 ? combinedBuf : low);
+        }
+      } else {
+        const char* pfx = pick(locale_, tpl.prefixEn, tpl.prefixZh);
+        const char* sfx = pick(locale_, tpl.suffixEn, tpl.suffixZh);
+        if (pfx && pfx[0] != '\0') {
+          if (locale_ == LANG_EN) {
+            char low[144];
+            formatLowerFirstEn(low, sizeof(low), combinedBuf);
+            snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s%s", pfx, low);
+          } else {
+            snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s%s", pfx, combinedBuf);
+          }
+        } else {
+          snprintf(l4SpeechBufs_[i], sizeof(l4SpeechBufs_[i]), "%s%s",
+                   combinedBuf, sfx ? sfx : "");
+        }
       }
       pushContent({TGT_L4_CANDIDATE,
                    static_cast<uint16_t>(i),
@@ -288,6 +637,33 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
                  nullptr,
                  "ESC",
                  ICON_BACK,
+                 ACCENT_STONE,
+                 false});
+    const char* modeBadge =
+        (activeMode == L4_COMPOSE)
+            ? pick(locale_, "Compose", "组合")
+            : (activeMode == L4_CONTINUE) ? pick(locale_, "Continue", "接续")
+                                          : pick(locale_, "Rephrase", "重述");
+    pushContent({TGT_L4_MODE,
+                 0,
+                 "l4-mode",
+                 pick(locale_, "L4 Mode", "扩展模式"),
+                 nullptr,
+                 modeBadge,
+                 nullptr,
+                 "MODE",
+                 ICON_COMPASS,
+                 ACCENT_TERRACOTTA,
+                 false});
+    pushContent({TGT_L4_FRAGMENT,
+                 static_cast<uint16_t>(activePhraseIdx_),
+                 "l4-pin",
+                 pick(locale_, "+ Fragment", "+ 组合片段"),
+                 pick(locale_, seed.labelEn, seed.labelZh),
+                 nullptr,
+                 nullptr,
+                 "FRAG",
+                 ICON_NOTE,
                  ACCENT_STONE,
                  false});
   } else if (screen_ == SCR_FOLLOWUP_VIEW && activePhraseIdx_ >= 0 &&
@@ -411,7 +787,11 @@ void MtAacStateMachine::stepNext() {
   if (pausedDisconnected_) return;
 
   if (confirmPending_) {
-    confirmFocusIndex_ = (confirmFocusIndex_ == 0) ? 1 : 0;
+    if (confirmAdjusting_) {
+      confirmAdjustFocus_ = static_cast<uint8_t>((confirmAdjustFocus_ + 1) % 3);
+    } else {
+      confirmFocusIndex_ = static_cast<uint8_t>((confirmFocusIndex_ + 1) % 3);
+    }
     return;
   }
 
@@ -426,7 +806,11 @@ void MtAacStateMachine::stepPrevious() {
   if (pausedDisconnected_) return;
 
   if (confirmPending_) {
-    confirmFocusIndex_ = (confirmFocusIndex_ == 0) ? 1 : 0;
+    if (confirmAdjusting_) {
+      confirmAdjustFocus_ = static_cast<uint8_t>((confirmAdjustFocus_ + 2) % 3);
+    } else {
+      confirmFocusIndex_ = static_cast<uint8_t>((confirmFocusIndex_ + 2) % 3);
+    }
     return;
   }
 
@@ -441,6 +825,25 @@ const char* MtAacStateMachine::selectFocused() {
   if (pausedDisconnected_) return nullptr;
 
   if (confirmPending_) {
+    if (confirmAdjusting_) {
+      if (confirmAdjustFocus_ == 0) {
+        pendingMood_ = static_cast<MtVoiceMood>((pendingMood_ + 1) % MOOD_COUNT);
+        rebuildPendingSpeech();
+      } else if (confirmAdjustFocus_ == 1) {
+        pendingIntensity_ =
+            static_cast<MtVoiceIntensity>((pendingIntensity_ + 1) % INTENSITY_COUNT);
+        rebuildPendingSpeech();
+      } else {
+        confirmAdjusting_ = false;
+        confirmFocusIndex_ = 0;  // Return focus to Speak Now after previewing mood
+      }
+      return nullptr;
+    }
+    if (confirmFocusIndex_ == 2) {
+      confirmAdjusting_ = true;
+      confirmAdjustFocus_ = 0;
+      return nullptr;
+    }
     return confirmModalDirect(confirmFocusIndex_ == 0);
   }
 
@@ -464,6 +867,7 @@ const char* MtAacStateMachine::activateTargetAt(uint8_t targetIdx) {
 const char* MtAacStateMachine::confirmModalDirect(bool confirm) {
   if (!confirmPending_) return nullptr;
   confirmPending_ = false;
+  confirmAdjusting_ = false;
   if (!confirm) {
     statusMsg_ = "Selection cancelled";
     return nullptr;
@@ -478,6 +882,16 @@ const char* MtAacStateMachine::commitUtterance(const char* id,
                                                int32_t sourcePhraseIdx,
                                                bool isL4,
                                                bool isRepair) {
+  lastSpokenMood_ = confirmPending_ ? defaultMood_ : pendingMood_;
+  lastSpokenIntensity_ = confirmPending_ ? defaultIntensity_ : pendingIntensity_;
+  if (resetMoodAfterSpeech_) {
+    hasSessionVoice_ = false;
+  } else {
+    hasSessionVoice_ = true;
+    sessionMood_ = pendingMood_;
+    sessionIntensity_ = pendingIntensity_;
+  }
+
   HistoryItem item{};
   item.id = id;
   item.label = label;
@@ -496,6 +910,7 @@ const char* MtAacStateMachine::commitUtterance(const char* id,
       (MT_L3_PHRASES[sourcePhraseIdx].followUpCount > 0 ||
        MT_L3_PHRASES[sourcePhraseIdx].l4Extendable)) {
     activePhraseIdx_ = sourcePhraseIdx;
+    l4FragCount_ = 0;
     screen_ = SCR_FOLLOWUP_VIEW;
     pageIndex_ = 0;
     focusIndex_ = 0;
@@ -504,6 +919,7 @@ const char* MtAacStateMachine::commitUtterance(const char* id,
     pageIndex_ = 0;
     focusIndex_ = 0;
   } else if (isL4) {
+    l4FragCount_ = 0;
     screen_ = SCR_L3_EXPRESSIONS;
     pageIndex_ = 0;
     focusIndex_ = 0;
@@ -560,15 +976,62 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
         cycleLocale();
       } else if (tgt.refIndex == SET_PROFILE) {
         setProfileIndex(profileIndex_ + 1);
+      } else if (tgt.refIndex == SET_MOOD) {
+        defaultMood_ = static_cast<MtVoiceMood>((defaultMood_ + 1) % MOOD_COUNT);
+      } else if (tgt.refIndex == SET_INTENSITY) {
+        defaultIntensity_ =
+            static_cast<MtVoiceIntensity>((defaultIntensity_ + 1) % INTENSITY_COUNT);
+      } else if (tgt.refIndex == SET_VOICE_RESET) {
+        resetMoodAfterSpeech_ = !resetMoodAfterSpeech_;
       }
       return nullptr;
 
     case TGT_L4_OPEN:
       if (tgt.refIndex < MT_L3_COUNT) {
         activePhraseIdx_ = static_cast<int32_t>(tgt.refIndex);
+        if (l4FragCount_ > 0 && l4Mode_ == L4_REPHRASE) {
+          l4Mode_ = L4_COMPOSE;
+        }
         screen_ = SCR_L4_EXTENDED;
         pageIndex_ = 0;
         focusIndex_ = 0;
+      }
+      return nullptr;
+
+    case TGT_L4_MODE:
+      l4Mode_ = static_cast<MtL4Mode>((l4Mode_ + 1) % 3);
+      pageIndex_ = 0;
+      focusIndex_ = 0;
+      return nullptr;
+
+    case TGT_L4_FRAGMENT:
+      if (tgt.refIndex < MT_L3_COUNT) {
+        int existingPos = -1;
+        for (uint8_t f = 0; f < l4FragCount_; ++f) {
+          if (l4FragIndices_[f] == tgt.refIndex) {
+            existingPos = static_cast<int>(f);
+            break;
+          }
+        }
+        if (existingPos >= 0) {
+          if (existingPos == 0 && l4FragCount_ == 2) {
+            l4FragIndices_[0] = l4FragIndices_[1];
+          }
+          --l4FragCount_;
+        } else {
+          if (l4FragCount_ < 2) {
+            l4FragIndices_[l4FragCount_++] = tgt.refIndex;
+          } else {
+            l4FragIndices_[0] = l4FragIndices_[1];
+            l4FragIndices_[1] = tgt.refIndex;
+          }
+          l4Mode_ = L4_COMPOSE;
+          if (screen_ == SCR_L4_EXTENDED) {
+            screen_ = SCR_L3_EXPRESSIONS;
+            pageIndex_ = 0;
+            focusIndex_ = 0;
+          }
+        }
       }
       return nullptr;
 
@@ -597,21 +1060,29 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
       const bool isL4 = (tgt.kind == TGT_L4_CANDIDATE);
       const bool isRep = (tgt.kind == TGT_REPAIR_ITEM);
 
+      pendingMood_ = hasSessionVoice_ ? sessionMood_ : defaultMood_;
+      pendingIntensity_ = hasSessionVoice_ ? sessionIntensity_ : defaultIntensity_;
+
       // L4 candidates and original fallback from L4 ALWAYS require confirmation before speech
       if (isL4 || tgt.kind == TGT_L4_ORIGINAL || requiresConfirmation()) {
         confirmPending_ = true;
+        confirmAdjusting_ = false;
+        confirmAdjustFocus_ = 0;
         confirmFocusIndex_ = 0;
         pendingId_ = tgt.id;
         pendingLabel_ = tgt.label;
-        snprintf(pendingSpeechBuf_, sizeof(pendingSpeechBuf_), "%s",
+        snprintf(pendingBaseSpeechBuf_, sizeof(pendingBaseSpeechBuf_), "%s",
                  tgt.speech ? tgt.speech : tgt.label);
-        pendingSpeech_ = pendingSpeechBuf_;
+        rebuildPendingSpeech();
         pendingPhraseIdx_ = srcPhrase;
         pendingIsL4_ = isL4;
         pendingIsRepair_ = isRep;
         return nullptr;
       }
-      return commitUtterance(tgt.id, tgt.label, tgt.speech, srcPhrase, isL4, isRep);
+      snprintf(pendingBaseSpeechBuf_, sizeof(pendingBaseSpeechBuf_), "%s",
+               tgt.speech ? tgt.speech : tgt.label);
+      rebuildPendingSpeech();
+      return commitUtterance(tgt.id, tgt.label, pendingSpeechBuf_, srcPhrase, isL4, isRep);
     }
 
     case TGT_DOCK_BACK:

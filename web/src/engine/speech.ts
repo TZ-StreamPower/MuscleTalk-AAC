@@ -73,6 +73,7 @@ export function speakUtterance(
   options: {
     rate?: number;
     pitch?: number;
+    volume?: number;
     voiceURI?: string;
     voiceLocale?: LocaleCode;
   } = {}
@@ -84,8 +85,9 @@ export function speakUtterance(
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     const desc = getLanguageDescriptor(options.voiceLocale ?? 'en');
-    utter.rate = options.rate ?? 0.94;
-    utter.pitch = options.pitch ?? 1.0;
+    utter.rate = Math.min(1.35, Math.max(0.65, options.rate ?? 0.94));
+    utter.pitch = Math.min(1.45, Math.max(0.65, options.pitch ?? 1.0));
+    utter.volume = Math.min(1.0, Math.max(0.3, options.volume ?? 0.95));
     utter.lang = desc.webVoiceBcp47;
 
     const voices = window.speechSynthesis.getVoices();

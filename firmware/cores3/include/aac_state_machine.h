@@ -28,21 +28,51 @@ enum MtTargetKind : uint8_t {
   TGT_L4_CANDIDATE = 7,
   TGT_L4_ORIGINAL = 8,
   TGT_L4_CANCEL = 9,
-  TGT_FOLLOWUP_ITEM = 10,
-  TGT_REPAIR_ITEM = 11,
-  TGT_PAGE_NEXT = 12,
-  TGT_DOCK_BACK = 13,
-  TGT_DOCK_QUICK = 14,
-  TGT_DOCK_UNDO = 15,
-  TGT_DOCK_REPAIR = 16,
-  TGT_DOCK_HOME = 17
+  TGT_L4_MODE = 10,
+  TGT_L4_FRAGMENT = 11,
+  TGT_FOLLOWUP_ITEM = 12,
+  TGT_REPAIR_ITEM = 13,
+  TGT_PAGE_NEXT = 14,
+  TGT_DOCK_BACK = 15,
+  TGT_DOCK_QUICK = 16,
+  TGT_DOCK_UNDO = 17,
+  TGT_DOCK_REPAIR = 18,
+  TGT_DOCK_HOME = 19
 };
 
 enum MtSettingItem : uint8_t {
   SET_THEME = 0,
   SET_LAYOUT = 1,
   SET_LANG = 2,
-  SET_PROFILE = 3
+  SET_PROFILE = 3,
+  SET_MOOD = 4,
+  SET_INTENSITY = 5,
+  SET_VOICE_RESET = 6
+};
+
+enum MtL4Mode : uint8_t {
+  L4_REPHRASE = 0,
+  L4_COMPOSE = 1,
+  L4_CONTINUE = 2
+};
+
+enum MtVoiceMood : uint8_t {
+  MOOD_NEUTRAL = 0,
+  MOOD_WARM = 1,
+  MOOD_POLITE = 2,
+  MOOD_REQUESTING = 3,
+  MOOD_ASSERTIVE = 4,
+  MOOD_EMPHATIC = 5,
+  MOOD_REFUSAL = 6,
+  MOOD_CHEERFUL = 7,
+  MOOD_COUNT = 8
+};
+
+enum MtVoiceIntensity : uint8_t {
+  INTENSITY_SOFT = 0,
+  INTENSITY_NORMAL = 1,
+  INTENSITY_STRONG = 2,
+  INTENSITY_COUNT = 3
 };
 
 struct MtScanTarget {
@@ -100,6 +130,19 @@ public:
   uint8_t focusIndex() const { return focusIndex_; }
   bool hasPendingConfirm() const { return confirmPending_; }
   uint8_t confirmFocusIndex() const { return confirmFocusIndex_; }
+  bool isConfirmAdjusting() const { return confirmAdjusting_; }
+  uint8_t confirmAdjustFocus() const { return confirmAdjustFocus_; }
+  MtVoiceMood pendingMood() const { return pendingMood_; }
+  MtVoiceIntensity pendingIntensity() const { return pendingIntensity_; }
+  MtVoiceMood defaultMood() const { return defaultMood_; }
+  MtVoiceIntensity defaultIntensity() const { return defaultIntensity_; }
+  bool resetMoodAfterSpeech() const { return resetMoodAfterSpeech_; }
+  MtVoiceMood lastSpokenMood() const { return lastSpokenMood_; }
+  MtVoiceIntensity lastSpokenIntensity() const { return lastSpokenIntensity_; }
+  MtL4Mode l4Mode() const { return l4Mode_; }
+  uint8_t l4FragmentCount() const { return l4FragCount_; }
+  const char* moodLabel(MtVoiceMood mood) const;
+  const char* intensityLabel(MtVoiceIntensity intensity) const;
   const char* pendingConfirmSpeech() const { return pendingSpeech_; }
   const char* statusLine() const;
   const char* screenTitle() const;
@@ -111,6 +154,7 @@ public:
   const char* selectFocused();
   const char* activateTargetAt(uint8_t targetIdx);
   const char* confirmModalDirect(bool confirm);
+  void setConfirmMood(MtVoiceMood mood, MtVoiceIntensity intensity);
   void goBack();
   void jumpQuickTalk();
   void undoLast();
@@ -129,12 +173,21 @@ private:
   void syncFocusedPhrase(const MtScanTarget targets[MAX_TARGETS],
                          size_t count,
                          uint8_t nextFocus);
+  void rebuildPendingSpeech();
 
   uint8_t profileIndex_;
   MtUiLayout layoutOverride_;
   bool darkTheme_;
   MtLangLocale locale_;
   bool researchMode_;
+  MtVoiceMood defaultMood_;
+  MtVoiceIntensity defaultIntensity_;
+  bool resetMoodAfterSpeech_;
+  MtVoiceMood sessionMood_;
+  MtVoiceIntensity sessionIntensity_;
+  bool hasSessionVoice_;
+  MtVoiceMood lastSpokenMood_;
+  MtVoiceIntensity lastSpokenIntensity_;
 
   MtScreenId screen_;
   MtScreenId returnScreen_;
@@ -143,12 +196,20 @@ private:
   uint8_t pageIndex_;
   uint8_t focusIndex_;
   int32_t activePhraseIdx_;
+  MtL4Mode l4Mode_;
+  uint16_t l4FragIndices_[2];
+  uint8_t l4FragCount_;
 
   bool confirmPending_;
   uint8_t confirmFocusIndex_;
+  bool confirmAdjusting_;
+  uint8_t confirmAdjustFocus_;
+  MtVoiceMood pendingMood_;
+  MtVoiceIntensity pendingIntensity_;
   const char* pendingId_;
   const char* pendingLabel_;
   const char* pendingSpeech_;
+  char pendingBaseSpeechBuf_[160];
   int32_t pendingPhraseIdx_;
   bool pendingIsL4_;
   bool pendingIsRepair_;

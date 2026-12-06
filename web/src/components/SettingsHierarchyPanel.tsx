@@ -1,5 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ALL_VOICE_INTENSITIES,
+  ALL_VOICE_MOODS,
+  applyExpressiveVoice,
+  createDefaultVoicePersonality,
+  INTENSITY_LABELS,
+  MOOD_LABELS,
+  normalizeVoicePersonality,
+} from '../engine/expressiveVoice';
+import {
   LANGUAGE_REGISTRY,
   computeVocabCoveragePct,
   tUi,
@@ -13,23 +22,43 @@ import {
   L2Subcategory,
   L3Phrase,
   L4ContextTag,
+  L4Provenance,
   L4ProviderKind,
   L4TonePreset,
   LanguagePreferences,
   LocaleCode,
+  MoodPreset,
   MuscleTalkConfigBundle,
   NavCommand,
   ThemeMode,
   UiLayout,
   UserProfile,
+  VoiceIntensity,
+  VoiceMood,
+  VoicePersonality,
   WorkspaceMode,
 } from '../engine/types';
-import { DEFAULT_AI_SETTINGS } from '../engine/llmAdapter';
+import {
+  DEFAULT_AI_SETTINGS,
+  GatewayConnectionTestResult,
+  testGatewayConnection,
+} from '../engine/llmAdapter';
 import { ConfigManager } from './ConfigManager';
+
+export interface L4TelemetryReadout {
+  requestCount: number;
+  lastProvenance: L4Provenance;
+  lastModelId: string;
+  lastLatencyMs: number;
+  totalInputChars: number;
+  totalOutputChars: number;
+  fallbackCount: number;
+}
 
 type CompanionSettingsGroup =
   | 'appearance'
   | 'languageVoice'
+  | 'voicePersonality'
   | 'interaction'
   | 'accessibility'
   | 'aiAssistant'
@@ -42,6 +71,8 @@ interface SettingsHierarchyPanelProps {
   scale15: boolean;
   languages: LanguagePreferences;
   aiSettings?: AiExtensionSettings;
+  gatewaySessionToken?: string;
+  l4Readout?: L4TelemetryReadout;
   profiles: UserProfile[];
   activeProfile: UserProfile;
   selectedVoiceURI: string;
@@ -54,6 +85,7 @@ interface SettingsHierarchyPanelProps {
   onSetScale15: (scale15: boolean) => void;
   onSetLanguages: (langs: LanguagePreferences) => void;
   onSetAiSettings?: (next: AiExtensionSettings) => void;
+  onSetGatewaySessionToken?: (token: string) => void;
   onSelectProfileId: (id: string) => void;
   onUpdateProfile: (updated: UserProfile) => void;
   onSelectVoiceURI: (uri: string) => void;
@@ -81,6 +113,8 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
   scale15,
   languages,
   aiSettings = DEFAULT_AI_SETTINGS,
+  gatewaySessionToken = '',
+  l4Readout,
   profiles,
   activeProfile,
   selectedVoiceURI,
@@ -93,6 +127,7 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
   onSetScale15,
   onSetLanguages,
   onSetAiSettings,
+  onSetGatewaySessionToken,
   onSelectProfileId,
   onUpdateProfile,
   onSelectVoiceURI,
@@ -104,7 +139,27 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
 }) => {
   const [group, setGroup] = useState<CompanionSettingsGroup>('appearance');
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [editingPresetMood, setEditingPresetMood] = useState<VoiceMood>('WARM');
+  const [connTest, setConnTest] = useState<GatewayConnectionTestResult | null>(null);
+  const [testingConn, setTestingConn] = useState<boolean>(false);
   const uiLoc = languages.uiLocale;
+  const voicePers = normalizeVoicePersonality(activeProfile.voice);
+
+  const updateVoice = (patch: Partial<VoicePersonality>) => {
+    onUpdateProfile({
+      ...activeProfile,
+      voice: normalizeVoicePersonality({ ...voicePers, ...patch }),
+    });
+  };
+
+  const updateMoodPreset = (mood: VoiceMood, patch: Partial<MoodPreset>) => {
+    updateVoice({
+      presets: {
+        ...voicePers.presets,
+        [mood]: { ...voicePers.presets[mood], ...patch },
+      },
+    });
+  };
 
   useEffect(() => {
     const refresh = () => setVoices(getAvailableVoices());
@@ -117,6 +172,7 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
   const groups: Array<{ id: CompanionSettingsGroup; labelKey: string }> = [
     { id: 'appearance', labelKey: 'settings.appearance' },
     { id: 'languageVoice', labelKey: 'settings.languageVoice' },
+    { id: 'voicePersonality', labelKey: 'settings.voicePersonality' },
     { id: 'interaction', labelKey: 'settings.interaction' },
     { id: 'accessibility', labelKey: 'settings.accessibility' },
     { id: 'aiAssistant', labelKey: 'settings.aiAssistant' },
@@ -704,6 +760,96 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
 
           <div className="hig-row">
             <div>
+              <div className="hig-row-label">Configurable Model IDs</div>
+              <div className="hig-row-sub">
+                Forwarded to your local loopback gateway when Gemini or Claude is selected
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                aria-label="Gemini model ID"
+                value={aiSettings.geminiModelId}
+                onChange={(e) =>
+                  onSetAiSettings?.({
+                    ...aiSettings,
+                    geminiModelId: e.target.value,
+                  })
+                }
+                placeholder="gemini-2.5-flash"
+                style={{ width: 150, fontSize: '0.76rem', padding: '4px 6px' }}
+              />
+              <input
+                type="text"
+                aria-label="Claude model ID"
+                value={aiSettings.claudeModelId}
+                onChange={(e) =>
+                  onSetAiSettings?.({
+                    ...aiSettings,
+                    claudeModelId: e.target.value,
+                  })
+                }
+                placeholder="claude-3-5-haiku-latest"
+                style={{ width: 165, fontSize: '0.76rem', padding: '4px 6px' }}
+              />
+            </div>
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Local Gateway Session Token &amp; Connection Test</div>
+              <div className="hig-row-sub">
+                Held in volatile session memory only (never written to disk or exported bundles).
+                {connTest ? ` · ${connTest.detail}` : ''}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+              <input
+                type="password"
+                aria-label="Gateway session token"
+                value={gatewaySessionToken}
+                onChange={(e) => onSetGatewaySessionToken?.(e.target.value)}
+                placeholder="Session token"
+                style={{ width: 140, fontSize: '0.76rem', padding: '4px 6px' }}
+              />
+              <button
+                type="button"
+                className="btn"
+                disabled={testingConn}
+                onClick={async () => {
+                  setTestingConn(true);
+                  const res = await testGatewayConnection({
+                    settings: aiSettings,
+                    sessionToken: gatewaySessionToken,
+                  });
+                  setConnTest(res);
+                  setTestingConn(false);
+                }}
+              >
+                {testingConn ? 'Testing...' : 'Test Gateway'}
+              </button>
+            </div>
+          </div>
+
+          {l4Readout && (
+            <div className="hig-row">
+              <div>
+                <div className="hig-row-label">L4 Provenance, Latency &amp; Session Usage</div>
+                <div className="hig-row-sub">
+                  Provenance: <strong>{l4Readout.lastProvenance}</strong> ({l4Readout.lastModelId}) · Last Latency:{' '}
+                  <strong>{l4Readout.lastLatencyMs} ms</strong> · Requests: <strong>{l4Readout.requestCount}</strong> · Fallbacks:{' '}
+                  <strong>{l4Readout.fallbackCount}</strong> · Chars in/out:{' '}
+                  <strong>
+                    {l4Readout.totalInputChars}/{l4Readout.totalOutputChars}
+                  </strong>
+                </div>
+              </div>
+              <span className="version-pill">{l4Readout.lastProvenance}</span>
+            </div>
+          )}
+
+          <div className="hig-row">
+            <div>
               <div className="hig-row-label">Gateway Timeout</div>
               <div className="hig-row-sub">
                 {aiSettings.timeoutMs} ms · Falls back automatically to offline templates on timeout or error
@@ -760,6 +906,255 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
                 })
               }
             />
+          </div>
+        </div>
+      )}
+
+      {/* 2b. My Voice & Personality (Per-Profile Expressive Controls) */}
+      {group === 'voicePersonality' && (
+        <div className="hig-list">
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Default Mood &amp; Intensity ({activeProfile.name})</div>
+              <div className="hig-row-sub">
+                Persisted per profile. Moods are user-selected only — never inferred from EMG signals.
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <select
+                aria-label="Default mood"
+                value={voicePers.defaultMood}
+                onChange={(e) =>
+                  updateVoice({ defaultMood: e.target.value as VoiceMood })
+                }
+              >
+                {ALL_VOICE_MOODS.map((m) => (
+                  <option key={m} value={m}>
+                    {uiLoc === 'zh-Hans' ? MOOD_LABELS[m].zh : MOOD_LABELS[m].en}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Default intensity"
+                value={voicePers.defaultIntensity}
+                onChange={(e) =>
+                  updateVoice({
+                    defaultIntensity: e.target.value as VoiceIntensity,
+                  })
+                }
+              >
+                {ALL_VOICE_INTENSITIES.map((it) => (
+                  <option key={it} value={it}>
+                    {uiLoc === 'zh-Hans'
+                      ? INTENSITY_LABELS[it].zh
+                      : INTENSITY_LABELS[it].en}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Reset Temporary Mood After Speech</div>
+              <div className="hig-row-sub">
+                On by default so one-off expressive adjustments in Confirm Speech return to your default mood next time
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={voicePers.resetMoodAfterSpeech}
+              onChange={(e) =>
+                updateVoice({ resetMoodAfterSpeech: e.target.checked })
+              }
+            />
+          </div>
+
+          <div className="hig-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
+            <div>
+              <div className="hig-row-label">Favourite Moods (Quick Cycle in Confirm Speech)</div>
+              <div className="hig-row-sub">
+                Toggle which moods appear in your ★ quick-cycle ring on the 320×240 confirmation overlay
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {ALL_VOICE_MOODS.map((m) => {
+                const active = voicePers.favouriteMoods.includes(m);
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`hig-group-pill ${active ? 'active' : ''}`}
+                    onClick={() => {
+                      const next = active
+                        ? voicePers.favouriteMoods.filter((x) => x !== m)
+                        : [...voicePers.favouriteMoods, m];
+                      if (next.length > 0) {
+                        updateVoice({ favouriteMoods: next });
+                      }
+                    }}
+                  >
+                    {active ? '★ ' : ''}
+                    {uiLoc === 'zh-Hans' ? MOOD_LABELS[m].zh : MOOD_LABELS[m].en}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Baseline Pitch Offset</div>
+              <div className="hig-row-sub">{voicePers.pitchOffsetSt} semitones (-3 to +3 st)</div>
+            </div>
+            <input
+              type="range"
+              min={-3}
+              max={3}
+              step={0.2}
+              value={voicePers.pitchOffsetSt}
+              onChange={(e) =>
+                updateVoice({ pitchOffsetSt: Number(e.target.value) })
+              }
+            />
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Baseline Rate Scale</div>
+              <div className="hig-row-sub">{voicePers.rateScale.toFixed(2)}x (0.70x to 1.30x)</div>
+            </div>
+            <input
+              type="range"
+              min={0.7}
+              max={1.3}
+              step={0.05}
+              value={voicePers.rateScale}
+              onChange={(e) =>
+                updateVoice({ rateScale: Number(e.target.value) })
+              }
+            />
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Bounded Output Volume</div>
+              <div className="hig-row-sub">{Math.round(voicePers.volume * 100)}% (bounded 30%–100%)</div>
+            </div>
+            <input
+              type="range"
+              min={0.3}
+              max={1.0}
+              step={0.05}
+              value={voicePers.volume}
+              onChange={(e) => updateVoice({ volume: Number(e.target.value) })}
+            />
+          </div>
+
+          <div className="hig-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <div>
+                <div className="hig-row-label">Editable Mood Preset Tuning</div>
+                <div className="hig-row-sub">
+                  Fine-tune pitch (st), rate delta, and volume factor per mood
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <select
+                  aria-label="Select mood preset to edit"
+                  value={editingPresetMood}
+                  onChange={(e) => setEditingPresetMood(e.target.value as VoiceMood)}
+                >
+                  {ALL_VOICE_MOODS.map((m) => (
+                    <option key={m} value={m}>
+                      {MOOD_LABELS[m].en}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => updateVoice(createDefaultVoicePersonality())}
+                >
+                  Reset Voice Defaults
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    const sample =
+                      languages.voiceLocale === 'zh-Hans'
+                        ? '你好，这是我设定的语音风格预览。'
+                        : 'Hello, this is a preview of my personalised voice style.';
+                    const res = applyExpressiveVoice({
+                      baseSpeech: sample,
+                      locale: languages.voiceLocale,
+                      mood: editingPresetMood,
+                      intensity: voicePers.defaultIntensity,
+                      personality: voicePers,
+                      baseRate: activeProfile.speechRate,
+                      basePitch: activeProfile.speechPitch,
+                    });
+                    speakUtterance(res.speech, {
+                      rate: res.prosody.rate,
+                      pitch: res.prosody.pitch,
+                      volume: res.prosody.volume,
+                      voiceURI: selectedVoiceURI,
+                      voiceLocale: languages.voiceLocale,
+                    });
+                  }}
+                >
+                  Preview Mood
+                </button>
+              </div>
+            </div>
+            <div className="control-row" style={{ gap: 12, flexWrap: 'wrap' }}>
+              <label style={{ fontSize: '0.76rem' }}>
+                Pitch Δ ({voicePers.presets[editingPresetMood].pitchSt} st)
+                <input
+                  type="range"
+                  min={-4}
+                  max={4}
+                  step={0.2}
+                  value={voicePers.presets[editingPresetMood].pitchSt}
+                  onChange={(e) =>
+                    updateMoodPreset(editingPresetMood, {
+                      pitchSt: Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+              <label style={{ fontSize: '0.76rem' }}>
+                Rate Δ ({voicePers.presets[editingPresetMood].rate})
+                <input
+                  type="range"
+                  min={-0.35}
+                  max={0.35}
+                  step={0.02}
+                  value={voicePers.presets[editingPresetMood].rate}
+                  onChange={(e) =>
+                    updateMoodPreset(editingPresetMood, {
+                      rate: Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+              <label style={{ fontSize: '0.76rem' }}>
+                Volume Factor ({Math.round(voicePers.presets[editingPresetMood].volumeFactor * 100)}%)
+                <input
+                  type="range"
+                  min={0.4}
+                  max={1.0}
+                  step={0.05}
+                  value={voicePers.presets[editingPresetMood].volumeFactor}
+                  onChange={(e) =>
+                    updateMoodPreset(editingPresetMood, {
+                      volumeFactor: Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+            </div>
           </div>
         </div>
       )}

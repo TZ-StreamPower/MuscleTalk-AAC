@@ -59,20 +59,45 @@ void MtOfflineAudio::playEarcon(MtEarcon earcon) {
   }
 }
 
-bool MtOfflineAudio::speakPhraseClip(const char* phraseId, MtLangLocale locale) {
+bool MtOfflineAudio::speakPhraseClip(const char* phraseId,
+                                     MtLangLocale locale,
+                                     MtVoiceMood mood,
+                                     MtVoiceIntensity intensity) {
+  // Apply bounded hardware speaker volume for Soft / Normal / Strong (30%-100% of 255)
+  const uint8_t vol = (intensity == INTENSITY_SOFT)
+                          ? 105u
+                          : (intensity == INTENSITY_STRONG) ? 195u : 150u;
+  if (M5.Speaker.isEnabled()) {
+    M5.Speaker.setVolume(vol);
+  }
+
   if (!phraseId || !wavBuffer_) {
     playEarcon(EARCON_SPEAK);
     return false;
   }
 
   const char* locDir = (locale == LANG_ZH_HANS) ? "zh-Hans" : "en";
+  static const char* kMoodSlugs[MOOD_COUNT] = {
+      "neutral", "warm", "polite", "requesting",
+      "assertive", "emphatic", "refusal", "cheerful"};
+  static const char* kIntSlugs[INTENSITY_COUNT] = {"soft", "normal", "strong"};
+  const char* moodSlug = kMoodSlugs[static_cast<uint8_t>(mood) % MOOD_COUNT];
+  const char* intSlug = kIntSlugs[static_cast<uint8_t>(intensity) % INTENSITY_COUNT];
+
+  char pilotPath[96];
   char locPath[80];
   char legacyPath[64];
+  snprintf(pilotPath, sizeof(pilotPath), "/aac/audio-pilot/%s/%s_%s_%s.wav",
+           locDir, phraseId, moodSlug, intSlug);
   snprintf(locPath, sizeof(locPath), "/aac/audio/%s/%s.wav", locDir, phraseId);
   snprintf(legacyPath, sizeof(legacyPath), "/aac/audio/%s.wav", phraseId);
 
   fs::File file;
-  if (sdMounted_ && SD.exists(locPath)) {
+  if (sdMounted_ && SD.exists(pilotPath)) {
+    file = SD.open(pilotPath, FILE_READ);
+  } else if (littleFsMounted_ && LittleFS.exists(pilotPath)) {
+    file = LittleFS.open(pilotPath, FILE_READ);
+  } else if (sdMounted_ && SD.exists(locPath)) {
     file = SD.open(locPath, FILE_READ);
   } else if (littleFsMounted_ && LittleFS.exists(locPath)) {
     file = LittleFS.open(locPath, FILE_READ);

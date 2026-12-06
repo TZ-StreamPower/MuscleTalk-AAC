@@ -19,7 +19,9 @@ public:
                                       size_t outCap,
                                       const char* candidateId,
                                       MtLangLocale locale,
-                                      const char* speechText);
+                                      const char* speechText,
+                                      const char* moodSlug = "NEUTRAL",
+                                      const char* intensitySlug = "NORMAL");
 
   static size_t formatCandidateRequestFrame(char* outBuf,
                                             size_t outCap,

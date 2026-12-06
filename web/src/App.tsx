@@ -8,6 +8,11 @@ import {
 } from './engine/aacEngine';
 import { ReservedNoopHapticAdapter } from './engine/hapticAdapter';
 import {
+  ALL_VOICE_INTENSITIES,
+  ALL_VOICE_MOODS,
+  normalizeVoicePersonality,
+} from './engine/expressiveVoice';
+import {
   DEVICE_SUPPORTED_LOCALES,
   getLanguageDescriptor,
   localizePhrase,
@@ -68,7 +73,10 @@ import {
 } from './engine/types';
 import { CoreS3Simulator } from './components/CoreS3Simulator';
 import { EmgSignalBench } from './components/EmgSignalBench';
-import { SettingsHierarchyPanel } from './components/SettingsHierarchyPanel';
+import {
+  SettingsHierarchyPanel,
+  L4TelemetryReadout,
+} from './components/SettingsHierarchyPanel';
 import { VocabularyEditor } from './components/VocabularyEditor';
 import { LineIcon } from './illustrations/LineIcon';
 
@@ -165,6 +173,17 @@ export const App: React.FC = () => {
   );
   const [telemetry, setTelemetry] = useState<TelemetryEvent[]>([]);
   const [scanProgressPct, setScanProgressPct] = useState<number>(0);
+  // Session-memory gateway auth token (never written to localStorage or config bundles)
+  const [gatewaySessionToken, setGatewaySessionToken] = useState<string>('');
+  const [l4Readout, setL4Readout] = useState<L4TelemetryReadout>({
+    requestCount: 0,
+    lastProvenance: 'OFFLINE',
+    lastModelId: 'offline-templates-v0.5.1',
+    lastLatencyMs: 0,
+    totalInputChars: 0,
+    totalOutputChars: 0,
+    fallbackCount: 0,
+  });
 
   const [participantId, setParticipantId] = useState<string>('P01');
   const [selectedTaskId, setSelectedTaskId] = useState<string>(RESEARCH_TASKS[0].id);
@@ -397,6 +416,35 @@ export const App: React.FC = () => {
             },
           };
         }
+        case 'CYCLE_L4_MODE':
+          return prev;
+        case 'CYCLE_VOICE_MOOD': {
+          const vp = normalizeVoicePersonality(prof.voice);
+          return updateProf({
+            voice: {
+              ...vp,
+              defaultMood: cycleInArray(ALL_VOICE_MOODS, vp.defaultMood),
+            },
+          });
+        }
+        case 'CYCLE_VOICE_INTENSITY': {
+          const vp = normalizeVoicePersonality(prof.voice);
+          return updateProf({
+            voice: {
+              ...vp,
+              defaultIntensity: cycleInArray(ALL_VOICE_INTENSITIES, vp.defaultIntensity),
+            },
+          });
+        }
+        case 'TOGGLE_VOICE_RESET': {
+          const vp = normalizeVoicePersonality(prof.voice);
+          return updateProf({
+            voice: {
+              ...vp,
+              resetMoodAfterSpeech: !vp.resetMoodAfterSpeech,
+            },
+          });
+        }
       }
     });
   }, [aacState.mutationSeq, aacState.pendingSettingMutation]);
@@ -449,8 +497,9 @@ export const App: React.FC = () => {
       playEarcon('CONFIRM');
     }
     speakUtterance(spoken.speech, {
-      rate: activeProfile.speechRate,
-      pitch: activeProfile.speechPitch,
+      rate: spoken.voice?.prosody.rate ?? activeProfile.speechRate,
+      pitch: spoken.voice?.prosody.pitch ?? activeProfile.speechPitch,
+      volume: spoken.voice?.prosody.volume ?? 0.9,
       voiceURI: config.selectedVoiceURI,
       voiceLocale: config.languages.voiceLocale,
     });
@@ -627,17 +676,26 @@ export const App: React.FC = () => {
     let cancelled = false;
     const commLoc = config.languages.commLocale;
     const localizedSeed = localizePhrase(aacState.activePhrase, commLoc);
-    const companionIds =
-      config.aiSettings.combineRecentL3Count === 2
+    const explicitFragIds = aacState.l4Fragments
+      .filter((fid) => fid !== localizedSeed.id)
+      .slice(0, 2);
+    const fallbackRecentIds =
+      explicitFragIds.length === 0 && config.aiSettings.combineRecentL3Count === 2
         ? aacState.utteranceHistory
             .filter((u) => u.level === 'L3' && u.phraseId !== localizedSeed.id)
             .slice(-1)
             .map((u) => u.phraseId)
         : [];
+    const companionIds =
+      explicitFragIds.length > 0 ? explicitFragIds : fallbackRecentIds;
     const companionPhrases = companionIds
       .map((id) => config.l3Phrases.find((p) => p.id === id))
       .filter((p): p is L3Phrase => Boolean(p))
       .map((p) => localizePhrase(p, commLoc));
+    const effectiveMode =
+      aacState.l4Mode === 'REPHRASE' && companionPhrases.length > 0
+        ? 'COMPOSE'
+        : aacState.l4Mode;
 
     if (config.aiSettings.provider !== 'OFFLINE_TEMPLATES') {
       setAacState((prev) => aacReducer(prev, { type: 'L4_GENERATION_START' }, dataCtx));
@@ -647,15 +705,26 @@ export const App: React.FC = () => {
       request: {
         seedPhrase: localizedSeed,
         companionPhrases,
+        mode: effectiveMode,
         locale: commLoc,
         explicitContext: config.aiSettings.explicitContext,
         tone: config.aiSettings.tone,
       },
       settings: config.aiSettings,
+      sessionToken: gatewaySessionToken,
       offlineAdapter: llmAdapter,
       mockProvider: mockL4Provider,
     }).then((outcome) => {
       if (cancelled) return;
+      setL4Readout((prev) => ({
+        requestCount: prev.requestCount + 1,
+        lastProvenance: outcome.provenance,
+        lastModelId: outcome.modelId,
+        lastLatencyMs: outcome.latencyMs,
+        totalInputChars: prev.totalInputChars + outcome.usage.inputChars,
+        totalOutputChars: prev.totalOutputChars + outcome.usage.outputChars,
+        fallbackCount: prev.fallbackCount + (outcome.fallbackUsed ? 1 : 0),
+      }));
       setAacState((prev) =>
         aacReducer(
           prev,
@@ -696,7 +765,7 @@ export const App: React.FC = () => {
             l4LatencyMs: outcome.latencyMs,
             l4Provider: outcome.providerUsed,
             screen: 'L4_EXTENDED',
-            detail: `provider=${outcome.providerUsed} latency=${outcome.latencyMs}ms fallback=${outcome.fallbackUsed} candidates=${outcome.candidates.length} text=${previewDetail}`,
+            detail: `provenance=${outcome.provenance} provider=${outcome.providerUsed} model=${outcome.modelId} mode=${effectiveMode} latency=${outcome.latencyMs}ms fallback=${outcome.fallbackUsed} candidates=${outcome.candidates.length} text=${previewDetail}`,
           },
         ].slice(-500)
       );
@@ -723,8 +792,11 @@ export const App: React.FC = () => {
     aacState.screen,
     aacState.activePhrase,
     aacState.l4Status,
+    aacState.l4Mode,
+    aacState.l4Fragments,
     aacState.utteranceHistory,
     config.aiSettings,
+    gatewaySessionToken,
     config.languages.commLocale,
     config.l3Phrases,
     dataCtx,
@@ -1237,7 +1309,7 @@ export const App: React.FC = () => {
           </div>
           <div>
             <h1 className="brand-title">
-              {tUi('app.title', uiLoc)} <span className="version-pill">v0.5.0</span>
+              {tUi('app.title', uiLoc)} <span className="version-pill">v0.5.1</span>
               <span
                 className={`status-tag ${
                   connectionState === 'DISCONNECTED' ? 'paused' : 'sim'
@@ -1416,6 +1488,54 @@ export const App: React.FC = () => {
                   )
                 );
               }}
+              onAdjustConfirmVoice={(adj) => {
+                lastInputSourceRef.current = 'TOUCH';
+                const voicePers = normalizeVoicePersonality(activeProfile.voice);
+                setAacState((prev) => {
+                  if (!prev.pendingConfirm) return prev;
+                  const pc = prev.pendingConfirm;
+                  if (adj.type === 'TOGGLE_ADJUST') {
+                    return aacReducer(prev, { type: 'TOGGLE_CONFIRM_ADJUST' }, dataCtx);
+                  }
+                  if (adj.type === 'SET_MOOD') {
+                    return aacReducer(prev, { type: 'SET_CONFIRM_MOOD', mood: adj.mood }, dataCtx);
+                  }
+                  if (adj.type === 'SET_INTENSITY') {
+                    return aacReducer(
+                      prev,
+                      { type: 'SET_CONFIRM_INTENSITY', intensity: adj.intensity },
+                      dataCtx
+                    );
+                  }
+                  if (adj.type === 'CYCLE_FAV_MOOD') {
+                    const pool =
+                      voicePers.favouriteMoods.length > 0
+                        ? voicePers.favouriteMoods
+                        : ALL_VOICE_MOODS;
+                    const nextMood =
+                      pool[(pool.indexOf(pc.mood) + 1) % pool.length];
+                    return aacReducer(prev, { type: 'SET_CONFIRM_MOOD', mood: nextMood }, dataCtx);
+                  }
+                  if (adj.type === 'CYCLE_ALL_MOODS') {
+                    const nextMood =
+                      ALL_VOICE_MOODS[
+                        (ALL_VOICE_MOODS.indexOf(pc.mood) + 1) %
+                          ALL_VOICE_MOODS.length
+                      ];
+                    return aacReducer(prev, { type: 'SET_CONFIRM_MOOD', mood: nextMood }, dataCtx);
+                  }
+                  const nextInt =
+                    ALL_VOICE_INTENSITIES[
+                      (ALL_VOICE_INTENSITIES.indexOf(pc.intensity) + 1) %
+                        ALL_VOICE_INTENSITIES.length
+                    ];
+                  return aacReducer(
+                    prev,
+                    { type: 'SET_CONFIRM_INTENSITY', intensity: nextInt },
+                    dataCtx
+                  );
+                });
+              }}
               onDeckAction={handleDeckAction}
             />
           </div>
@@ -1541,6 +1661,8 @@ export const App: React.FC = () => {
                   scale15={scale15}
                   languages={config.languages}
                   aiSettings={config.aiSettings}
+                  gatewaySessionToken={gatewaySessionToken}
+                  l4Readout={l4Readout}
                   profiles={config.profiles}
                   activeProfile={activeProfile}
                   selectedVoiceURI={config.selectedVoiceURI}
@@ -1559,6 +1681,7 @@ export const App: React.FC = () => {
                   onSetAiSettings={(aiSettings) =>
                     setConfig((prev) => ({ ...prev, aiSettings }))
                   }
+                  onSetGatewaySessionToken={setGatewaySessionToken}
                   onSelectProfileId={(activeProfileId) =>
                     setConfig((prev) => ({ ...prev, activeProfileId }))
                   }

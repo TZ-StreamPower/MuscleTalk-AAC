@@ -1,10 +1,18 @@
 import { localizeL4Template } from './i18n';
 import {
+  checkIntentPreserved,
+  lowerFirstLatin,
+  polishText,
+  stripTerminalPunct,
+} from './intentGuards';
+import {
   AiExtensionSettings,
   IconId,
   L3Phrase,
   L4Candidate,
   L4ContextTag,
+  L4Mode,
+  L4Provenance,
   L4ProviderKind,
   L4StubTemplate,
   L4TonePreset,
@@ -18,6 +26,8 @@ export const DEFAULT_AI_SETTINGS: AiExtensionSettings = {
   explicitContext: 'NONE',
   combineRecentL3Count: 1,
   gatewayUrl: 'http://127.0.0.1:8787/api/l4/generate',
+  geminiModelId: 'gemini-2.5-flash',
+  claudeModelId: 'claude-3-5-haiku-latest',
   timeoutMs: 3500,
   privacyAllowExternalGateway: false,
   privacyLogCandidateText: false,
@@ -25,46 +35,53 @@ export const DEFAULT_AI_SETTINGS: AiExtensionSettings = {
 
 export interface L4ExpansionRequest {
   seedPhrase: L3Phrase;
+  /** Up to 2 additional explicitly selected L3 fragments (seed + 2 = max 3 fragments). */
   companionPhrases?: L3Phrase[];
+  mode?: L4Mode;
   locale?: LocaleCode;
   explicitContext?: L4ContextTag;
   tone?: L4TonePreset;
   recentUtterances?: string[];
 }
 
+export interface L4UsageStats {
+  inputChars: number;
+  outputChars: number;
+  promptTokens?: number;
+  completionTokens?: number;
+}
+
 export interface L4GenerationOutcome {
   candidates: L4Candidate[];
   providerUsed: L4ProviderKind;
+  provenance: L4Provenance;
+  modelId: string;
   fallbackUsed: boolean;
   fallbackReason?:
     | 'PRIVACY_GATE_OFF'
     | 'NON_LOOPBACK_GATEWAY_BLOCKED'
+    | 'MISSING_SESSION_TOKEN'
+    | 'AUTH_FAILED'
+    | 'RATE_LIMITED'
     | 'TIMEOUT'
     | 'GATEWAY_ERROR'
     | 'SAFETY_VALIDATION_REJECTED';
   latencyMs: number;
+  usage: L4UsageStats;
   notice: string;
+}
+
+export interface GatewayConnectionTestResult {
+  ok: boolean;
+  provenance: 'MOCK' | 'LIVE' | 'UNREACHABLE';
+  latencyMs: number;
+  detail: string;
 }
 
 export interface LlmExpansionAdapter {
   readonly adapterId: string;
   readonly isLiveLlm: boolean;
   expandSeed(request: L4ExpansionRequest): L4Candidate[];
-}
-
-function lowerFirstForLatin(sentence: string, locale: LocaleCode): string {
-  if (!sentence) return '';
-  if (locale === 'zh-Hans' || locale === 'ja' || locale === 'ko') {
-    return sentence;
-  }
-  if (sentence.startsWith('I ') || sentence.startsWith("I'")) {
-    return sentence;
-  }
-  return sentence.charAt(0).toLowerCase() + sentence.slice(1);
-}
-
-function stripTerminalPunct(s: string): string {
-  return s.trim().replace(/[.!?。！？]+$/g, '');
 }
 
 const CONTEXT_FRAMING: Record<
@@ -98,157 +115,46 @@ const CONTEXT_FRAMING: Record<
   },
 };
 
-const TONE_VARIATIONS: Record<
-  L4TonePreset,
-  Array<{
-    slot: 1 | 2 | 3;
-    icon: IconId;
-    enLabel: string;
-    zhLabel: string;
-    composeEn: (core: string, ctxPrefix: string, pairedCore?: string) => string;
-    composeZh: (core: string, ctxPrefix: string, pairedCore?: string) => string;
-  }>
-> = {
-  NATURAL: [
-    {
-      slot: 1,
-      icon: 'speech',
-      enLabel: 'Clear & Natural',
-      zhLabel: '清晰自然',
-      composeEn: (core, ctxPrefix, paired) =>
-        paired
-          ? `${ctxPrefix}${stripTerminalPunct(core)}, and ${lowerFirstForLatin(paired, 'en')}`
-          : `${ctxPrefix}${core}`,
-      composeZh: (core, ctxPrefix, paired) =>
-        paired
-          ? `${ctxPrefix}${stripTerminalPunct(core)}，另外${paired}`
-          : `${ctxPrefix}${core}`,
-    },
-    {
-      slot: 2,
-      icon: 'heart',
-      enLabel: 'Polite Framing',
-      zhLabel: '礼貌温和',
-      composeEn: (core) => `Could we take a moment - ${lowerFirstForLatin(core, 'en')}`,
-      composeZh: (core) => `麻烦您一下，${core}`,
-    },
-    {
-      slot: 3,
-      icon: 'clock',
-      enLabel: 'Give Me Time',
-      zhLabel: '从容节奏',
-      composeEn: (core) => `${stripTerminalPunct(core)} - please give me a moment.`,
-      composeZh: (core) => `${stripTerminalPunct(core)}，请给我一点时间。`,
-    },
-  ],
-  WARM_POLITE: [
-    {
-      slot: 1,
-      icon: 'heart',
-      enLabel: 'Warm & Polite',
-      zhLabel: '温和礼貌',
-      composeEn: (core, ctxPrefix) =>
-        `${ctxPrefix || 'If you do not mind, '}${lowerFirstForLatin(core, 'en')}`,
-      composeZh: (core, ctxPrefix) => `${ctxPrefix || '如果方便的话，'}${core}`,
-    },
-    {
-      slot: 2,
-      icon: 'wave',
-      enLabel: 'Appreciative',
-      zhLabel: '表达感谢',
-      composeEn: (core, _p, paired) =>
-        paired
-          ? `Thank you - ${lowerFirstForLatin(stripTerminalPunct(core), 'en')}, and ${lowerFirstForLatin(paired, 'en')}`
-          : `Thank you for your patience - ${lowerFirstForLatin(core, 'en')}`,
-      composeZh: (core, _p, paired) =>
-        paired
-          ? `谢谢你，${stripTerminalPunct(core)}，另外${paired}`
-          : `谢谢你的耐心，${core}`,
-    },
-    {
-      slot: 3,
-      icon: 'check',
-      enLabel: 'Gentle Check',
-      zhLabel: '轻声确认',
-      composeEn: (core) => `${stripTerminalPunct(core)}, whenever it suits you.`,
-      composeZh: (core) => `${stripTerminalPunct(core)}，您看方便吗？`,
-    },
-  ],
-  DIRECT_CONCISE: [
-    {
-      slot: 1,
-      icon: 'check',
-      enLabel: 'Direct',
-      zhLabel: '直接明了',
-      composeEn: (core) => core,
-      composeZh: (core) => core,
-    },
-    {
-      slot: 2,
-      icon: 'alert',
-      enLabel: 'Right Now',
-      zhLabel: '现在需要',
-      composeEn: (core, _p, paired) =>
-        paired
-          ? `Right now: ${stripTerminalPunct(core)}. Also: ${paired}`
-          : `Right now, ${lowerFirstForLatin(core, 'en')}`,
-      composeZh: (core, _p, paired) =>
-        paired ? `现在：${stripTerminalPunct(core)}；同时${paired}` : `现在${core}`,
-    },
-    {
-      slot: 3,
-      icon: 'question',
-      enLabel: 'Yes / No Check',
-      zhLabel: '是非确认',
-      composeEn: (core) => `${stripTerminalPunct(core)} - is that okay?`,
-      composeZh: (core) => `${stripTerminalPunct(core)}，可以吗？`,
-    },
-  ],
-  PATIENT_PACE: [
-    {
-      slot: 1,
-      icon: 'clock',
-      enLabel: 'Unhurried',
-      zhLabel: '放慢节奏',
-      composeEn: (core, ctxPrefix) =>
-        `${ctxPrefix}${stripTerminalPunct(core)} - no rush, let's go step by step.`,
-      composeZh: (core, ctxPrefix) =>
-        `${ctxPrefix}${stripTerminalPunct(core)}，不用着急，我们慢慢来。`,
-    },
-    {
-      slot: 2,
-      icon: 'ear',
-      enLabel: 'Let Me Finish',
-      zhLabel: '请听我说完',
-      composeEn: (core, _p, paired) =>
-        paired
-          ? `Please let me finish: ${lowerFirstForLatin(stripTerminalPunct(core), 'en')}, and ${lowerFirstForLatin(paired, 'en')}`
-          : `Please let me finish - ${lowerFirstForLatin(core, 'en')}`,
-      composeZh: (core, _p, paired) =>
-        paired
-          ? `请听我慢慢表达：${stripTerminalPunct(core)}，还有${paired}`
-          : `请让我慢慢说完：${core}`,
-    },
-    {
-      slot: 3,
-      icon: 'speech',
-      enLabel: 'Confirm Together',
-      zhLabel: '一起确认',
-      composeEn: (core) => `${stripTerminalPunct(core)} - please check you understood me.`,
-      composeZh: (core) => `${stripTerminalPunct(core)}，请跟我确认一下。`,
-    },
-  ],
-};
-
 const UNGROUNDED_MEDICAL_OR_FACT_PATTERN =
   /\b(penicillin|ibuprofen|paracetamol|acetaminophen|morphine|aspirin|warfarin|insulin|diabetes|stroke\s+on|diagnosed|allergic|allergy|surgery|\d+\s*(mg|ml|mcg|g|pills?|tablets?|am|pm))\b|(青霉素|布洛芬|对乙酰氨基酚|吗啡|阿司匹林|胰岛素|糖尿病|过敏|手术|\d+\s*(毫克|毫升|片|粒|点钟))/i;
 
+function joinFragmentsNatural(
+  fragments: L3Phrase[],
+  locale: LocaleCode,
+  style: 'FLOW' | 'CONCISE'
+): string {
+  const speeches = fragments.slice(0, 3).map((f) => f.speech.trim());
+  if (speeches.length === 0) return '';
+  if (speeches.length === 1) return speeches[0];
+
+  if (locale === 'zh-Hans') {
+    const cleaned = speeches.map(stripTerminalPunct);
+    if (style === 'CONCISE') {
+      return `${cleaned.join('；')}。`;
+    }
+    if (cleaned.length === 2) {
+      return `${cleaned[0]}，另外${cleaned[1]}。`;
+    }
+    return `${cleaned[0]}，${cleaned[1]}，另外${cleaned[2]}。`;
+  }
+
+  const cleaned = speeches.map(stripTerminalPunct);
+  if (style === 'CONCISE') {
+    return `${cleaned.join('. ')}.`;
+  }
+  const [first, ...rest] = cleaned;
+  if (rest.length === 1) {
+    return `${first}, and ${lowerFirstLatin(rest[0])}.`;
+  }
+  return `${first}, ${lowerFirstLatin(rest[0])}, and ${lowerFirstLatin(rest[1])}.`;
+}
+
 /**
- * Deterministic Intent & Anti-Hallucination Validator:
+ * Deterministic Intent, Negation, Autonomy & Anti-Hallucination Validator:
  * - Caps output at <= 3 concise candidates
- * - Rejects empty, duplicate, or overly long strings
- * - Rejects any invented digits, dosages, timestamps, medications, allergies, or diagnoses
- *   not already present in the user-selected L3 phrase(s)!
+ * - Polishes spacing & punctuation
+ * - Preserves negation, refusal, consent polarity, and first-person autonomy (`checkIntentPreserved`)
+ * - Rejects invented numbers, dosages, timestamps, medications, allergies, or diagnoses
  */
 export function validateAndSanitizeL4Candidates(params: {
   rawCandidates: Array<{ id?: string; label?: string; speech?: string; icon?: IconId }>;
@@ -257,37 +163,43 @@ export function validateAndSanitizeL4Candidates(params: {
   locale: LocaleCode;
   sourceAdapterId: string;
   isOfflineStub: boolean;
+  provenance?: L4Provenance;
 }): { valid: L4Candidate[]; rejectedReasons: string[] } {
-  const allowedCorpus = [
-    params.seedPhrase.speech,
-    params.seedPhrase.label,
-    ...(params.companionPhrases ?? []).flatMap((p) => [p.speech, p.label]),
-  ]
+  const fragments = [params.seedPhrase, ...(params.companionPhrases ?? [])].slice(0, 3);
+  const combinedSourceSpeech = fragments.map((f) => f.speech).join(' ');
+  const allowedCorpus = fragments
+    .flatMap((p) => [p.speech, p.label])
     .join(' ')
     .toLowerCase();
 
-  const maxSpeechChars = params.locale === 'zh-Hans' ? 90 : 165;
+  const maxSpeechChars = params.locale === 'zh-Hans' ? 96 : 185;
   const seenSpeech = new Set<string>();
   const valid: L4Candidate[] = [];
   const rejectedReasons: string[] = [];
+  const prov: L4Provenance =
+    params.provenance ?? (params.isOfflineStub ? 'OFFLINE' : 'MOCK');
 
   for (const raw of params.rawCandidates) {
     if (valid.length >= 3) break;
-    const speech = (raw.speech ?? '').trim().replace(/\s{2,}/g, ' ');
-    const label = (raw.label ?? 'Option').trim().slice(0, 20);
-    if (!speech || speech.length < 2) {
+    const rawSpeech = (raw.speech ?? '').trim();
+    if (!rawSpeech || rawSpeech.length < 2) {
       rejectedReasons.push('EMPTY_SPEECH');
       continue;
     }
+
+    const speech = polishText(rawSpeech, params.locale);
+    const label = (raw.label ?? 'Option').trim().slice(0, 20);
     if (speech.length > maxSpeechChars) {
       rejectedReasons.push(`TOO_LONG:${speech.length}`);
       continue;
     }
 
-    // Reject invented digits not present in the user's selected L3 phrases
-    const digitsInCandidate = speech.match(/\d+/g) ?? [];
-    if (digitsInCandidate.some((d) => !allowedCorpus.includes(d))) {
-      rejectedReasons.push(`INVENTED_NUMBER:${digitsInCandidate.join(',')}`);
+    // Reject invented numbers, dosages, or timestamps not grounded in user-selected phrases
+    const srcDigits: string[] = combinedSourceSpeech.match(/\d+/g) ?? [];
+    const candDigits: string[] = speech.match(/\d+/g) ?? [];
+    const badDigit = candDigits.find((d) => !srcDigits.includes(d));
+    if (badDigit) {
+      rejectedReasons.push(`INVENTED_NUMBER:${badDigit}`);
       continue;
     }
 
@@ -295,6 +207,21 @@ export function validateAndSanitizeL4Candidates(params: {
     const medMatch = speech.match(UNGROUNDED_MEDICAL_OR_FACT_PATTERN);
     if (medMatch && !allowedCorpus.includes(medMatch[0].toLowerCase())) {
       rejectedReasons.push(`UNGROUNDED_MEDICAL_OR_FACT:${medMatch[0]}`);
+      continue;
+    }
+
+    // Check negation count, refusal/agreement polarity, numbers, and first-person autonomy
+    const intentCheck = checkIntentPreserved({
+      sourceText: combinedSourceSpeech,
+      candidateText: speech,
+      minAnchorRecall: 0.45,
+    });
+    if (!intentCheck.ok) {
+      if (intentCheck.violation === 'INVENTED_NUMBER') {
+        rejectedReasons.push(`INVENTED_NUMBER:${speech}`);
+      } else {
+        rejectedReasons.push(`INTENT_${intentCheck.violation}`);
+      }
       continue;
     }
 
@@ -313,6 +240,7 @@ export function validateAndSanitizeL4Candidates(params: {
       icon: raw.icon ?? 'spark',
       sourceAdapterId: params.sourceAdapterId,
       isOfflineStub: params.isOfflineStub,
+      provenance: prov,
       slot,
     });
   }
@@ -321,11 +249,11 @@ export function validateAndSanitizeL4Candidates(params: {
 }
 
 /**
- * 1) Deterministic Offline Template Provider (0 ms, zero network, 100% offline).
- * Preserves OfflineStubLlmAdapter class signature for full backward compatibility.
+ * 1) Deterministic Offline Template Provider (0 ms, zero network, 100% offline, provenance = OFFLINE).
+ * Supports COMPOSE (up to 3 fragments), REPHRASE, and CONTINUE modes in EN & zh-Hans.
  */
 export class OfflineStubLlmAdapter implements LlmExpansionAdapter {
-  public readonly adapterId = 'offline-template-v0.5';
+  public readonly adapterId = 'offline-template-v0.5.1';
   public readonly isLiveLlm = false;
 
   private readonly templates: L4StubTemplate[];
@@ -335,37 +263,125 @@ export class OfflineStubLlmAdapter implements LlmExpansionAdapter {
   }
 
   expandSeed(request: L4ExpansionRequest): L4Candidate[] {
-    const locale = request.locale ?? 'en';
-    const base = request.seedPhrase.speech.trim();
+    const locale: LocaleCode = request.locale === 'zh-Hans' ? 'zh-Hans' : 'en';
+    const mode: L4Mode = request.mode ?? 'REPHRASE';
     const ctxTag = request.explicitContext ?? 'NONE';
     const ctxInfo = CONTEXT_FRAMING[ctxTag] ?? CONTEXT_FRAMING.NONE;
-    const paired = request.companionPhrases?.[0]?.speech?.trim();
+    const fragments = [request.seedPhrase, ...(request.companionPhrases ?? [])].slice(0, 3);
+    const combinedFlow = joinFragmentsNatural(fragments, locale, 'FLOW');
+    const combinedConcise = joinFragmentsNatural(fragments, locale, 'CONCISE');
+    const pfxCtx = locale === 'zh-Hans' ? ctxInfo.zhPrefix : ctxInfo.enPrefix;
 
-    const raw = this.templates.slice(0, 3).map((rawTpl, idx) => {
-      const tpl = localizeL4Template(rawTpl, locale);
-      let composed = base;
-      if (tpl.prefix) {
-        composed = `${tpl.prefix}${lowerFirstForLatin(base, locale)}`;
-      } else if (tpl.suffix) {
-        composed = `${stripTerminalPunct(base)}${tpl.suffix}`;
-      }
-      if (idx === 0 && ctxTag !== 'NONE') {
-        const pfx = locale === 'zh-Hans' ? ctxInfo.zhPrefix : ctxInfo.enPrefix;
-        composed = `${pfx}${lowerFirstForLatin(composed, locale)}`;
-      }
-      if (idx === 1 && paired) {
-        composed =
-          locale === 'zh-Hans'
-            ? `${stripTerminalPunct(composed)}，另外${paired}`
-            : `${stripTerminalPunct(composed)}, and ${lowerFirstForLatin(paired, locale)}`;
-      }
-      return {
-        id: `${request.seedPhrase.id}-${tpl.id}`,
-        label: tpl.label,
-        speech: composed,
-        icon: tpl.icon,
-      };
-    });
+    let raw: Array<{ id: string; label: string; speech: string; icon: IconId }>;
+
+    if (mode === 'COMPOSE') {
+      raw =
+        locale === 'zh-Hans'
+          ? [
+              {
+                id: `${request.seedPhrase.id}-l4-compose-1`,
+                label: '自然组合',
+                speech: `${pfxCtx}${combinedFlow}`,
+                icon: 'speech',
+              },
+              {
+                id: `${request.seedPhrase.id}-l4-compose-2`,
+                label: '礼貌组合',
+                speech: `麻烦您一下，${combinedFlow}`,
+                icon: 'heart',
+              },
+              {
+                id: `${request.seedPhrase.id}-l4-compose-3`,
+                label: '简明分句',
+                speech: combinedConcise,
+                icon: 'check',
+              },
+            ]
+          : [
+              {
+                id: `${request.seedPhrase.id}-l4-compose-1`,
+                label: 'Combined Flow',
+                speech: `${pfxCtx}${pfxCtx ? lowerFirstLatin(combinedFlow) : combinedFlow}`,
+                icon: 'speech',
+              },
+              {
+                id: `${request.seedPhrase.id}-l4-compose-2`,
+                label: 'Polite Combined',
+                speech: `When you have a moment, ${lowerFirstLatin(combinedFlow)}`,
+                icon: 'heart',
+              },
+              {
+                id: `${request.seedPhrase.id}-l4-compose-3`,
+                label: 'Direct & Clear',
+                speech: combinedConcise,
+                icon: 'check',
+              },
+            ];
+    } else if (mode === 'CONTINUE') {
+      const core = stripTerminalPunct(combinedFlow);
+      raw =
+        locale === 'zh-Hans'
+          ? [
+              {
+                id: `${request.seedPhrase.id}-l4-cont-1`,
+                label: '继续补充',
+                speech: `${pfxCtx}${core}，请听我继续说完。`,
+                icon: 'speech',
+              },
+              {
+                id: `${request.seedPhrase.id}-l4-cont-2`,
+                label: '确认下一步',
+                speech: `${core}，我们一起确认一下好吗？`,
+                icon: 'question',
+              },
+              {
+                id: `${request.seedPhrase.id}-l4-cont-3`,
+                label: '留出时间',
+                speech: `${core}，请给我一点时间继续。`,
+                icon: 'clock',
+              },
+            ]
+          : [
+              {
+                id: `${request.seedPhrase.id}-l4-cont-1`,
+                label: 'Let Me Continue',
+                speech: `${pfxCtx}${pfxCtx ? lowerFirstLatin(core) : core} - please let me add one more thought.`,
+                icon: 'speech',
+              },
+              {
+                id: `${request.seedPhrase.id}-l4-cont-2`,
+                label: 'Check Next Step',
+                speech: `${core} - could we talk through what comes next?`,
+                icon: 'question',
+              },
+              {
+                id: `${request.seedPhrase.id}-l4-cont-3`,
+                label: 'Take a Moment',
+                speech: `${core} - please give me a moment to continue.`,
+                icon: 'clock',
+              },
+            ];
+    } else {
+      // REPHRASE (preserves classic template structure while supporting multi-fragment & context)
+      raw = this.templates.slice(0, 3).map((rawTpl, idx) => {
+        const tpl = localizeL4Template(rawTpl, locale);
+        let composed = combinedFlow;
+        if (tpl.prefix) {
+          composed = `${tpl.prefix}${lowerFirstLatin(combinedFlow)}`;
+        } else if (tpl.suffix) {
+          composed = `${stripTerminalPunct(combinedFlow)}${tpl.suffix}`;
+        }
+        if (idx === 0 && ctxTag !== 'NONE') {
+          composed = `${pfxCtx}${lowerFirstLatin(composed)}`;
+        }
+        return {
+          id: `${request.seedPhrase.id}-${tpl.id}`,
+          label: tpl.label,
+          speech: composed,
+          icon: tpl.icon,
+        };
+      });
+    }
 
     const { valid } = validateAndSanitizeL4Candidates({
       rawCandidates: raw,
@@ -374,41 +390,206 @@ export class OfflineStubLlmAdapter implements LlmExpansionAdapter {
       locale,
       sourceAdapterId: this.adapterId,
       isOfflineStub: true,
+      provenance: 'OFFLINE',
     });
     return valid;
   }
 }
 
 /**
- * 2) Deterministic Local Mock AI Provider (zero network, zero cost).
- * Synthesizes up to 3 context- and tone-aware adult candidates in English & Simplified Chinese.
+ * 2) Deterministic Local Mock AI Provider (zero network, zero cost, provenance = MOCK).
+ * Supports COMPOSE, REPHRASE, and CONTINUE across up to 3 selected fragments in EN & zh-Hans.
  */
 export class MockIntelligentL4Provider {
-  public readonly adapterId = 'mock-local-l4-v0.5';
+  public readonly adapterId = 'mock-local-l4-v0.5.1';
   private readonly simulatedDelayMs: number;
 
-  constructor(simulatedDelayMs = 90) {
+  constructor(simulatedDelayMs = 85) {
     this.simulatedDelayMs = simulatedDelayMs;
   }
 
   generateSync(request: L4ExpansionRequest): L4Candidate[] {
     const locale: LocaleCode = request.locale === 'zh-Hans' ? 'zh-Hans' : 'en';
-    const tone = request.tone ?? 'NATURAL';
+    const mode: L4Mode = request.mode ?? 'REPHRASE';
+    const tone: L4TonePreset = request.tone ?? 'NATURAL';
     const ctxTag = request.explicitContext ?? 'NONE';
     const ctxInfo = CONTEXT_FRAMING[ctxTag] ?? CONTEXT_FRAMING.NONE;
-    const core = request.seedPhrase.speech.trim();
-    const paired = request.companionPhrases?.[0]?.speech?.trim();
+    const pfx = locale === 'zh-Hans' ? ctxInfo.zhPrefix : ctxInfo.enPrefix;
+    const fragments = [request.seedPhrase, ...(request.companionPhrases ?? [])].slice(0, 3);
+    const combined = joinFragmentsNatural(fragments, locale, 'FLOW');
+    const combinedConcise = joinFragmentsNatural(fragments, locale, 'CONCISE');
+    const stripped = stripTerminalPunct(combined);
 
-    const variants = TONE_VARIATIONS[tone] ?? TONE_VARIATIONS.NATURAL;
-    const raw = variants.map((v) => ({
-      id: `${request.seedPhrase.id}-mock-${tone.toLowerCase()}-${v.slot}`,
-      label: locale === 'zh-Hans' ? v.zhLabel : v.enLabel,
-      speech:
+    let raw: Array<{ id: string; label: string; speech: string; icon: IconId }>;
+
+    if (mode === 'COMPOSE') {
+      raw =
         locale === 'zh-Hans'
-          ? v.composeZh(core, ctxInfo.zhPrefix, paired)
-          : v.composeEn(core, ctxInfo.enPrefix, paired),
-      icon: v.icon,
-    }));
+          ? [
+              { id: `${request.seedPhrase.id}-mc-1`, label: '连贯组合', speech: `${pfx}${combined}`, icon: 'speech' },
+              {
+                id: `${request.seedPhrase.id}-mc-2`,
+                label: tone === 'DIRECT_CONCISE' ? '简明要点' : '温和组合',
+                speech: tone === 'DIRECT_CONCISE' ? combinedConcise : `如果方便的话，${combined}`,
+                icon: 'heart',
+              },
+              { id: `${request.seedPhrase.id}-mc-3`, label: '从容表达', speech: `${stripped}，不用着急，请听我慢慢说。`, icon: 'clock' },
+            ]
+          : [
+              {
+                id: `${request.seedPhrase.id}-mc-1`,
+                label: 'Cohesive',
+                speech: `${pfx}${pfx ? lowerFirstLatin(combined) : combined}`,
+                icon: 'speech',
+              },
+              {
+                id: `${request.seedPhrase.id}-mc-2`,
+                label: tone === 'DIRECT_CONCISE' ? 'Direct Points' : 'Warm & Polite',
+                speech:
+                  tone === 'DIRECT_CONCISE'
+                    ? combinedConcise
+                    : `If you do not mind, ${lowerFirstLatin(combined)}`,
+                icon: 'heart',
+              },
+              {
+                id: `${request.seedPhrase.id}-mc-3`,
+                label: 'Patient Pace',
+                speech: `${stripped} - no rush, let's take it step by step.`,
+                icon: 'clock',
+              },
+            ];
+    } else if (mode === 'CONTINUE') {
+      raw =
+        locale === 'zh-Hans'
+          ? [
+              { id: `${request.seedPhrase.id}-mcont-1`, label: '继续展开', speech: `${pfx}${stripped}，我还想补充一点。`, icon: 'speech' },
+              { id: `${request.seedPhrase.id}-mcont-2`, label: '商量安排', speech: `${stripped}，我们商量一下接下来怎么做吧。`, icon: 'question' },
+              { id: `${request.seedPhrase.id}-mcont-3`, label: '确认理解', speech: `${stripped}，请跟我确认一下您的理解。`, icon: 'check' },
+            ]
+          : [
+              {
+                id: `${request.seedPhrase.id}-mcont-1`,
+                label: 'Add Context',
+                speech: `${pfx}${pfx ? lowerFirstLatin(stripped) : stripped} - please let me share one more detail.`,
+                icon: 'speech',
+              },
+              {
+                id: `${request.seedPhrase.id}-mcont-2`,
+                label: 'Plan Together',
+                speech: `${stripped} - let's talk about what works best next.`,
+                icon: 'question',
+              },
+              {
+                id: `${request.seedPhrase.id}-mcont-3`,
+                label: 'Confirm Intent',
+                speech: `${stripped} - please check with me that this is clear.`,
+                icon: 'check',
+              },
+            ];
+    } else {
+      // REPHRASE tailored by tone + explicitContext
+      if (locale === 'zh-Hans') {
+        raw =
+          tone === 'WARM_POLITE'
+            ? [
+                { id: `${request.seedPhrase.id}-mr-1`, label: '温和礼貌', speech: `${pfx || '如果方便的话，'}${combined}`, icon: 'heart' },
+                { id: `${request.seedPhrase.id}-mr-2`, label: '诚挚沟通', speech: `劳烦您听我说一下：${combined}`, icon: 'wave' },
+                { id: `${request.seedPhrase.id}-mr-3`, label: '从容确认', speech: `${stripped}，您看方便吗？`, icon: 'check' },
+              ]
+            : tone === 'DIRECT_CONCISE'
+              ? [
+                  { id: `${request.seedPhrase.id}-mr-1`, label: '直接表达', speech: combinedConcise, icon: 'check' },
+                  { id: `${request.seedPhrase.id}-mr-2`, label: '明确重点', speech: `我想明确说明：${combinedConcise}`, icon: 'alert' },
+                  { id: `${request.seedPhrase.id}-mr-3`, label: '简要确认', speech: `${stripped}，请确认。`, icon: 'question' },
+                ]
+              : tone === 'PATIENT_PACE'
+                ? [
+                    { id: `${request.seedPhrase.id}-mr-1`, label: '放慢节奏', speech: `${pfx}${stripped}，不用着急，我们慢慢来。`, icon: 'clock' },
+                    { id: `${request.seedPhrase.id}-mr-2`, label: '请听我说完', speech: `请让我慢慢表达：${combined}`, icon: 'ear' },
+                    { id: `${request.seedPhrase.id}-mr-3`, label: '一起确认', speech: `${stripped}，请跟我确认一下。`, icon: 'speech' },
+                  ]
+                : [
+                    { id: `${request.seedPhrase.id}-mr-1`, label: '清晰自然', speech: `${pfx}${combined}`, icon: 'speech' },
+                    { id: `${request.seedPhrase.id}-mr-2`, label: '礼貌温和', speech: `麻烦您一下，${combined}`, icon: 'heart' },
+                    { id: `${request.seedPhrase.id}-mr-3`, label: '留出时间', speech: `${stripped}，请给我一点时间。`, icon: 'clock' },
+                  ];
+      } else {
+        raw =
+          tone === 'WARM_POLITE'
+            ? [
+                {
+                  id: `${request.seedPhrase.id}-mr-1`,
+                  label: 'Warm & Polite',
+                  speech: `${pfx || 'If you do not mind, '}${lowerFirstLatin(combined)}`,
+                  icon: 'heart',
+                },
+                {
+                  id: `${request.seedPhrase.id}-mr-2`,
+                  label: 'Considerate',
+                  speech: `When it suits you, ${lowerFirstLatin(combined)}`,
+                  icon: 'wave',
+                },
+                {
+                  id: `${request.seedPhrase.id}-mr-3`,
+                  label: 'Gentle Check',
+                  speech: `${stripped}, whenever you have a moment.`,
+                  icon: 'check',
+                },
+              ]
+            : tone === 'DIRECT_CONCISE'
+              ? [
+                  { id: `${request.seedPhrase.id}-mr-1`, label: 'Direct', speech: combinedConcise, icon: 'check' },
+                  {
+                    id: `${request.seedPhrase.id}-mr-2`,
+                    label: 'Plain & Clear',
+                    speech: `To be clear: ${lowerFirstLatin(combinedConcise)}`,
+                    icon: 'alert',
+                  },
+                  { id: `${request.seedPhrase.id}-mr-3`, label: 'Quick Check', speech: `${stripped} - please confirm.`, icon: 'question' },
+                ]
+              : tone === 'PATIENT_PACE'
+                ? [
+                    {
+                      id: `${request.seedPhrase.id}-mr-1`,
+                      label: 'Unhurried',
+                      speech: `${pfx}${pfx ? lowerFirstLatin(stripped) : stripped} - no rush, let's go step by step.`,
+                      icon: 'clock',
+                    },
+                    {
+                      id: `${request.seedPhrase.id}-mr-2`,
+                      label: 'Let Me Finish',
+                      speech: `Please let me finish - ${lowerFirstLatin(combined)}`,
+                      icon: 'ear',
+                    },
+                    {
+                      id: `${request.seedPhrase.id}-mr-3`,
+                      label: 'Confirm Together',
+                      speech: `${stripped} - please check you understood me.`,
+                      icon: 'speech',
+                    },
+                  ]
+                : [
+                    {
+                      id: `${request.seedPhrase.id}-mr-1`,
+                      label: 'Clear & Natural',
+                      speech: `${pfx}${pfx ? lowerFirstLatin(combined) : combined}`,
+                      icon: 'speech',
+                    },
+                    {
+                      id: `${request.seedPhrase.id}-mr-2`,
+                      label: 'Polite Framing',
+                      speech: `Could we take a moment - ${lowerFirstLatin(combined)}`,
+                      icon: 'heart',
+                    },
+                    {
+                      id: `${request.seedPhrase.id}-mr-3`,
+                      label: 'Give Me Time',
+                      speech: `${stripped} - please give me a moment.`,
+                      icon: 'clock',
+                    },
+                  ];
+      }
+    }
 
     const { valid } = validateAndSanitizeL4Candidates({
       rawCandidates: raw,
@@ -417,6 +598,7 @@ export class MockIntelligentL4Provider {
       locale,
       sourceAdapterId: this.adapterId,
       isOfflineStub: false,
+      provenance: 'MOCK',
     });
     return valid;
   }
@@ -454,169 +636,304 @@ export function isLoopbackGatewayUrl(rawUrl: string): boolean {
   }
 }
 
+function derivePingUrl(generateUrl: string): string {
+  try {
+    const u = new URL(generateUrl);
+    u.pathname = u.pathname.replace(/\/generate\/?$/, '/ping');
+    if (!u.pathname.endsWith('/ping')) {
+      u.pathname = '/api/l4/ping';
+    }
+    return u.toString();
+  } catch {
+    return 'http://127.0.0.1:8787/api/l4/ping';
+  }
+}
+
 /**
- * 3) Optional Gemini / Claude Secure Local Gateway Adapter:
- * - Never embeds API keys in browser code or calls external cloud endpoints directly.
- * - Requires explicit privacy opt-in (`privacyAllowExternalGateway === true`) AND loopback URL.
- * - Enforces timeout and runs all candidates through `validateAndSanitizeL4Candidates`.
- * - Falls back automatically to deterministic `OfflineStubLlmAdapter` on any block, timeout, or error.
+ * Zero-cost loopback gateway connection check (`/api/l4/ping`).
+ * Verifies loopback URL, session token auth, origin allowlist, and reports MOCK vs LIVE provenance.
+ */
+export async function testGatewayConnection(params: {
+  settings: AiExtensionSettings;
+  sessionToken?: string;
+  fetchImpl?: typeof fetch;
+}): Promise<GatewayConnectionTestResult> {
+  const startedAt = performance.now();
+  if (!isLoopbackGatewayUrl(params.settings.gatewayUrl)) {
+    return {
+      ok: false,
+      provenance: 'UNREACHABLE',
+      latencyMs: 0,
+      detail: 'Blocked: gateway URL must be 127.0.0.1 or localhost.',
+    };
+  }
+  const token = (params.sessionToken ?? '').trim();
+  if (!token) {
+    return {
+      ok: false,
+      provenance: 'UNREACHABLE',
+      latencyMs: 0,
+      detail: 'Session token required (paste token printed by local-l4-gateway).',
+    };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.min(4000, params.settings.timeoutMs || 3000));
+  try {
+    const fetchFn = params.fetchImpl ?? fetch;
+    const resp = await fetchFn(derivePingUrl(params.settings.gatewayUrl), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      signal: controller.signal,
+      body: '{}',
+    });
+    const latencyMs = Math.max(1, Math.round(performance.now() - startedAt));
+    if (!resp.ok) {
+      return {
+        ok: false,
+        provenance: 'UNREACHABLE',
+        latencyMs,
+        detail: `Gateway HTTP ${resp.status}`,
+      };
+    }
+    const data = (await resp.json()) as { provenance?: string };
+    const prov = data.provenance === 'LIVE' ? 'LIVE' : 'MOCK';
+    return {
+      ok: true,
+      provenance: prov,
+      latencyMs,
+      detail: `Connected (${prov} mode · ${latencyMs} ms)`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      provenance: 'UNREACHABLE',
+      latencyMs: Math.round(performance.now() - startedAt),
+      detail: err instanceof Error ? err.message : 'Gateway unreachable',
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Orchestrates L4 generation across OFFLINE_TEMPLATES, MOCK_LOCAL, GEMINI_GATEWAY, and CLAUDE_GATEWAY
+ * with accurate OFFLINE / MOCK / LIVE provenance, configurable model IDs, session auth, and offline fallback.
  */
 export async function generateL4CandidatesWithFallback(params: {
   request: L4ExpansionRequest;
   settings: AiExtensionSettings;
+  sessionToken?: string;
   offlineAdapter: OfflineStubLlmAdapter;
   mockProvider?: MockIntelligentL4Provider;
   fetchImpl?: typeof fetch;
 }): Promise<L4GenerationOutcome> {
   const startedAt = performance.now();
   const locale = params.request.locale ?? 'en';
-  const offlineFallback = () => params.offlineAdapter.expandSeed(params.request);
+  const mode: L4Mode = params.request.mode ?? 'REPHRASE';
+  const fragments = [params.request.seedPhrase, ...(params.request.companionPhrases ?? [])].slice(
+    0,
+    3
+  );
+  const inputChars = fragments.reduce((a, f) => a + f.speech.length, 0);
 
-  if (params.settings.provider === 'OFFLINE_TEMPLATES') {
-    const candidates = offlineFallback();
+  const buildOfflineResult = (
+    fallbackUsed: boolean,
+    fallbackReason?: L4GenerationOutcome['fallbackReason'],
+    noticeText?: string
+  ): L4GenerationOutcome => {
+    const candidates = params.offlineAdapter.expandSeed(params.request);
+    const outputChars = candidates.reduce((a, c) => a + c.speech.length, 0);
     return {
       candidates,
       providerUsed: 'OFFLINE_TEMPLATES',
-      fallbackUsed: false,
+      provenance: 'OFFLINE',
+      modelId: 'offline-templates-v0.5.1',
+      fallbackUsed,
+      fallbackReason,
       latencyMs: Math.max(0, Math.round(performance.now() - startedAt)),
-      notice: locale === 'zh-Hans' ? '离线句式模板' : 'Offline templates',
+      usage: { inputChars, outputChars },
+      notice:
+        noticeText ??
+        (locale === 'zh-Hans'
+          ? `离线模板 · ${mode}`
+          : `Offline · ${mode.toLowerCase()}`),
     };
+  };
+
+  if (params.settings.provider === 'OFFLINE_TEMPLATES') {
+    return buildOfflineResult(false);
   }
 
-  const timeoutMs = Math.max(400, Math.min(10000, params.settings.timeoutMs || 3500));
+  const timeoutMs = Math.max(300, Math.min(10000, params.settings.timeoutMs || 3500));
   const controller = new AbortController();
   const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     if (params.settings.provider === 'MOCK_LOCAL') {
-      const mock = params.mockProvider ?? new MockIntelligentL4Provider(90);
+      const mock = params.mockProvider ?? new MockIntelligentL4Provider(85);
       const cands = await mock.generateAsync(params.request, controller.signal);
       if (cands.length === 0) {
-        return {
-          candidates: offlineFallback(),
-          providerUsed: 'OFFLINE_TEMPLATES',
-          fallbackUsed: true,
-          fallbackReason: 'SAFETY_VALIDATION_REJECTED',
-          latencyMs: Math.round(performance.now() - startedAt),
-          notice: 'Safety fallback -> Offline templates',
-        };
+        return buildOfflineResult(
+          true,
+          'SAFETY_VALIDATION_REJECTED',
+          'Safety filter -> Offline fallback'
+        );
       }
+      const outputChars = cands.reduce((a, c) => a + c.speech.length, 0);
       return {
         candidates: cands,
         providerUsed: 'MOCK_LOCAL',
+        provenance: 'MOCK',
+        modelId: 'mock-local-v0.5.1',
         fallbackUsed: false,
         latencyMs: Math.max(1, Math.round(performance.now() - startedAt)),
-        notice: locale === 'zh-Hans' ? '本地模拟扩展就绪' : 'Mock local L4 ready',
+        usage: { inputChars, outputChars },
+        notice:
+          locale === 'zh-Hans'
+            ? `模拟生成 (MOCK) · ${cands.length} 项`
+            : `MOCK · ${mode.toLowerCase()} (${cands.length})`,
       };
     }
 
-    // GEMINI_GATEWAY or CLAUDE_GATEWAY: enforce strict privacy & loopback checks
+    // GEMINI_GATEWAY or CLAUDE_GATEWAY
     if (!params.settings.privacyAllowExternalGateway) {
-      return {
-        candidates: offlineFallback(),
-        providerUsed: 'OFFLINE_TEMPLATES',
-        fallbackUsed: true,
-        fallbackReason: 'PRIVACY_GATE_OFF',
-        latencyMs: Math.round(performance.now() - startedAt),
-        notice:
-          locale === 'zh-Hans'
-            ? '隐私保护已拦截网关 -> 使用离线模板'
-            : 'Gateway off (privacy) -> Offline templates',
-      };
+      return buildOfflineResult(
+        true,
+        'PRIVACY_GATE_OFF',
+        locale === 'zh-Hans'
+          ? '隐私门控关闭 -> 离线模板'
+          : 'Gateway off (privacy) -> Offline'
+      );
     }
 
     if (!isLoopbackGatewayUrl(params.settings.gatewayUrl)) {
-      return {
-        candidates: offlineFallback(),
-        providerUsed: 'OFFLINE_TEMPLATES',
-        fallbackUsed: true,
-        fallbackReason: 'NON_LOOPBACK_GATEWAY_BLOCKED',
-        latencyMs: Math.round(performance.now() - startedAt),
-        notice: 'Non-loopback URL blocked -> Offline templates',
-      };
+      return buildOfflineResult(
+        true,
+        'NON_LOOPBACK_GATEWAY_BLOCKED',
+        'Non-loopback URL blocked -> Offline'
+      );
+    }
+
+    const token = (params.sessionToken ?? 'local-dev-token').trim();
+    if (!token) {
+      return buildOfflineResult(
+        true,
+        'MISSING_SESSION_TOKEN',
+        'Missing session token -> Offline'
+      );
     }
 
     const fetchFn = params.fetchImpl ?? fetch;
-    const providerSlug =
-      params.settings.provider === 'GEMINI_GATEWAY' ? 'gemini' : 'claude';
+    const isGemini = params.settings.provider === 'GEMINI_GATEWAY';
+    const providerSlug = isGemini ? 'gemini' : 'claude';
+    const requestedModelId = isGemini
+      ? params.settings.geminiModelId || 'gemini-2.5-flash'
+      : params.settings.claudeModelId || 'claude-3-5-haiku-latest';
 
     const resp = await fetchFn(params.settings.gatewayUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
       signal: controller.signal,
       body: JSON.stringify({
         provider: providerSlug,
+        modelId: requestedModelId,
+        mode,
         locale: locale === 'zh-Hans' ? 'zh-Hans' : 'en',
         tone: params.request.tone ?? params.settings.tone,
         explicitContext:
           params.request.explicitContext ?? params.settings.explicitContext,
-        seedPhrase: {
-          id: params.request.seedPhrase.id,
-          label: params.request.seedPhrase.label,
-          speech: params.request.seedPhrase.speech,
-        },
-        companionPhrases: (params.request.companionPhrases ?? []).map((p) => ({
-          id: p.id,
-          label: p.label,
-          speech: p.speech,
+        fragments: fragments.map((f) => ({
+          id: f.id,
+          label: f.label,
+          speech: f.speech,
         })),
       }),
     });
 
+    if (resp.status === 401 || resp.status === 403) {
+      return buildOfflineResult(
+        true,
+        'AUTH_FAILED',
+        `Gateway auth HTTP ${resp.status} -> Offline`
+      );
+    }
+    if (resp.status === 429) {
+      return buildOfflineResult(
+        true,
+        'RATE_LIMITED',
+        'Gateway rate-limited -> Offline'
+      );
+    }
     if (!resp.ok) {
-      return {
-        candidates: offlineFallback(),
-        providerUsed: 'OFFLINE_TEMPLATES',
-        fallbackUsed: true,
-        fallbackReason: 'GATEWAY_ERROR',
-        latencyMs: Math.round(performance.now() - startedAt),
-        notice: `Gateway HTTP ${resp.status} -> Offline fallback`,
-      };
+      return buildOfflineResult(
+        true,
+        'GATEWAY_ERROR',
+        `Gateway HTTP ${resp.status} -> Offline`
+      );
     }
 
     const body = (await resp.json()) as {
+      provenance?: string;
+      mode?: string;
+      modelId?: string;
+      usage?: Partial<L4UsageStats>;
       candidates?: Array<{ id?: string; label?: string; speech?: string; icon?: IconId }>;
     };
+
+    // Honest provenance: only mark LIVE if gateway explicitly verified a live upstream completion!
+    const actualProvenance: L4Provenance =
+      body.provenance === 'LIVE' || body.mode === 'live' ? 'LIVE' : 'MOCK';
+    const reportedModelId = body.modelId || requestedModelId;
+
     const { valid } = validateAndSanitizeL4Candidates({
       rawCandidates: Array.isArray(body.candidates) ? body.candidates : [],
       seedPhrase: params.request.seedPhrase,
       companionPhrases: params.request.companionPhrases,
       locale,
-      sourceAdapterId: `${providerSlug}-local-gateway-v0.5`,
+      sourceAdapterId: `${providerSlug}-gateway-${actualProvenance.toLowerCase()}`,
       isOfflineStub: false,
+      provenance: actualProvenance,
     });
 
     if (valid.length === 0) {
-      return {
-        candidates: offlineFallback(),
-        providerUsed: 'OFFLINE_TEMPLATES',
-        fallbackUsed: true,
-        fallbackReason: 'SAFETY_VALIDATION_REJECTED',
-        latencyMs: Math.round(performance.now() - startedAt),
-        notice: 'Candidate safety filter -> Offline fallback',
-      };
+      return buildOfflineResult(
+        true,
+        'SAFETY_VALIDATION_REJECTED',
+        'Candidate safety filter -> Offline'
+      );
     }
 
+    const outputChars = valid.reduce((a, c) => a + c.speech.length, 0);
     return {
       candidates: valid,
       providerUsed: params.settings.provider,
+      provenance: actualProvenance,
+      modelId: reportedModelId,
       fallbackUsed: false,
       latencyMs: Math.max(1, Math.round(performance.now() - startedAt)),
-      notice: `${providerSlug.toUpperCase()} gateway · ${valid.length} options`,
+      usage: {
+        inputChars: body.usage?.inputChars ?? inputChars,
+        outputChars: body.usage?.outputChars ?? outputChars,
+        promptTokens: body.usage?.promptTokens,
+        completionTokens: body.usage?.completionTokens,
+      },
+      notice: `${actualProvenance} · ${reportedModelId} (${valid.length})`,
     };
   } catch (err) {
     const isAbort =
       err instanceof Error && (err.name === 'AbortError' || /abort/i.test(err.message));
-    return {
-      candidates: offlineFallback(),
-      providerUsed: 'OFFLINE_TEMPLATES',
-      fallbackUsed: true,
-      fallbackReason: isAbort ? 'TIMEOUT' : 'GATEWAY_ERROR',
-      latencyMs: Math.round(performance.now() - startedAt),
-      notice: isAbort
-        ? 'Gateway timeout -> Offline fallback'
-        : 'Gateway unreachable -> Offline fallback',
-    };
+    return buildOfflineResult(
+      true,
+      isAbort ? 'TIMEOUT' : 'GATEWAY_ERROR',
+      isAbort ? 'Gateway timeout -> Offline' : 'Gateway unreachable -> Offline'
+    );
   } finally {
     clearTimeout(timeoutHandle);
   }

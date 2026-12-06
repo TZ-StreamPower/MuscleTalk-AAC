@@ -1,0 +1,91 @@
+{
+  "version": "0.5.1",
+  "note": "Single source of truth for expressive wording & prosody (web + offline expressive-audio pilot). Wording wraps the user's selected phrase verbatim; it never rewrites facts, consent or polarity. Moods are chosen by the user - never inferred from EMG.",
+  "moods": ["NEUTRAL", "WARM", "POLITE", "REQUESTING", "ASSERTIVE", "EMPHATIC", "REFUSAL", "CHEERFUL"],
+  "intensities": ["SOFT", "NORMAL", "STRONG"],
+  "intensityScale": {
+    "SOFT": { "expr": 0.6, "volume": 0.8 },
+    "NORMAL": { "expr": 1.0, "volume": 1.0 },
+    "STRONG": { "expr": 1.5, "volume": 1.2 }
+  },
+  "presets": {
+    "NEUTRAL": { "pitchSt": 0, "rate": 0, "volumeFactor": 1 },
+    "WARM": { "pitchSt": 0.8, "rate": -0.06, "volumeFactor": 0.85 },
+    "POLITE": { "pitchSt": 0.5, "rate": -0.03, "volumeFactor": 0.9 },
+    "REQUESTING": { "pitchSt": 1.2, "rate": -0.02, "volumeFactor": 0.92 },
+    "ASSERTIVE": { "pitchSt": -0.8, "rate": 0, "volumeFactor": 0.97 },
+    "EMPHATIC": { "pitchSt": 0.6, "rate": -0.08, "volumeFactor": 1 },
+    "REFUSAL": { "pitchSt": -1.2, "rate": -0.05, "volumeFactor": 0.97 },
+    "CHEERFUL": { "pitchSt": 1.8, "rate": 0.08, "volumeFactor": 0.95 }
+  },
+  "bounds": {
+    "pitchSt": [-4, 4],
+    "rate": [-0.4, 0.4],
+    "volumeFactor": [0.4, 1],
+    "userVolume": [0.3, 1],
+    "pitchOffsetSt": [-3, 3],
+    "rateScale": [0.7, 1.3]
+  },
+  "wording": {
+    "en": {
+      "NEUTRAL": { "SOFT": {}, "NORMAL": {}, "STRONG": {} },
+      "WARM": { "SOFT": {}, "NORMAL": { "suffix": " Thank you." }, "STRONG": { "suffix": " Thank you so much." } },
+      "POLITE": {
+        "SOFT": { "prefix": "Excuse me - " },
+        "NORMAL": { "prefix": "Excuse me, when you can - " },
+        "STRONG": { "prefix": "Excuse me, if I may ask politely - " }
+      },
+      "REQUESTING": {
+        "SOFT": { "suffix": " Could you help, please?" },
+        "NORMAL": { "suffix": " Could you help me with this, please?" },
+        "STRONG": { "suffix": " I really need your help with this." }
+      },
+      "ASSERTIVE": {
+        "SOFT": { "prefix": "To be clear - " },
+        "NORMAL": { "prefix": "I want to be clear - " },
+        "STRONG": { "prefix": "I need to be very clear - " }
+      },
+      "EMPHATIC": {
+        "SOFT": { "suffix": " It matters." },
+        "NORMAL": { "suffix": " This is important." },
+        "STRONG": { "suffix": " This is really important to me." }
+      },
+      "REFUSAL": {
+        "SOFT": {},
+        "NORMAL": { "prefix": "I want to be clear - " },
+        "STRONG": { "prefix": "I am firm about this - " }
+      },
+      "CHEERFUL": { "SOFT": {}, "NORMAL": { "suffix": " Thanks!" }, "STRONG": { "suffix": " Thanks, that is great!" } }
+    },
+    "zh-Hans": {
+      "NEUTRAL": { "SOFT": {}, "NORMAL": {}, "STRONG": {} },
+      "WARM": { "SOFT": {}, "NORMAL": { "suffix": "，谢谢。" }, "STRONG": { "suffix": "，非常感谢你。" } },
+      "POLITE": {
+        "SOFT": { "prefix": "打扰一下，" },
+        "NORMAL": { "prefix": "麻烦您，" },
+        "STRONG": { "prefix": "劳烦您，请听我说一下，" }
+      },
+      "REQUESTING": {
+        "SOFT": { "suffix": "，可以请你帮忙吗？" },
+        "NORMAL": { "suffix": "，能请你帮我一下吗？" },
+        "STRONG": { "suffix": "，我真的需要你的帮助。" }
+      },
+      "ASSERTIVE": {
+        "SOFT": { "prefix": "说清楚一点：" },
+        "NORMAL": { "prefix": "我想说清楚：" },
+        "STRONG": { "prefix": "我必须说得很清楚：" }
+      },
+      "EMPHATIC": {
+        "SOFT": { "suffix": "，这很重要。" },
+        "NORMAL": { "suffix": "，这对我很重要。" },
+        "STRONG": { "suffix": "，这对我来说非常重要。" }
+      },
+      "REFUSAL": {
+        "SOFT": {},
+        "NORMAL": { "prefix": "我想明确表示：" },
+        "STRONG": { "prefix": "我的态度很坚定：" }
+      },
+      "CHEERFUL": { "SOFT": {}, "NORMAL": { "suffix": "，谢谢！" }, "STRONG": { "suffix": "，谢谢你，太好了！" } }
+    }
+  }
+}

@@ -362,46 +362,53 @@ void renderScreen(uint32_t nowMs) {
     }
   }
 
-  // 5. Explicit Confirmation Modal
+  // 5. Explicit Confirmation Modal (with optional Mood & Intensity adjustment)
   if (g_aac.hasPendingConfirm()) {
     g_canvas.fillRect(0, 26, 320, 214, th.surface);
-    g_canvas.fillRoundRect(12, 36, 296, 108, 6, th.row);
-    g_canvas.drawRoundRect(12, 36, 296, 108, 6, th.borderStrong);
+    g_canvas.fillRoundRect(12, 34, 296, 114, 6, th.row);
+    g_canvas.drawRoundRect(12, 34, 296, 114, 6, th.borderStrong);
 
+    char hdrBuf[64];
+    snprintf(hdrBuf, sizeof(hdrBuf), "%s · %s · %s",
+             g_aac.isResearchMode() ? "RESEARCH LOCK" : "CONFIRM SPEECH",
+             g_aac.moodLabel(g_aac.pendingMood()),
+             g_aac.intensityLabel(g_aac.pendingIntensity()));
     g_canvas.setFont(&fonts::Font0);
     g_canvas.setTextColor(th.focusTag, th.row);
     g_canvas.setTextDatum(top_left);
-    g_canvas.drawString(g_aac.isResearchMode()
-                            ? "CONFIRM SPEECH . RESEARCH LOCK"
-                            : "CONFIRM SPEECH",
-                        22, 46);
+    g_canvas.drawString(hdrBuf, 20, 42);
 
     applyLocaleFont(g_canvas);
     g_canvas.setTextColor(th.ink, th.row);
-    g_canvas.drawString(g_aac.pendingConfirmSpeech(), 22, 74);
+    g_canvas.drawString(g_aac.pendingConfirmSpeech(), 20, 72);
 
-    const bool focSpeak = (g_aac.confirmFocusIndex() == 0);
-    const uint32_t spkBg = focSpeak ? th.focusBg : th.row;
-    g_canvas.fillRoundRect(12, 160, 144, 58, 6, spkBg);
-    if (focSpeak) {
-      drawFocusBorder(g_canvas, 12, 160, 144, 58, 6, th.focusBorder);
+    const char* btnLabels[3];
+    if (g_aac.isConfirmAdjusting()) {
+      btnLabels[0] = g_aac.moodLabel(g_aac.pendingMood());
+      btnLabels[1] = g_aac.intensityLabel(g_aac.pendingIntensity());
+      btnLabels[2] = g_aac.locale() == LANG_ZH_HANS ? "完成" : "Done";
     } else {
-      g_canvas.drawRoundRect(12, 160, 144, 58, 6, th.border);
+      btnLabels[0] = g_aac.locale() == LANG_ZH_HANS ? "确认播报" : "Speak";
+      btnLabels[1] = g_aac.locale() == LANG_ZH_HANS ? "取消" : "Cancel";
+      btnLabels[2] = g_aac.locale() == LANG_ZH_HANS ? "语气" : "Mood";
     }
-    g_canvas.setTextColor(focSpeak ? th.focusInk : th.ink, spkBg);
-    g_canvas.setTextDatum(middle_center);
-    g_canvas.drawString(g_aac.locale() == LANG_ZH_HANS ? "确认播报" : "Speak", 84, 189);
-
-    const bool focCancel = (g_aac.confirmFocusIndex() == 1);
-    const uint32_t canBg = focCancel ? th.focusBg : th.row;
-    g_canvas.fillRoundRect(164, 160, 144, 58, 6, canBg);
-    if (focCancel) {
-      drawFocusBorder(g_canvas, 164, 160, 144, 58, 6, th.focusBorder);
-    } else {
-      g_canvas.drawRoundRect(164, 160, 144, 58, 6, th.border);
+    const uint8_t curFocus =
+        g_aac.isConfirmAdjusting() ? g_aac.confirmAdjustFocus() : g_aac.confirmFocusIndex();
+    const int btnX[3] = {12, 112, 212};
+    const int btnW = 96;
+    for (int b = 0; b < 3; ++b) {
+      const bool foc = (curFocus == b);
+      const uint32_t bg = foc ? th.focusBg : th.row;
+      g_canvas.fillRoundRect(btnX[b], 160, btnW, 58, 6, bg);
+      if (foc) {
+        drawFocusBorder(g_canvas, btnX[b], 160, btnW, 58, 6, th.focusBorder);
+      } else {
+        g_canvas.drawRoundRect(btnX[b], 160, btnW, 58, 6, th.border);
+      }
+      g_canvas.setTextColor(foc ? th.focusInk : th.ink, bg);
+      g_canvas.setTextDatum(middle_center);
+      g_canvas.drawString(btnLabels[b], btnX[b] + btnW / 2, 189);
     }
-    g_canvas.setTextColor(focCancel ? th.focusInk : th.ink, canBg);
-    g_canvas.drawString(g_aac.locale() == LANG_ZH_HANS ? "取消" : "Cancel", 236, 189);
   }
 
   // 6. Disconnection Pause Banner
@@ -417,6 +424,20 @@ void renderScreen(uint32_t nowMs) {
   }
 
   g_canvas.pushSprite(0, 0);
+}
+
+void emitSpokenOutput(const char* spokenId) {
+  const MtVoiceMood mood = g_aac.lastSpokenMood();
+  const MtVoiceIntensity intensity = g_aac.lastSpokenIntensity();
+  if (!g_audio.speakPhraseClip(spokenId, g_aac.locale(), mood, intensity)) {
+    char bridgeBuf[320];
+    if (MtL4AudioBridge::formatTtsHandoffFrame(
+            bridgeBuf, sizeof(bridgeBuf), spokenId, g_aac.locale(),
+            g_aac.statusLine(), g_aac.moodLabel(mood),
+            g_aac.intensityLabel(intensity)) > 0) {
+      Serial.println(bridgeBuf);
+    }
+  }
 }
 
 void dispatchPacket(const MtInputPacket& pkt, uint32_t nowMs) {
@@ -445,14 +466,7 @@ void dispatchPacket(const MtInputPacket& pkt, uint32_t nowMs) {
     g_lastAutoScanTickMs = nowMs;
     if (spokenId != nullptr) {
       g_haptics.trigger(HAPTIC_CONFIRM);
-      if (!g_audio.speakPhraseClip(spokenId, g_aac.locale())) {
-        char bridgeBuf[320];
-        if (MtL4AudioBridge::formatTtsHandoffFrame(
-                bridgeBuf, sizeof(bridgeBuf), spokenId, g_aac.locale(),
-                g_aac.statusLine()) > 0) {
-          Serial.println(bridgeBuf);
-        }
-      }
+      emitSpokenOutput(spokenId);
       Serial.printf("[SPEAK] id=%s text=\"%s\"\n", spokenId, g_aac.statusLine());
     } else {
       g_haptics.trigger(HAPTIC_SELECT);
@@ -515,7 +529,7 @@ void setup() {
   g_ble.begin();
   g_lastAutoScanTickMs = millis();
 
-  Serial.println("MuscleTalk-AAC v0.3.0 Industrial CoreS3 Firmware Ready.");
+  Serial.println("MuscleTalk-AAC v" MT_SPEC_VERSION " Industrial CoreS3 Firmware Ready.");
   Serial.println("Commands: SIM:CLENCH | SIM:LEFT | SIM:RIGHT | SIM:REST | THEME | LANG | LAYOUT | PROFILE | BENCH");
   renderScreen(millis());
 }
@@ -556,14 +570,7 @@ void loop() {
     const char* spokenId = g_aac.selectFocused();
     g_lastAutoScanTickMs = nowMs;
     if (spokenId) {
-      if (!g_audio.speakPhraseClip(spokenId, g_aac.locale())) {
-        char bridgeBuf[320];
-        if (MtL4AudioBridge::formatTtsHandoffFrame(
-                bridgeBuf, sizeof(bridgeBuf), spokenId, g_aac.locale(),
-                g_aac.statusLine()) > 0) {
-          Serial.println(bridgeBuf);
-        }
-      }
+      emitSpokenOutput(spokenId);
     } else {
       g_audio.playEarcon(EARCON_SELECT);
     }
@@ -581,19 +588,33 @@ void loop() {
   if (touch.wasPressed() && touch.y < 240) {
     if (g_aac.hasPendingConfirm()) {
       if (touch.y >= 156) {
-        const bool confirm = (touch.x < 160);
-        const char* spokenId = g_aac.confirmModalDirect(confirm);
-        if (spokenId) {
-          if (!g_audio.speakPhraseClip(spokenId, g_aac.locale())) {
-        char bridgeBuf[320];
-        if (MtL4AudioBridge::formatTtsHandoffFrame(
-                bridgeBuf, sizeof(bridgeBuf), spokenId, g_aac.locale(),
-                g_aac.statusLine()) > 0) {
-          Serial.println(bridgeBuf);
-        }
-      }
+        if (g_aac.isConfirmAdjusting()) {
+          if (touch.x < 110) {
+            g_aac.setConfirmMood(
+                static_cast<MtVoiceMood>((g_aac.pendingMood() + 1) % MOOD_COUNT),
+                g_aac.pendingIntensity());
+          } else if (touch.x < 210) {
+            g_aac.setConfirmMood(
+                g_aac.pendingMood(),
+                static_cast<MtVoiceIntensity>((g_aac.pendingIntensity() + 1) % INTENSITY_COUNT));
+          } else {
+            // Done: step to Done and select to return focus to Speak
+            while (g_aac.confirmAdjustFocus() != 2) g_aac.stepNext();
+            g_aac.selectFocused();
+          }
+          g_audio.playEarcon(EARCON_SELECT);
+        } else if (touch.x >= 210) {
+          while (g_aac.confirmFocusIndex() != 2) g_aac.stepNext();
+          g_aac.selectFocused();
+          g_audio.playEarcon(EARCON_SELECT);
         } else {
-          g_audio.playEarcon(EARCON_UNDO);
+          const bool confirm = (touch.x < 110);
+          const char* spokenId = g_aac.confirmModalDirect(confirm);
+          if (spokenId) {
+            emitSpokenOutput(spokenId);
+          } else {
+            g_audio.playEarcon(EARCON_UNDO);
+          }
         }
       }
     } else {
@@ -618,14 +639,7 @@ void loop() {
               g_audio.stopPlayback();
               g_audio.playEarcon(EARCON_UNDO);
             } else if (spokenId) {
-              if (!g_audio.speakPhraseClip(spokenId, g_aac.locale())) {
-        char bridgeBuf[320];
-        if (MtL4AudioBridge::formatTtsHandoffFrame(
-                bridgeBuf, sizeof(bridgeBuf), spokenId, g_aac.locale(),
-                g_aac.statusLine()) > 0) {
-          Serial.println(bridgeBuf);
-        }
-      }
+              emitSpokenOutput(spokenId);
             } else {
               g_audio.playEarcon(EARCON_SELECT);
             }

@@ -165,13 +165,62 @@ export type L4SelectionSlot =
   | 'ORIGINAL_FALLBACK'
   | 'CANCELLED';
 
+export type L4Mode = 'COMPOSE' | 'REPHRASE' | 'CONTINUE';
+
+/** Honest provenance of generated candidates: never label mock output as live. */
+export type L4Provenance = 'OFFLINE' | 'MOCK' | 'LIVE';
+
+export type VoiceMood =
+  | 'NEUTRAL'
+  | 'WARM'
+  | 'POLITE'
+  | 'REQUESTING'
+  | 'ASSERTIVE'
+  | 'EMPHATIC'
+  | 'REFUSAL'
+  | 'CHEERFUL';
+
+export type VoiceIntensity = 'SOFT' | 'NORMAL' | 'STRONG';
+
+export interface MoodPreset {
+  pitchSt: number;
+  rate: number;
+  volumeFactor: number;
+}
+
+export interface VoiceProsody {
+  pitch: number;
+  rate: number;
+  volume: number;
+}
+
+export interface VoicePersonality {
+  defaultMood: VoiceMood;
+  defaultIntensity: VoiceIntensity;
+  favouriteMoods: VoiceMood[];
+  pitchOffsetSt: number;
+  rateScale: number;
+  volume: number;
+  resetMoodAfterSpeech: boolean;
+  presets: Record<VoiceMood, MoodPreset>;
+}
+
+export interface UtteranceVoice {
+  mood: VoiceMood;
+  intensity: VoiceIntensity;
+  prosody: VoiceProsody;
+}
+
 export interface AiExtensionSettings {
   enabled: boolean;
   provider: L4ProviderKind;
   tone: L4TonePreset;
   explicitContext: L4ContextTag;
+  /** @deprecated v0.5.1 uses explicit per-session fragment selection (max 3 fragments). */
   combineRecentL3Count: 1 | 2;
   gatewayUrl: string;
+  geminiModelId: string;
+  claudeModelId: string;
   timeoutMs: number;
   privacyAllowExternalGateway: boolean;
   privacyLogCandidateText: boolean;
@@ -184,6 +233,7 @@ export interface L4Candidate {
   icon: IconId;
   sourceAdapterId: string;
   isOfflineStub: boolean;
+  provenance?: L4Provenance;
   slot?: 1 | 2 | 3;
 }
 
@@ -203,6 +253,7 @@ export interface UserProfile {
   speechPitch: number;
   audioEarcons: boolean;
   emgCalibration?: EmgCalibrationConfig;
+  voice?: VoicePersonality;
 }
 
 export interface RawInputPacket {
@@ -234,7 +285,8 @@ export type SettingsGroupId =
   | 'languageVoice'
   | 'interaction'
   | 'accessibility'
-  | 'aiAssistant';
+  | 'aiAssistant'
+  | 'voicePersonality';
 
 export type SettingMutationKey =
   | 'TOGGLE_THEME'
@@ -250,7 +302,11 @@ export type SettingMutationKey =
   | 'TOGGLE_L4_ENABLED'
   | 'CYCLE_L4_PROVIDER'
   | 'CYCLE_L4_TONE'
-  | 'CYCLE_L4_CONTEXT';
+  | 'CYCLE_L4_CONTEXT'
+  | 'CYCLE_L4_MODE'
+  | 'CYCLE_VOICE_MOOD'
+  | 'CYCLE_VOICE_INTENSITY'
+  | 'TOGGLE_VOICE_RESET';
 
 export type ScreenId =
   | 'L1_CATEGORIES'
@@ -273,19 +329,30 @@ export interface UtteranceEntry {
   level: 'L3' | 'L4' | 'FOLLOWUP' | 'REPAIR';
   isRepair?: boolean;
   l4Slot?: L4SelectionSlot;
+  voice?: UtteranceVoice;
 }
 
 export interface PendingConfirmation {
   phraseId: string;
   label: string;
+  /** Final wording that will be spoken (mood/intensity applied). */
   speech: string;
+  /** Exact user-selected wording before any optional mood styling. */
+  baseSpeech: string;
   locale: LocaleCode;
   icon: IconId;
   level: 'L3' | 'L4' | 'FOLLOWUP' | 'REPAIR';
   sourcePhrase?: L3Phrase;
   isRepair?: boolean;
   l4Slot?: L4SelectionSlot;
-  modalFocusIndex: 0 | 1;
+  mood: VoiceMood;
+  intensity: VoiceIntensity;
+  prosody: VoiceProsody;
+  adjusting: boolean;
+  adjustFocus: number;
+  moodNotice: string | null;
+  /** 0 = Speak Now (default), 1 = Cancel, 2 = Adjust mood (optional). */
+  modalFocusIndex: 0 | 1 | 2;
 }
 
 export type ScanTargetKind =
@@ -300,6 +367,8 @@ export type ScanTargetKind =
   | 'L4_CANDIDATE'
   | 'L4_ORIGINAL_FALLBACK'
   | 'L4_CANCEL'
+  | 'L4_MODE'
+  | 'L4_FRAGMENT'
   | 'FOLLOWUP_ITEM'
   | 'REPAIR_ITEM'
   | 'PAGE_NEXT'
@@ -341,6 +410,10 @@ export interface AacState {
   l4Candidates: L4Candidate[] | null;
   l4Status: 'IDLE' | 'GENERATING' | 'READY' | 'FALLBACK_OFFLINE';
   l4Notice: string | null;
+  l4Mode: L4Mode;
+  /** Explicitly selected extra phrase IDs (max 2) combined with the L3 seed => up to 3 fragments. */
+  l4Fragments: string[];
+  voiceSession: { mood: VoiceMood; intensity: VoiceIntensity } | null;
   pendingConfirm: PendingConfirmation | null;
   pausedDisconnected: boolean;
   statusBanner: string;

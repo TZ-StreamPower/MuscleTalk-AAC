@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include "shared_aac_data.h"
+#include "aac_state_machine.h"
 
 enum MtEarcon : uint8_t {
   EARCON_NEXT = 0,
@@ -20,7 +21,10 @@ public:
   void begin();
   void playEarcon(MtEarcon earcon);
   void stopPlayback();
-  bool speakPhraseClip(const char* phraseId, MtLangLocale locale = LANG_EN);
+  bool speakPhraseClip(const char* phraseId,
+                       MtLangLocale locale = LANG_EN,
+                       MtVoiceMood mood = MOOD_NEUTRAL,
+                       MtVoiceIntensity intensity = INTENSITY_NORMAL);
 
   bool hasStorageMounted() const { return sdMounted_ || littleFsMounted_; }
 
