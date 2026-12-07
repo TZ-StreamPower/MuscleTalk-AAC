@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { getCategoryBlockKey } from '../engine/aacEngine';
 import {
   IconId,
   L1Category,
@@ -141,6 +142,33 @@ export const VocabularyEditor: React.FC<VocabularyEditorProps> = ({
         </div>
       </div>
 
+      {/* Semantic Colour-Block L1 Category Selector */}
+      <div className="vocab-cat-strip" role="group" aria-label="Semantic L1 categories">
+        {l1Categories.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            data-block={getCategoryBlockKey(c.id, c.accent)}
+            aria-pressed={selectedL1 === c.id}
+            className={`vocab-cat-pill ${selectedL1 === c.id ? 'active' : ''}`}
+            onClick={() => handleL1Change(c.id)}
+          >
+            <LineIcon icon={c.icon} size={17} strokeWidth={1.95} />
+            <span>{c.shortLabel}</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          data-block="ochre-brass"
+          aria-pressed={selectedL1 === 'favourites'}
+          className={`vocab-cat-pill ${selectedL1 === 'favourites' ? 'active' : ''}`}
+          onClick={() => handleL1Change('favourites')}
+        >
+          <LineIcon icon="star" size={17} strokeWidth={1.95} />
+          <span>Favourites</span>
+        </button>
+      </div>
+
       {/* Add Personalised L3 Expression */}
       <form
         onSubmit={handleCreate}
@@ -225,9 +253,12 @@ export const VocabularyEditor: React.FC<VocabularyEditorProps> = ({
                 >
                   {ph.favourite ? '★' : '☆'}
                 </button>
-                <div style={{ paddingTop: 3 }}>
-                  <LineIcon icon={ph.icon} size={20} />
-                </div>
+                <span
+                  className="vocab-cat-swatch"
+                  data-block={getCategoryBlockKey(ph.l1Id)}
+                >
+                  <LineIcon icon={ph.icon} size={20} strokeWidth={1.95} />
+                </span>
                 {isEditing ? (
                   <div className="stack-col" style={{ flex: 1, gap: 6 }}>
                     <input

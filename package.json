@@ -1,6 +1,6 @@
 {
   "name": "muscletalk-aac",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
   "description": "Embedded-first, EMG-driven, customisable AAC research prototype for adults with post-stroke aphasia and motor impairments.",
   "repository": {

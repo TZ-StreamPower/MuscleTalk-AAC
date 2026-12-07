@@ -1,5 +1,5 @@
 import React from 'react';
-import { IconId } from '../engine/types';
+import { AccentKey, IconId } from '../engine/types';
 
 interface LineIconProps {
   icon: IconId;
@@ -7,55 +7,62 @@ interface LineIconProps {
   stroke?: string;
   strokeWidth?: number;
   className?: string;
+  framed?: boolean;
+  accent?: AccentKey;
 }
 
 export const LineIcon: React.FC<LineIconProps> = ({
   icon,
   size = 20,
   stroke = 'currentColor',
-  strokeWidth = 1.75,
+  strokeWidth,
   className,
+  framed = false,
+  accent = 'stone',
 }) => {
+  const resolvedStrokeWidth = strokeWidth ?? (size >= 22 ? 2.0 : 1.9);
   const renderPaths = () => {
     switch (icon) {
       case 'speech':
         return (
           <>
-            <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.5V16H6.5A2.5 2.5 0 0 1 4 13.5v-7Z" />
+            <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10.5l-4.3 3.4V16H6.5A2.5 2.5 0 0 1 4 13.5v-7Z" />
             <line x1="8" y1="9" x2="16" y2="9" />
-            <line x1="8" y1="12" x2="13" y2="12" />
+            <line x1="8" y1="12.2" x2="13.2" y2="12.2" />
           </>
         );
       case 'cup':
         return (
           <>
-            <path d="M5 8h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V8Z" />
-            <path d="M16 9.5h1.8a2.2 2.2 0 0 1 0 4.4H16" />
-            <path d="M8.5 4.5c0 1.2 1 1.3 1 2.5" />
-            <path d="M12.5 4.5c0 1.2 1 1.3 1 2.5" />
+            <path d="M5 8.5h11v5.5a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V8.5Z" />
+            <path d="M16 9.8h1.9a2.3 2.3 0 0 1 0 4.6H16" />
+            <line x1="8.2" y1="4.2" x2="8.2" y2="6.3" />
+            <line x1="11" y1="3.8" x2="11" y2="6.3" />
+            <line x1="13.8" y1="4.2" x2="13.8" y2="6.3" />
           </>
         );
       case 'medical':
         return (
           <>
-            <rect x="4" y="5" width="16" height="14" rx="2.5" />
-            <line x1="12" y1="8.5" x2="12" y2="15.5" />
-            <line x1="8.5" y1="12" x2="15.5" y2="12" />
+            <path d="M12 19.4s-7-4.4-7-9.5a4.1 4.1 0 0 1 7-2.9 4.1 4.1 0 0 1 7 2.9c0 5.1-7 9.5-7 9.5Z" />
+            <polyline points="7.8,11.5 10.1,11.5 11.3,9.2 12.8,13.8 14,11.5 16.2,11.5" />
           </>
         );
       case 'wave':
         return (
           <>
-            <path d="M8.5 12V6.5a1.5 1.5 0 0 1 3 0V11" />
-            <path d="M11.5 10V5.5a1.5 1.5 0 0 1 3 0V11" />
-            <path d="M14.5 10.5V7a1.5 1.5 0 0 1 3 0v6.5a5.5 5.5 0 0 1-5.5 5.5H11a5.5 5.5 0 0 1-5-3.2l-1.3-2.8a1.4 1.4 0 0 1 2.5-1.2l1.3 2.2V12Z" />
+            <circle cx="9" cy="8.2" r="2.3" />
+            <path d="M4.5 18.2a4.6 4.6 0 0 1 9 0" />
+            <circle cx="15.8" cy="9" r="1.9" />
+            <path d="M14.2 18.2a3.8 3.8 0 0 1 5.3-3.1" />
           </>
         );
       case 'compass':
         return (
           <>
-            <circle cx="12" cy="12" r="8" />
-            <polygon points="10.2,10.2 15.5,8.5 13.8,13.8 8.5,15.5" />
+            <circle cx="12" cy="12" r="8.2" />
+            <ellipse cx="12" cy="12" rx="3.6" ry="8.2" />
+            <line x1="4" y1="12" x2="20" y2="12" />
           </>
         );
       case 'clock':
@@ -118,16 +125,17 @@ export const LineIcon: React.FC<LineIconProps> = ({
       case 'chair':
         return (
           <>
-            <path d="M7 4v9h10V9" />
-            <line x1="6" y1="13" x2="18" y2="13" />
-            <line x1="8" y1="13" x2="8" y2="20" />
-            <line x1="16" y1="13" x2="16" y2="20" />
+            <path d="M6.5 6.5A1.5 1.5 0 0 1 8 5h8a1.5 1.5 0 0 1 1.5 1.5V12" />
+            <path d="M5 10.5v4.5h14v-4.5" />
+            <line x1="7" y1="15" x2="7" y2="19" />
+            <line x1="17" y1="15" x2="17" y2="19" />
           </>
         );
       case 'sensor':
         return (
           <>
-            <polyline points="3,12 7,12 9.5,6.5 13.5,17.5 16,12 21,12" />
+            <rect x="4.5" y="5" width="15" height="14" rx="2.8" />
+            <polyline points="7,13 9.5,10.5 11.8,13.2 14.5,9.2 17,12" />
           </>
         );
       case 'heart':
@@ -267,20 +275,32 @@ export const LineIcon: React.FC<LineIconProps> = ({
     }
   };
 
-  return (
+  const svgEl = (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill="none"
-      stroke={stroke}
-      strokeWidth={strokeWidth}
+      stroke={framed ? 'currentColor' : stroke}
+      strokeWidth={resolvedStrokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
+      className={framed ? undefined : className}
       aria-hidden="true"
     >
       {renderPaths()}
     </svg>
+  );
+
+  if (!framed) return svgEl;
+
+  return (
+    <span
+      className={`cs3-picto-block ${accent} ${className ?? ''}`}
+      style={{ width: size + 6, height: size + 6 }}
+      aria-hidden="true"
+    >
+      {svgEl}
+    </span>
   );
 };

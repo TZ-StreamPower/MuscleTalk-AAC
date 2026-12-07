@@ -5,6 +5,7 @@ import {
   AacDataContext,
   aacReducer,
   createInitialAacState,
+  getCategoryBlockKey,
 } from './engine/aacEngine';
 import { ReservedNoopHapticAdapter } from './engine/hapticAdapter';
 import {
@@ -45,6 +46,7 @@ import {
 import { cancelSpeech, playEarcon, speakUtterance } from './engine/speech';
 import {
   AacState,
+  AccessibilityDisplayPrefs,
   AiExtensionSettings,
   ConnectionState,
   ControlMode,
@@ -86,6 +88,7 @@ type CompanionSection = 'settings' | 'vocabulary';
 
 interface PersistedConfig {
   themeMode: ThemeMode;
+  displayPrefs: AccessibilityDisplayPrefs;
   languages: LanguagePreferences;
   aiSettings: AiExtensionSettings;
   activeProfileId: string;
@@ -97,9 +100,17 @@ interface PersistedConfig {
   selectedVoiceURI: string;
 }
 
+const DEFAULT_DISPLAY_PREFS: AccessibilityDisplayPrefs = {
+  presentation: 'SYMBOL_TEXT',
+  highContrast: false,
+  textScale: 1,
+  reducedMotion: false,
+};
+
 function getDefaultConfig(): PersistedConfig {
   return {
     themeMode: 'dark',
+    displayPrefs: { ...DEFAULT_DISPLAY_PREFS },
     languages: {
       uiLocale: 'en',
       commLocale: 'en',
@@ -132,6 +143,10 @@ function loadPersistedConfig(): PersistedConfig {
     }
     return {
       themeMode: parsed.themeMode === 'light' ? 'light' : 'dark',
+      displayPrefs: {
+        ...DEFAULT_DISPLAY_PREFS,
+        ...(parsed.displayPrefs ?? {}),
+      },
       languages: parsed.languages ?? {
         uiLocale: 'en',
         commLocale: 'en',
@@ -239,14 +254,18 @@ export const App: React.FC = () => {
     [config, activeProfile, workspaceMode, llmAdapter]
   );
 
-  // Sync root data-theme and dir attribute for RTL readiness
+  // Sync root data-theme, WCAG contrast, text scaling, reduced motion, and dir attribute
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', config.themeMode);
-    document.documentElement.setAttribute(
-      'dir',
-      getLanguageDescriptor(config.languages.uiLocale).dir
+    const el = document.documentElement;
+    el.setAttribute('data-theme', config.themeMode);
+    el.setAttribute('data-contrast', config.displayPrefs.highContrast ? 'high' : 'standard');
+    el.setAttribute(
+      'data-reduced-motion',
+      config.displayPrefs.reducedMotion ? 'true' : 'false'
     );
-  }, [config.themeMode, config.languages.uiLocale]);
+    el.style.setProperty('--ui-text-scale', String(config.displayPrefs.textScale));
+    el.setAttribute('dir', getLanguageDescriptor(config.languages.uiLocale).dir);
+  }, [config.themeMode, config.displayPrefs, config.languages.uiLocale]);
 
   // Persist preferences
   useEffect(() => {
@@ -1406,7 +1425,7 @@ export const App: React.FC = () => {
           </div>
           <div>
             <h1 className="brand-title">
-              {tUi('app.title', uiLoc)} <span className="version-pill">v0.5.2</span>
+              {tUi('app.title', uiLoc)} <span className="version-pill">v0.5.3</span>
               <span
                 className={`status-tag ${
                   connectionState === 'DISCONNECTED' ? 'paused' : 'sim'
@@ -1545,6 +1564,7 @@ export const App: React.FC = () => {
               ctx={dataCtx}
               connectionState={connectionState}
               scale15={scale15}
+              presentation={config.displayPrefs.presentation}
               scanProgressPct={scanProgressPct}
               onTouchTarget={(index) => {
                 lastInputSourceRef.current = 'TOUCH';
@@ -1638,6 +1658,31 @@ export const App: React.FC = () => {
               }}
               onDeckAction={handleDeckAction}
             />
+
+            {/* Accessible Message & Status Bar */}
+            <div
+              className="cs3-message-bar"
+              role="status"
+              aria-live="polite"
+              data-block={getCategoryBlockKey(
+                aacState.lastSpoken
+                  ? config.l3Phrases.find((p) => p.id === aacState.lastSpoken?.phraseId)
+                      ?.l1Id ?? aacState.activeL1Id
+                  : aacState.activeL1Id
+              )}
+            >
+              <span>
+                <strong>{aacState.lastSpoken ? 'Spoken:' : 'Focus:'}</strong>{' '}
+                {aacState.lastSpoken
+                  ? aacState.lastSpoken.speech
+                  : aacState.statusBanner}
+              </span>
+              {aacState.lastSpoken?.voice && (
+                <span className="version-pill">
+                  {aacState.lastSpoken.voice.mood} · {aacState.lastSpoken.voice.intensity}
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Recent Utterances Strip */}
@@ -1671,24 +1716,36 @@ export const App: React.FC = () => {
               </div>
             ) : (
               <div className="utterance-chip-list">
-                {aacState.utteranceHistory.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    className="utterance-chip"
-                    style={{ cursor: 'pointer' }}
-                    onClick={() =>
-                      speakUtterance(u.speech, {
-                        rate: activeProfile.speechRate,
-                        pitch: activeProfile.speechPitch,
-                        voiceURI: config.selectedVoiceURI,
-                        voiceLocale: u.locale ?? config.languages.voiceLocale,
-                      })
-                    }
-                  >
-                    🔊 {u.speech}
-                  </button>
-                ))}
+                {aacState.utteranceHistory.map((u) => {
+                  const sourceL1 = config.l3Phrases.find(
+                    (p) => p.id === u.phraseId
+                  )?.l1Id;
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      data-block={
+                        u.isRepair
+                          ? 'signal-orange'
+                          : sourceL1
+                            ? getCategoryBlockKey(sourceL1)
+                            : 'neutral-plate'
+                      }
+                      className="utterance-chip"
+                      style={{ cursor: 'pointer' }}
+                      onClick={() =>
+                        speakUtterance(u.speech, {
+                          rate: activeProfile.speechRate,
+                          pitch: activeProfile.speechPitch,
+                          voiceURI: config.selectedVoiceURI,
+                          voiceLocale: u.locale ?? config.languages.voiceLocale,
+                        })
+                      }
+                    >
+                      🔊 {u.speech}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1758,6 +1815,7 @@ export const App: React.FC = () => {
               {section === 'settings' ? (
                 <SettingsHierarchyPanel
                   themeMode={config.themeMode}
+                  displayPrefs={config.displayPrefs}
                   scale15={scale15}
                   languages={config.languages}
                   aiSettings={config.aiSettings}
@@ -1773,6 +1831,9 @@ export const App: React.FC = () => {
                   repairPhrases={config.repairPhrases}
                   onSetThemeMode={(themeMode) =>
                     setConfig((prev) => ({ ...prev, themeMode }))
+                  }
+                  onSetDisplayPrefs={(displayPrefs) =>
+                    setConfig((prev) => ({ ...prev, displayPrefs }))
                   }
                   onSetScale15={setScale15}
                   onSetLanguages={(languages) =>

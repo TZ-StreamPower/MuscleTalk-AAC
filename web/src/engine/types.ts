@@ -2,7 +2,27 @@ export type AccentKey = 'terracotta' | 'mutedBlue' | 'sage' | 'stone';
 
 export type SemanticDot = 'amber' | 'emerald' | 'blue' | 'coral' | 'slate';
 
+export type SemanticBlockKey =
+  | 'signal-orange'
+  | 'steel-blue'
+  | 'emerald'
+  | 'ochre-brass'
+  | 'mist-teal'
+  | 'crimson-plum'
+  | 'warm-clay'
+  | 'indigo-navy'
+  | 'neutral-plate';
+
 export type ThemeMode = 'dark' | 'light';
+
+export type DisplayPresentation = 'SYMBOL_TEXT' | 'TEXT_ONLY' | 'SYMBOL_PRIORITY';
+
+export interface AccessibilityDisplayPrefs {
+  presentation: DisplayPresentation;
+  highContrast: boolean;
+  textScale: 1 | 1.15 | 1.3;
+  reducedMotion: boolean;
+}
 
 export type LocaleCode =
   | 'en'
@@ -405,6 +425,7 @@ export interface ScanTarget {
   speech?: string;
   levelTag?: string;
   semanticDot?: SemanticDot;
+  semanticBlock?: SemanticBlockKey;
   icon: IconId;
   accent?: AccentKey;
   isDock?: boolean;

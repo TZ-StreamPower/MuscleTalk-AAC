@@ -15,8 +15,10 @@ import {
 } from '../engine/i18n';
 import { getAvailableVoices, speakUtterance } from '../engine/speech';
 import {
+  AccessibilityDisplayPrefs,
   AiExtensionSettings,
   ControlMode,
+  DisplayPresentation,
   FollowUpItem,
   L1Category,
   L2Subcategory,
@@ -71,6 +73,7 @@ type CompanionSettingsGroup =
 
 interface SettingsHierarchyPanelProps {
   themeMode: ThemeMode;
+  displayPrefs?: AccessibilityDisplayPrefs;
   scale15: boolean;
   languages: LanguagePreferences;
   aiSettings?: AiExtensionSettings;
@@ -85,6 +88,7 @@ interface SettingsHierarchyPanelProps {
   phrases: L3Phrase[];
   repairPhrases: FollowUpItem[];
   onSetThemeMode: (mode: ThemeMode) => void;
+  onSetDisplayPrefs?: (prefs: AccessibilityDisplayPrefs) => void;
   onSetScale15: (scale15: boolean) => void;
   onSetLanguages: (langs: LanguagePreferences) => void;
   onSetAiSettings?: (next: AiExtensionSettings) => void;
@@ -113,6 +117,12 @@ const DEFAULT_BINDINGS_BY_MODE: Record<ControlMode, UserProfile['bindings']> = {
 
 export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
   themeMode,
+  displayPrefs = {
+    presentation: 'SYMBOL_TEXT',
+    highContrast: false,
+    textScale: 1,
+    reducedMotion: false,
+  },
   scale15,
   languages,
   aiSettings = DEFAULT_AI_SETTINGS,
@@ -127,6 +137,7 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
   phrases,
   repairPhrases,
   onSetThemeMode,
+  onSetDisplayPrefs,
   onSetScale15,
   onSetLanguages,
   onSetAiSettings,
@@ -300,6 +311,84 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
               >
                 1.0× (320×240)
               </button>
+            </div>
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Inclusive Pictogram Presentation</div>
+              <div className="hig-row-sub">
+                Symbol + Text, Text Only, or Symbol Priority (Apple HIG Inclusion)
+              </div>
+            </div>
+            <select
+              aria-label="Inclusive pictogram presentation"
+              className="select-input"
+              value={displayPrefs.presentation}
+              onChange={(e) =>
+                onSetDisplayPrefs?.({
+                  ...displayPrefs,
+                  presentation: e.target.value as DisplayPresentation,
+                })
+              }
+            >
+              <option value="SYMBOL_TEXT">Symbol + Text</option>
+              <option value="SYMBOL_PRIORITY">Symbol Priority</option>
+              <option value="TEXT_ONLY">Text Only</option>
+            </select>
+          </div>
+
+          <div className="hig-row">
+            <div>
+              <div className="hig-row-label">Text Scale &amp; WCAG High Contrast</div>
+              <div className="hig-row-sub">
+                Scales companion text ({Math.round(displayPrefs.textScale * 100)}%) and enables AAA high-contrast borders
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <select
+                aria-label="Companion text scale"
+                className="select-input"
+                value={String(displayPrefs.textScale)}
+                onChange={(e) =>
+                  onSetDisplayPrefs?.({
+                    ...displayPrefs,
+                    textScale: Number(e.target.value) as 1 | 1.15 | 1.3,
+                  })
+                }
+              >
+                <option value="1">100%</option>
+                <option value="1.15">115%</option>
+                <option value="1.3">130%</option>
+              </select>
+              <label style={{ fontSize: '0.78rem', display: 'flex', gap: 5, alignItems: 'center' }}>
+                <input
+                  type="checkbox"
+                  aria-label="High contrast mode"
+                  checked={displayPrefs.highContrast}
+                  onChange={(e) =>
+                    onSetDisplayPrefs?.({
+                      ...displayPrefs,
+                      highContrast: e.target.checked,
+                    })
+                  }
+                />
+                High Contrast
+              </label>
+              <label style={{ fontSize: '0.78rem', display: 'flex', gap: 5, alignItems: 'center' }}>
+                <input
+                  type="checkbox"
+                  aria-label="Reduced motion"
+                  checked={displayPrefs.reducedMotion}
+                  onChange={(e) =>
+                    onSetDisplayPrefs?.({
+                      ...displayPrefs,
+                      reducedMotion: e.target.checked,
+                    })
+                  }
+                />
+                Reduced Motion
+              </label>
             </div>
           </div>
         </div>

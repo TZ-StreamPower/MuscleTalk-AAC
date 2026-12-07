@@ -29,6 +29,7 @@ import {
   LocaleCode,
   PendingConfirmation,
   ScanTarget,
+  SemanticBlockKey,
   SemanticDot,
   SettingsGroupId,
   ThemeMode,
@@ -144,6 +145,41 @@ function accentToDot(accent?: AccentKey): SemanticDot {
   }
 }
 
+export function getCategoryBlockKey(
+  l1Id?: string,
+  fallbackAccent?: AccentKey
+): SemanticBlockKey {
+  switch (l1Id) {
+    case 'l1-quick-talk':
+      return 'signal-orange';
+    case 'l1-healthcare':
+      return 'steel-blue';
+    case 'l1-daily-needs':
+      return 'emerald';
+    case 'l1-positioning':
+      return 'ochre-brass';
+    case 'l1-rehab':
+      return 'mist-teal';
+    case 'l1-family-social':
+      return 'crimson-plum';
+    case 'l1-feelings':
+      return 'warm-clay';
+    case 'l1-leisure-life':
+      return 'indigo-navy';
+    default:
+      switch (fallbackAccent) {
+        case 'terracotta':
+          return 'signal-orange';
+        case 'mutedBlue':
+          return 'steel-blue';
+        case 'sage':
+          return 'emerald';
+        default:
+          return 'ochre-brass';
+      }
+  }
+}
+
 function getL1Accent(ctx: AacDataContext, l1Id: string): AccentKey {
   return ctx.l1Categories.find((c) => c.id === l1Id)?.accent ?? 'stone';
 }
@@ -186,6 +222,7 @@ function paginateIfGrid<T>(
     label: `More (${safePage + 1}/${totalPages})`,
     sublabel: 'Next page',
     semanticDot: 'slate',
+    semanticBlock: 'neutral-plate',
     icon: 'more',
     accent: 'stone',
     hasChevron: true,
@@ -482,6 +519,7 @@ export function getVisibleScanTargets(
           valueBadge: `${entry.count}`,
           levelTag: 'FAV',
           semanticDot: 'emerald',
+          semanticBlock: 'ochre-brass',
           icon: 'star',
           accent: 'sage',
           hasChevron: true,
@@ -495,6 +533,7 @@ export function getVisibleScanTargets(
           sublabel: tUi('settings.appearance', uiLoc),
           levelTag: 'SYS',
           semanticDot: 'slate',
+          semanticBlock: 'neutral-plate',
           icon: 'settings',
           accent: 'stone',
           hasChevron: true,
@@ -507,6 +546,7 @@ export function getVisibleScanTargets(
         sublabel: entry.cat.subtitle,
         levelTag: 'L1',
         semanticDot: accentToDot(entry.cat.accent),
+        semanticBlock: getCategoryBlockKey(entry.cat.id, entry.cat.accent),
         icon: entry.cat.icon,
         accent: entry.cat.accent,
         hasChevron: true,
@@ -559,6 +599,7 @@ export function getVisibleScanTargets(
       label: tUi(g.key, uiLoc),
       levelTag: 'SET',
       semanticDot: g.dot,
+      semanticBlock: 'neutral-plate',
       icon: g.icon,
       hasChevron: true,
       settingsGroupRef: g.id,
@@ -570,12 +611,16 @@ export function getVisibleScanTargets(
       uiLoc,
       langs
     );
-    targets = paginateIfGrid(items, state, ctx, (it) => it);
+    targets = paginateIfGrid(items, state, ctx, (it) => ({
+      ...it,
+      semanticBlock: it.semanticBlock ?? 'neutral-plate',
+    }));
   } else if (state.screen === 'L2_SUBCATEGORIES') {
     const subs = ctx.l2Subcategories
       .filter((s) => s.l1Id === state.activeL1Id)
       .map((s) => localizeL2(s, commLoc));
     const accent = getL1Accent(ctx, state.activeL1Id);
+    const semanticBlock = getCategoryBlockKey(state.activeL1Id, accent);
     targets = paginateIfGrid(subs, state, ctx, (sub) => ({
       kind: 'L2_ITEM',
       id: sub.id,
@@ -583,6 +628,7 @@ export function getVisibleScanTargets(
       sublabel: sub.subtitle ?? sub.label,
       levelTag: 'L2',
       semanticDot: accentToDot(accent),
+      semanticBlock,
       icon: sub.icon,
       accent,
       hasChevron: true,
@@ -628,6 +674,7 @@ export function getVisibleScanTargets(
           sublabel: entry.seed.label,
           levelTag: 'FRAG',
           semanticDot: entry.pinned ? 'emerald' : 'slate',
+          semanticBlock: entry.pinned ? 'emerald' : 'mist-teal',
           icon: entry.pinned ? 'check' : 'note',
           accent: entry.pinned ? 'sage' : 'stone',
           phraseRef: entry.seed,
@@ -646,6 +693,7 @@ export function getVisibleScanTargets(
               : entry.seed.label,
           levelTag: 'L4',
           semanticDot: 'blue',
+          semanticBlock: 'indigo-navy',
           icon: 'spark',
           accent: 'mutedBlue',
           hasChevron: true,
@@ -653,8 +701,9 @@ export function getVisibleScanTargets(
         };
       }
       const p = entry.phrase;
+      const phraseAccent = getL1Accent(ctx, p.l1Id);
       const accent =
-        state.screen === 'FAVOURITES_VIEW' ? 'sage' : getL1Accent(ctx, p.l1Id);
+        state.screen === 'FAVOURITES_VIEW' ? 'sage' : phraseAccent;
       return {
         kind: 'L3_ITEM',
         id: p.id,
@@ -663,6 +712,7 @@ export function getVisibleScanTargets(
         speech: p.speech,
         levelTag: 'L3',
         semanticDot: accentToDot(accent),
+        semanticBlock: getCategoryBlockKey(p.l1Id, phraseAccent),
         icon: p.icon,
         accent,
         phraseRef: p,
@@ -755,6 +805,10 @@ export function getVisibleScanTargets(
       pinnedCount: state.l4Fragments.length,
     });
 
+    const seedCategoryBlock = getCategoryBlockKey(
+      localizedSeed.l1Id,
+      getL1Accent(ctx, localizedSeed.l1Id)
+    );
     targets = paginateIfGrid(l4Items, state, ctx, (item) => {
       if (item.kind === 'PIN_FRAG') {
         const alreadyPinned = state.l4Fragments.includes(item.seed.id);
@@ -767,6 +821,7 @@ export function getVisibleScanTargets(
           sublabel: item.seed.label,
           levelTag: 'FRAG',
           semanticDot: alreadyPinned ? 'emerald' : 'slate',
+          semanticBlock: alreadyPinned ? 'emerald' : 'mist-teal',
           icon: alreadyPinned ? 'check' : 'note',
           accent: alreadyPinned ? 'sage' : 'stone',
           phraseRef: item.seed,
@@ -793,6 +848,7 @@ export function getVisibleScanTargets(
           valueBadge: modeLabel,
           levelTag: 'MODE',
           semanticDot: 'amber',
+          semanticBlock: 'ochre-brass',
           icon: 'compass',
           accent: 'terracotta',
         };
@@ -806,6 +862,7 @@ export function getVisibleScanTargets(
           speech: item.seed.speech,
           levelTag: 'L3',
           semanticDot: 'emerald',
+          semanticBlock: seedCategoryBlock,
           icon: item.seed.icon,
           accent: 'sage',
           phraseRef: state.activePhrase ?? item.seed,
@@ -820,6 +877,7 @@ export function getVisibleScanTargets(
           sublabel: state.l4Notice ?? localizedSeed.label,
           levelTag: 'ESC',
           semanticDot: 'slate',
+          semanticBlock: 'neutral-plate',
           icon: 'back',
           accent: 'stone',
           l4Slot: 'CANCELLED',
@@ -834,6 +892,7 @@ export function getVisibleScanTargets(
         speech: item.cand.speech,
         levelTag: 'L4',
         semanticDot: 'blue',
+        semanticBlock: seedCategoryBlock,
         icon: item.cand.icon,
         accent: 'mutedBlue',
         phraseRef: state.activePhrase ?? localizedSeed,
@@ -843,6 +902,7 @@ export function getVisibleScanTargets(
   } else if (state.screen === 'FOLLOWUP_VIEW' && state.activePhrase) {
     const seed = localizePhrase(state.activePhrase, commLoc);
     const accent = getL1Accent(ctx, seed.l1Id);
+    const followBlock = getCategoryBlockKey(seed.l1Id, accent);
     const aiEnabled = ctx.aiSettings?.enabled ?? true;
 
     type FollowEntry =
@@ -866,6 +926,7 @@ export function getVisibleScanTargets(
           speech: entry.fu.speech,
           levelTag: 'FU',
           semanticDot: accentToDot(accent),
+          semanticBlock: followBlock,
           icon: entry.fu.icon,
           accent,
         };
@@ -878,6 +939,7 @@ export function getVisibleScanTargets(
           sublabel: entry.seed.label,
           levelTag: 'L4',
           semanticDot: 'blue',
+          semanticBlock: 'indigo-navy',
           icon: 'spark',
           accent: 'mutedBlue',
           hasChevron: true,
@@ -890,6 +952,7 @@ export function getVisibleScanTargets(
         label: tUi('nav.sameTopic', uiLoc),
         levelTag: 'L3',
         semanticDot: 'slate',
+        semanticBlock: 'neutral-plate',
         icon: 'back',
         accent: 'stone',
       };
@@ -906,6 +969,7 @@ export function getVisibleScanTargets(
       speech: rp.speech,
       levelTag: 'REP',
       semanticDot: 'coral',
+      semanticBlock: 'signal-orange',
       icon: rp.icon,
       accent: 'terracotta',
     }));
