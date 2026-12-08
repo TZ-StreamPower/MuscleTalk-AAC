@@ -12,12 +12,12 @@ MtOfflineAudio::MtOfflineAudio()
       wavBuffer_(nullptr),
       wavBufferCap_(0) {}
 
-void MtOfflineAudio::begin() {
+void MtOfflineAudio::begin(bool muted) {
   auto spkCfg = M5.Speaker.config();
   spkCfg.sample_rate = 16000;
   M5.Speaker.config(spkCfg);
   M5.Speaker.begin();
-  M5.Speaker.setVolume(150);
+  setMuted(muted);
 
   littleFsMounted_ = LittleFS.begin(false);
   sdMounted_ = SD.begin(GPIO_NUM_4, SPI, 25000000);
@@ -27,6 +27,12 @@ void MtOfflineAudio::begin() {
       heap_caps_malloc(wavBufferCap_, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
 }
 
+void MtOfflineAudio::setMuted(bool muted) {
+  muted_ = muted;
+  M5.Speaker.setVolume(muted ? 0 : 150);
+  if (muted) stopPlayback();
+}
+
 void MtOfflineAudio::stopPlayback() {
   if (M5.Speaker.isEnabled()) {
     M5.Speaker.stop();
@@ -34,7 +40,7 @@ void MtOfflineAudio::stopPlayback() {
 }
 
 void MtOfflineAudio::playEarcon(MtEarcon earcon) {
-  if (!M5.Speaker.isEnabled()) return;
+  if (muted_ || !M5.Speaker.isEnabled()) return;
 
   switch (earcon) {
     case EARCON_NEXT:
@@ -64,6 +70,7 @@ bool MtOfflineAudio::speakPhraseClip(const char* phraseId,
                                      MtVoiceMood mood,
                                      MtVoiceIntensity intensity,
                                      MtVoiceId voiceId) {
+  if (muted_) return false;
   // Apply bounded hardware speaker volume for Soft / Normal / Strong (30%-100% of 255)
   const uint8_t vol = (intensity == INTENSITY_SOFT)
                           ? 105u

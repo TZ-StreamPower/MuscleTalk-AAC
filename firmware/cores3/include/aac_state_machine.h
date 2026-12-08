@@ -37,7 +37,8 @@ enum MtTargetKind : uint8_t {
   TGT_DOCK_QUICK = 16,
   TGT_DOCK_UNDO = 17,
   TGT_DOCK_REPAIR = 18,
-  TGT_DOCK_HOME = 19
+  TGT_DOCK_HOME = 19,
+  TGT_SETTINGS_GROUP
 };
 
 enum MtSettingItem : uint8_t {
@@ -48,8 +49,13 @@ enum MtSettingItem : uint8_t {
   SET_VOICE_ID = 4,
   SET_MOOD = 5,
   SET_INTENSITY = 6,
-  SET_VOICE_RESET = 7
+  SET_VOICE_RESET = 7,
+  SET_SILENT_MODE = 8,
+  SET_FONT, SET_PICTOGRAMS, SET_MOTION, SET_FOCUS, SET_SATURATION, SET_COLORS, SET_BENCH
 };
+
+enum MtSettingsGroup : uint8_t { APPEARANCE, ACCESSIBILITY, CATEGORIES, INTERACTION, VOICE, LAYOUT, GROUP_COUNT };
+enum MtAppearance : uint8_t { DARK, LIGHT, MONOCHROME, GREYSCALE, HIGH_CONTRAST, APPEARANCE_COUNT };
 
 enum MtVoiceId : uint8_t {
   VOICE_WILLOW = 0,
@@ -111,11 +117,21 @@ public:
   uint8_t profileIndex() const { return profileIndex_; }
   const MtProfilePreset& activeProfile() const { return MT_PROFILES[profileIndex_]; }
 
-  void toggleTheme() { darkTheme_ = !darkTheme_; }
-  bool isDarkTheme() const { return darkTheme_; }
-  const MtThemePalette& theme() const {
-    return darkTheme_ ? MT_THEME_DARK : MT_THEME_LIGHT;
-  }
+  void toggleTheme() { appearance_ = static_cast<MtAppearance>((appearance_ + 1) % APPEARANCE_COUNT); }
+  bool isDarkTheme() const { return appearance_ == DARK || appearance_ == HIGH_CONTRAST; }
+  const MtThemePalette& theme() const;
+  MtAppearance appearance() const { return appearance_; }
+  bool largeText() const { return largeText_; }
+  bool reducedMotion() const { return reducedMotion_; }
+  bool boldFocus() const { return boldFocus_; }
+  uint32_t categoryColor(uint16_t index) const;
+  bool categoryColors() const { return categoryColors_; }
+  bool pictograms() const { return pictograms_; }
+  // Persisted preferences (Silent Mode is stored separately). Unknown/legacy layout values (incl. removed Single) migrate to List.
+  uint64_t packSettings() const;
+  void restoreSettings(uint64_t packed);
+  void setSettingsListener(void (*cb)(uint64_t)) { onSettingsChanged_ = cb; }
+  void focusTargetAt(uint8_t index);
 
   void cycleLocale() {
     locale_ = static_cast<MtLangLocale>((locale_ + 1) % LANG_COUNT);
@@ -148,6 +164,11 @@ public:
   MtVoiceMood defaultMood() const { return defaultMood_; }
   MtVoiceIntensity defaultIntensity() const { return defaultIntensity_; }
   bool resetMoodAfterSpeech() const { return resetMoodAfterSpeech_; }
+  bool silentMode() const { return silentMode_; }
+  void initializeSilentMode(bool muted, void (*onChange)(bool)) {
+    silentMode_ = muted;
+    onSilentModeChanged_ = onChange;
+  }
   MtVoiceMood lastSpokenMood() const { return lastSpokenMood_; }
   MtVoiceIntensity lastSpokenIntensity() const { return lastSpokenIntensity_; }
   MtVoiceId voiceForLocale(MtLangLocale loc) const {
@@ -197,12 +218,22 @@ private:
 
   uint8_t profileIndex_;
   MtUiLayout layoutOverride_;
-  bool darkTheme_;
+  MtAppearance appearance_ = DARK;
+  MtSettingsGroup group_ = GROUP_COUNT;
+  bool largeText_ = true;
+  bool reducedMotion_ = true;
+  bool boldFocus_ = true;
+  bool categoryColors_ = true;
+  bool pictograms_ = true;
+  void (*onSettingsChanged_)(uint64_t) = nullptr;
+  uint8_t saturation_ = 1;
   MtLangLocale locale_;
   bool researchMode_;
   MtVoiceMood defaultMood_;
   MtVoiceIntensity defaultIntensity_;
   bool resetMoodAfterSpeech_;
+  bool silentMode_ = true;
+  void (*onSilentModeChanged_)(bool) = nullptr;
   MtVoiceMood sessionMood_;
   MtVoiceIntensity sessionIntensity_;
   bool hasSessionVoice_;

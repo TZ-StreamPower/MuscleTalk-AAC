@@ -141,7 +141,6 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
             }
           >
             <option value="CAROUSEL">Focus-Centred Carousel (Prev / Focus / Next)</option>
-            <option value="SINGLE_FOCUS">Single-Focus Large Card</option>
             <option value="GRID_2X2">2×2 Paged Choice Grid</option>
           </select>
         </label>

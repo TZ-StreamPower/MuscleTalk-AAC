@@ -99,7 +99,7 @@ void formatLowerFirstEn(char* dst, size_t dstCap, const char* src) {
 MtAacStateMachine::MtAacStateMachine()
     : profileIndex_(2 < MT_PROFILE_COUNT ? 2 : 0),
       layoutOverride_(LAYOUT_INDUSTRIAL_LIST),
-      darkTheme_(true),
+
       locale_(LANG_EN),
       researchMode_(false),
       defaultMood_(MOOD_NEUTRAL),
@@ -151,8 +151,68 @@ void MtAacStateMachine::setProfileIndex(uint8_t idx) {
   statusMsg_ = MT_PROFILES[profileIndex_].name;
 }
 
+namespace {
+const char* groupName(MtSettingsGroup group, MtLangLocale lang) {
+  static const char* en[] = {"Appearance","Accessibility","Color & Categories","Interaction","Voice","Layout"};
+  static const char* zh[] = {"外观","辅助功能","类别颜色","交互","语音","布局"};
+  return pick(lang,en[group],zh[group]);
+}
+}
+
+const MtThemePalette& MtAacStateMachine::theme() const {
+  static constexpr MtThemePalette mono = {0xffffff,0xffffff,0xffffff,0xffffff,0,0,0,0,0,0,0,0xffffff,0xffffff};
+  static constexpr MtThemePalette grey = {0xdedede,0xf8f8f8,0xffffff,0xeaeaea,0x888888,0x555555,0x111111,0x333333,0x444444,0x333333,0x111111,0xffffff,0xffffff};
+  static constexpr MtThemePalette contrast = {0,0,0,0,0xffffff,0xffffff,0xffffff,0xffffff,0xffffff,0xffff00,0xffff00,0,0};
+  switch (appearance_) {
+    case LIGHT: return MT_THEME_LIGHT;
+    case MONOCHROME: return mono;
+    case GREYSCALE: return grey;
+    case HIGH_CONTRAST: return contrast;
+    default: return MT_THEME_DARK;
+  }
+}
+
+uint32_t MtAacStateMachine::categoryColor(uint16_t index) const {
+  static constexpr uint32_t hues[] = {0xec784b,0x57aaf2,0x51bb70,0xe4ad36,0xad89eb,0xe47aa2,0x43b9af,0x9299ed};
+  if (appearance_ == MONOCHROME) return 0;
+  const uint32_t c = hues[index % 8];
+  const int r = c >> 16, g = (c >> 8) & 255, b = c & 255;
+  const int grey = (r * 30 + g * 59 + b * 11) / 100;
+  const int weight = appearance_ == GREYSCALE ? 0 : saturation_ == 0 ? 30 : saturation_ == 1 ? 72 : 100;
+  auto channel = [&](int v) { return grey + (v - grey) * weight / 100; };
+  return (channel(r) << 16) | (channel(g) << 8) | channel(b);
+}
+
+uint64_t MtAacStateMachine::packSettings() const {
+  const uint64_t lay = layoutOverride_ == LAYOUT_CAROUSEL ? 1 : layoutOverride_ == LAYOUT_GRID_2X2 ? 2 : 0;
+  return 1ull | (uint64_t(appearance_) << 4) | (lay << 8) | (uint64_t(locale_) << 10) |
+         (uint64_t(largeText_) << 12) | (uint64_t(reducedMotion_) << 13) | (uint64_t(boldFocus_) << 14) |
+         (uint64_t(categoryColors_) << 15) | (uint64_t(pictograms_) << 16) | (uint64_t(saturation_) << 17) |
+         (uint64_t(resetMoodAfterSpeech_) << 19) | (uint64_t(profileIndex_) << 20) |
+         (uint64_t(defaultMood_) << 24) | (uint64_t(defaultIntensity_) << 28) |
+         (uint64_t(enVoiceId_) << 32) | (uint64_t(zhVoiceId_) << 36);
+}
+
+void MtAacStateMachine::restoreSettings(uint64_t p) {
+  if ((p & 15) != 1) return;  // unknown format: keep accessible defaults
+  auto f = [&](int shift, int bits) { return static_cast<uint8_t>((p >> shift) & ((1u << bits) - 1)); };
+  appearance_ = f(4,4) < APPEARANCE_COUNT ? static_cast<MtAppearance>(f(4,4)) : DARK;
+  layoutOverride_ = f(8,2) == 1 ? LAYOUT_CAROUSEL : f(8,2) == 2 ? LAYOUT_GRID_2X2 : LAYOUT_INDUSTRIAL_LIST;
+  locale_ = f(10,2) < LANG_COUNT ? static_cast<MtLangLocale>(f(10,2)) : LANG_EN;
+  largeText_ = f(12,1); reducedMotion_ = f(13,1); boldFocus_ = f(14,1);
+  categoryColors_ = f(15,1); pictograms_ = f(16,1);
+  saturation_ = f(17,2) < 3 ? f(17,2) : 1;
+  resetMoodAfterSpeech_ = f(19,1);
+  if (f(20,4) < MT_PROFILE_COUNT) profileIndex_ = f(20,4);
+  if (f(24,4) < MOOD_COUNT) defaultMood_ = static_cast<MtVoiceMood>(f(24,4));
+  if (f(28,4) < INTENSITY_COUNT) defaultIntensity_ = static_cast<MtVoiceIntensity>(f(28,4));
+  if (f(32,4) < VOICE_COUNT) enVoiceId_ = static_cast<MtVoiceId>(f(32,4));
+  if (f(36,4) < VOICE_COUNT) zhVoiceId_ = static_cast<MtVoiceId>(f(36,4));
+}
+
 void MtAacStateMachine::cycleLayout() {
-  layoutOverride_ = static_cast<MtUiLayout>((layoutOverride_ + 1) % LAYOUT_COUNT);
+  layoutOverride_ = layoutOverride_ == LAYOUT_INDUSTRIAL_LIST ? LAYOUT_CAROUSEL :
+                    layoutOverride_ == LAYOUT_CAROUSEL ? LAYOUT_GRID_2X2 : LAYOUT_INDUSTRIAL_LIST;
   pageIndex_ = 0;
   focusIndex_ = 0;
 }
@@ -389,7 +449,7 @@ const char* MtAacStateMachine::screenTitle() const {
     case SCR_REPAIR_VIEW:
       return pick(locale_, "Repair", "沟通澄清");
     case SCR_SETTINGS:
-      return pick(locale_, "Settings", "系统设置");
+      return group_ == GROUP_COUNT ? pick(locale_, "Settings", "系统设置") : groupName(group_, locale_);
   }
   return "MuscleTalk";
 }
@@ -442,51 +502,54 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
                  ACCENT_STONE,
                  false});
   } else if (screen_ == SCR_SETTINGS) {
-    const char* themeVal = darkTheme_
-                               ? pick(locale_, "Graphite", "石墨黑")
-                               : pick(locale_, "Ceramic", "陶瓷白");
-    const char* layoutVal =
-        (layoutOverride_ == LAYOUT_INDUSTRIAL_LIST)
-            ? pick(locale_, "List", "列表")
-            : (layoutOverride_ == LAYOUT_CAROUSEL)
-                  ? pick(locale_, "Carousel", "轮播")
-                  : (layoutOverride_ == LAYOUT_SINGLE_FOCUS)
-                        ? pick(locale_, "Single", "单卡")
-                        : pick(locale_, "Grid", "宫格");
-    const char* langVal = (locale_ == LANG_ZH_HANS) ? "简体中文" : "English";
-    const char* modeVal =
-        (activeProfile().controlMode == MODE_BINARY_SCAN)
-            ? "SCAN"
-            : (activeProfile().controlMode == MODE_TWO_COMMAND) ? "2-CMD" : "DIR";
-
-    pushContent({TGT_SETTING_ACTION, SET_THEME, "set-theme",
-                 pick(locale_, "Appearance", "界面主题"), nullptr, themeVal,
-                 nullptr, "UI", ICON_SUN, ACCENT_TERRACOTTA, false});
-    pushContent({TGT_SETTING_ACTION, SET_LAYOUT, "set-layout",
-                 pick(locale_, "Layout", "屏幕布局"), nullptr, layoutVal,
-                 nullptr, "UI", ICON_NOTE, ACCENT_MUTED_BLUE, false});
-    pushContent({TGT_SETTING_ACTION, SET_LANG, "set-lang",
-                 pick(locale_, "Language", "语言切换"), nullptr, langVal,
-                 nullptr, "I18N", ICON_COMPASS, ACCENT_SAGE, false});
-    pushContent({TGT_SETTING_ACTION, SET_PROFILE, "set-mode",
-                 pick(locale_, "Input Mode", "控制模式"), nullptr, modeVal,
-                 nullptr, "MODE", ICON_SENSOR, ACCENT_MUTED_BLUE, false});
-    pushContent({TGT_SETTING_ACTION, SET_VOICE_ID, "set-voice-id",
-                 pick(locale_, "Kokoro Voice", "Kokoro 音色"), nullptr,
-                 voiceLabel(activeVoiceId()), nullptr, "TTS", ICON_SPEECH,
-                 ACCENT_SAGE, false});
-    pushContent({TGT_SETTING_ACTION, SET_MOOD, "set-voice-mood",
-                 pick(locale_, "Default Mood", "默认语气"), nullptr,
-                 moodLabel(defaultMood_), nullptr, "MOOD", ICON_HEART,
-                 ACCENT_SAGE, false});
-    pushContent({TGT_SETTING_ACTION, SET_INTENSITY, "set-voice-intensity",
-                 pick(locale_, "Vocal Intensity", "声音强度"), nullptr,
-                 intensityLabel(defaultIntensity_), nullptr, "VOL", ICON_EAR,
-                 ACCENT_MUTED_BLUE, false});
-    pushContent({TGT_SETTING_ACTION, SET_VOICE_RESET, "set-voice-reset",
-                 pick(locale_, "Reset Mood", "播报后复位"), nullptr,
-                 resetMoodAfterSpeech_ ? "ON" : "OFF", nullptr, "SAFE",
-                 ICON_UNDO, ACCENT_STONE, false});
+    auto label = [&](const char* en, const char* zh) { return pick(locale_, en, zh); };
+    auto onOff = [&](bool on) { return on ? label("On","开") : label("Off","关"); };
+    auto option = [&](MtSettingItem key, const char* en, const char* zh, const char* value) {
+      pushContent({TGT_SETTING_ACTION,key,nullptr,label(en,zh),nullptr,value,nullptr,"SYS",ICON_SETTINGS,ACCENT_STONE,false});
+    };
+    switch (group_) {
+      case GROUP_COUNT:
+        for (uint8_t i = 0; i < GROUP_COUNT; ++i) {
+          pushContent({TGT_SETTINGS_GROUP,i,nullptr,groupName(static_cast<MtSettingsGroup>(i),locale_),
+                       nullptr,nullptr,nullptr,"SYS",ICON_SETTINGS,ACCENT_STONE,false});
+        }
+        break;
+      case APPEARANCE: {
+        static const char* en[] = {"Dark","Light","Monochrome","Greyscale","High Contrast"};
+        static const char* zh[] = {"深色","浅色","黑白","灰度","高对比度"};
+        option(SET_THEME,"Theme","主题",label(en[appearance_],zh[appearance_]));
+        option(SET_LANG,"Language","语言",label("English","简体中文"));
+        break;
+      }
+      case ACCESSIBILITY:
+        option(SET_FONT,"Text size","字号",largeText_ ? label("Large","大") : label("Standard","标准"));
+        option(SET_PICTOGRAMS,"Pictograms","图标",onOff(pictograms_));
+        option(SET_MOTION,"Reduced motion","减少动态效果",onOff(reducedMotion_));
+        option(SET_FOCUS,"Bold focus","加粗焦点",onOff(boldFocus_));
+        break;
+      case CATEGORIES:
+        option(SET_COLORS,"Category colors","类别颜色",onOff(categoryColors_));
+        option(SET_SATURATION,"Color vividness","色彩饱和度",saturation_ == 0 ? label("Muted","柔和") :
+               saturation_ == 1 ? label("Standard","标准") : label("Vivid","鲜艳"));
+        break;
+      case INTERACTION:
+        option(SET_PROFILE,"Input mode","输入模式",activeProfile().controlMode == MODE_BINARY_SCAN ?
+               label("Auto scan","自动扫描") : activeProfile().controlMode == MODE_TWO_COMMAND ?
+               label("Two commands","双指令") : label("Directional","方向控制"));
+        option(SET_BENCH,"Research mode","研究模式",onOff(researchMode_));
+        break;
+      case VOICE:
+        option(SET_SILENT_MODE,"Silent Mode","静音模式",onOff(silentMode_));
+        option(SET_VOICE_ID,"Voice","音色",voiceLabel(activeVoiceId()));
+        option(SET_MOOD,"Default mood","默认语气",moodLabel(defaultMood_));
+        option(SET_INTENSITY,"Intensity","声音强度",intensityLabel(defaultIntensity_));
+        option(SET_VOICE_RESET,"Reset mood","播报后复位",onOff(resetMoodAfterSpeech_));
+        break;
+      case LAYOUT:
+        option(SET_LAYOUT,"Layout","布局",layoutOverride_ == LAYOUT_CAROUSEL ? label("Carousel","轮播") :
+               layoutOverride_ == LAYOUT_GRID_2X2 ? label("Grid","宫格") : label("List","列表"));
+        break;
+    }
   } else if (screen_ == SCR_L2_SUBCATEGORIES) {
     const uint16_t safeL1 = static_cast<uint16_t>(activeL1Idx_ % MT_L1_COUNT);
     const MtAccent acc = MT_L1_CATEGORIES[safeL1].accent;
@@ -792,7 +855,7 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
   }
 
   size_t n = 0;
-  if (layoutOverride_ == LAYOUT_GRID_2X2 && contentCount > 4) {
+  if (screen_ != SCR_SETTINGS && layoutOverride_ == LAYOUT_GRID_2X2 && contentCount > 4) {
     const size_t totalPages = (contentCount + 2) / 3;
     const size_t pg = pageIndex_ % totalPages;
     const size_t start = pg * 3;
@@ -919,6 +982,15 @@ const char* MtAacStateMachine::selectFocused() {
   return activateTarget(targets[focusIndex_ % count]);
 }
 
+void MtAacStateMachine::focusTargetAt(uint8_t index) {
+  if (confirmPending_ || pausedDisconnected_) return;
+  MtScanTarget targets[MAX_TARGETS];
+  const size_t count = buildTargets(targets);
+  if (index >= count) return;
+  focusIndex_ = index;
+  syncFocusedPhrase(targets,count,index);
+}
+
 const char* MtAacStateMachine::activateTargetAt(uint8_t targetIdx) {
   if (confirmPending_) return nullptr;
 
@@ -1035,8 +1107,29 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
       openSettings();
       return nullptr;
 
+    case TGT_SETTINGS_GROUP:
+      group_ = static_cast<MtSettingsGroup>(tgt.refIndex);
+      focusIndex_ = pageIndex_ = 0;
+      return nullptr;
     case TGT_SETTING_ACTION:
-      if (tgt.refIndex == SET_THEME) {
+      if (tgt.refIndex == SET_SILENT_MODE) {
+        silentMode_ = !silentMode_;
+        if (onSilentModeChanged_) onSilentModeChanged_(silentMode_);
+      } else if (tgt.refIndex == SET_FONT) {
+        largeText_ = !largeText_;
+      } else if (tgt.refIndex == SET_PICTOGRAMS) {
+        pictograms_ = !pictograms_;
+      } else if (tgt.refIndex == SET_MOTION) {
+        reducedMotion_ = !reducedMotion_;
+      } else if (tgt.refIndex == SET_FOCUS) {
+        boldFocus_ = !boldFocus_;
+      } else if (tgt.refIndex == SET_COLORS) {
+        categoryColors_ = !categoryColors_;
+      } else if (tgt.refIndex == SET_BENCH) {
+        researchMode_ = !researchMode_;
+      } else if (tgt.refIndex == SET_SATURATION) {
+        saturation_ = (saturation_ + 1) % 3;
+      } else if (tgt.refIndex == SET_THEME) {
         toggleTheme();
       } else if (tgt.refIndex == SET_LAYOUT) {
         cycleLayout();
@@ -1054,6 +1147,7 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
       } else if (tgt.refIndex == SET_VOICE_RESET) {
         resetMoodAfterSpeech_ = !resetMoodAfterSpeech_;
       }
+      if (tgt.refIndex != SET_SILENT_MODE && onSettingsChanged_) onSettingsChanged_(packSettings());
       return nullptr;
 
     case TGT_L4_OPEN:
@@ -1197,6 +1291,14 @@ void MtAacStateMachine::goBack() {
       screen_ = SCR_L2_SUBCATEGORIES;
       break;
     case SCR_SETTINGS:
+      if (group_ != GROUP_COUNT) {
+        focusIndex_ = group_;
+        group_ = GROUP_COUNT;
+        pageIndex_ = 0;
+        return;
+      }
+      screen_ = SCR_L1_CATEGORIES;
+      break;
     case SCR_L2_SUBCATEGORIES:
     case SCR_FAVOURITES_VIEW:
     case SCR_L1_CATEGORIES:
@@ -1249,6 +1351,7 @@ void MtAacStateMachine::openRepair() {
 void MtAacStateMachine::openSettings() {
   confirmPending_ = false;
   screen_ = SCR_SETTINGS;
+  group_ = GROUP_COUNT;
   pageIndex_ = 0;
   focusIndex_ = 0;
 }

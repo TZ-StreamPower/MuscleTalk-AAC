@@ -314,7 +314,6 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
             >
               <option value="INDUSTRIAL_LIST">Industrial List (Default)</option>
               <option value="CAROUSEL">Carousel (Prev / Focus / Next)</option>
-              <option value="SINGLE_FOCUS">Single Focus Card</option>
               <option value="GRID_2X2">2×2 Paged Grid</option>
             </select>
           </div>

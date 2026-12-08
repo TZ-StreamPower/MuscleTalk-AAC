@@ -18,7 +18,8 @@ public:
 
   MtOfflineAudio();
 
-  void begin();
+  void begin(bool muted);
+  void setMuted(bool muted);
   void playEarcon(MtEarcon earcon);
   void stopPlayback();
   bool speakPhraseClip(const char* phraseId,
@@ -30,6 +31,7 @@ public:
   bool hasStorageMounted() const { return sdMounted_ || littleFsMounted_; }
 
 private:
+  bool muted_ = true;
   bool sdMounted_;
   bool littleFsMounted_;
   uint8_t* wavBuffer_;

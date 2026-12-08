@@ -247,7 +247,63 @@ static void testL1ToL4AndResearchConfirmationLock() {
   assert(smV51.voiceForLocale(LANG_ZH_HANS) == VOICE_NOVA);
 }
 
+void testNativeSettings() {
+  MtAacStateMachine sm;
+  MtScanTarget targets[MtAacStateMachine::MAX_TARGETS];
+  assert(sm.largeText() && sm.boldFocus() && sm.reducedMotion());
+  assert(sm.silentMode() && sm.categoryColors());
+  sm.openSettings();
+  const size_t rootCount = sm.buildTargets(targets);
+  assert(rootCount == GROUP_COUNT + MtAacStateMachine::MAX_DOCK_SLOTS);
+  sm.focusTargetAt(ACCESSIBILITY);
+  sm.selectFocused();
+  assert(strcmp(sm.screenTitle(), "Accessibility") == 0);
+  sm.activateTargetAt(0);
+  sm.activateTargetAt(1);
+  sm.activateTargetAt(2);
+  sm.activateTargetAt(3);
+  assert(!sm.largeText() && !sm.pictograms() && !sm.reducedMotion() && !sm.boldFocus());
+  const uint64_t packed = sm.packSettings();
+  MtAacStateMachine restored;
+  restored.restoreSettings(packed);
+  assert(!restored.largeText() && !restored.boldFocus() && restored.silentMode());
+  restored.restoreSettings(packed & ~(3ull << 8) | (2ull << 8));  // grid code survives
+  assert(restored.activeLayout() == LAYOUT_GRID_2X2);
+  restored.restoreSettings(0xdeadbeef00000000ull);  // unknown format ignored
+  assert(restored.activeLayout() == LAYOUT_GRID_2X2);
+  sm.goBack();
+  assert(sm.focusIndex() == ACCESSIBILITY);
+  sm.activateTargetAt(LAYOUT);
+  for (MtUiLayout expected : {LAYOUT_CAROUSEL, LAYOUT_GRID_2X2, LAYOUT_INDUSTRIAL_LIST}) {
+    sm.activateTargetAt(0);
+    assert(sm.activeLayout() == expected);
+    sm.goBack();
+    assert(sm.buildTargets(targets) == rootCount);
+    sm.activateTargetAt(LAYOUT);
+  }
+  sm.goBack();
+  sm.activateTargetAt(APPEARANCE);
+  for (MtAppearance expected : {LIGHT, MONOCHROME, GREYSCALE, HIGH_CONTRAST, DARK}) {
+    sm.activateTargetAt(0);
+    assert(sm.appearance() == expected);
+    assert(sm.theme().ink != sm.theme().row);
+    assert(sm.theme().focusInk != sm.theme().focusBg);
+  }
+  sm.goBack();
+  sm.activateTargetAt(VOICE);
+  sm.activateTargetAt(0);
+  assert(!sm.silentMode());
+  sm.activateTargetAt(0);
+  sm.activateTargetAt(2);
+  sm.activateTargetAt(3);
+  assert(sm.silentMode());
+  sm.goBack();
+  sm.goBack();
+  assert(sm.screen() == SCR_L1_CATEGORIES);
+}
+
 int main() {
+  testNativeSettings();
   testMissingConfidenceAndExperimentalGuardrails();
   testReconnectRearming();
   testL1ToL4AndResearchConfirmationLock();

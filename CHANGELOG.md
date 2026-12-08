@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Branch `hardware/cores3-first-test` (CoreS3 accessibility refinement)
+
+- **CoreS3 native Settings hub**: grouped Appearance (Dark/Light/Monochrome/Greyscale/High Contrast), Accessibility (large bilingual text, pictograms, reduced motion, bold focus), Category colours & vividness, Interaction, Voice (persistent Silent Mode, ON by default) and Layout. Preferences persist in NVS (`ui` key; Silent Mode in `silent`).
+- **Layouts**: List, Carousel and Grid retained; Single removed. Unknown/legacy persisted layouts (including Single) migrate to List on both firmware and Web (`loadPersistedConfig`).
+- **Rendering**: full-surface semantic colour blocks on L1–L3 with luminance-based accessible foregrounds, 28/40 px line pictograms drawn natively, and a black/white double-ring focus indicator independent of block colour.
+- Web Simulator: Single layout hidden from controls/cycling; type retained for config-import compatibility.
+- Note: native C++17 tests were extended (`testNativeSettings`) but could not be executed locally (no host compiler); CI runs them.
+
 ## `v0.5.2` — Branch `feature/v0.5.2-expressive-intelligence`
 
 Refines LLM and expressive speech integration across Web and native CoreS3 firmware while keeping all baseline L1–L3 AAC offline, preserving `main` and all historical tags (`v0.1.0`–`v0.5.1`).

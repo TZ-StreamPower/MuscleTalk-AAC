@@ -159,7 +159,9 @@ function loadPersistedConfig(): PersistedConfig {
         ...(parsed.aiSettings ?? {}),
       },
       activeProfileId: parsed.activeProfileId ?? rawProfiles[0].id,
-      profiles: parsed.profiles,
+      profiles: parsed.profiles.map((p) =>
+        p.uiLayout === 'SINGLE_FOCUS' ? { ...p, uiLayout: 'INDUSTRIAL_LIST' as const } : p
+      ),
       l1Categories: parsed.l1Categories,
       l2Subcategories: parsed.l2Subcategories,
       l3Phrases: parsed.l3Phrases,
@@ -311,7 +313,6 @@ export const App: React.FC = () => {
           const layouts: UiLayout[] = [
             'INDUSTRIAL_LIST',
             'CAROUSEL',
-            'SINGLE_FOCUS',
             'GRID_2X2',
           ];
           return updateProf({ uiLayout: cycleInArray(layouts, prof.uiLayout) });
@@ -1556,15 +1557,6 @@ export const App: React.FC = () => {
                   onClick={() => handleSetLayout('CAROUSEL')}
                 >
                   {tUi('layout.carousel', uiLoc)}
-                </button>
-                <button
-                  type="button"
-                  className={`seg-btn ${
-                    activeProfile.uiLayout === 'SINGLE_FOCUS' ? 'active' : ''
-                  }`}
-                  onClick={() => handleSetLayout('SINGLE_FOCUS')}
-                >
-                  {tUi('layout.single', uiLoc)}
                 </button>
                 <button
                   type="button"
