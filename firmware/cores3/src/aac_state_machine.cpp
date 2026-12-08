@@ -98,7 +98,7 @@ void formatLowerFirstEn(char* dst, size_t dstCap, const char* src) {
 
 MtAacStateMachine::MtAacStateMachine()
     : profileIndex_(2 < MT_PROFILE_COUNT ? 2 : 0),
-      layoutOverride_(LAYOUT_INDUSTRIAL_LIST),
+      layoutOverride_(LAYOUT_CAROUSEL),
 
       locale_(LANG_EN),
       researchMode_(false),
@@ -185,7 +185,8 @@ uint32_t MtAacStateMachine::categoryColor(uint16_t index) const {
 }
 
 uint64_t MtAacStateMachine::packSettings() const {
-  const uint64_t lay = layoutOverride_ == LAYOUT_CAROUSEL ? 1 : layoutOverride_ == LAYOUT_GRID_2X2 ? 2 : 0;
+  // v0.5.5 encoding: 0 = Carousel (default), 1 = List, 2 = Grid
+  const uint64_t lay = layoutOverride_ == LAYOUT_INDUSTRIAL_LIST ? 1 : layoutOverride_ == LAYOUT_GRID_2X2 ? 2 : 0;
   return 1ull | (uint64_t(appearance_) << 4) | (lay << 8) | (uint64_t(locale_) << 10) |
          (uint64_t(largeText_) << 12) | (uint64_t(reducedMotion_) << 13) | (uint64_t(boldFocus_) << 14) |
          (uint64_t(categoryColors_) << 15) | (uint64_t(pictograms_) << 16) | (uint64_t(saturation_) << 17) |
@@ -198,7 +199,7 @@ void MtAacStateMachine::restoreSettings(uint64_t p) {
   if ((p & 15) != 1) return;  // unknown format: keep accessible defaults
   auto f = [&](int shift, int bits) { return static_cast<uint8_t>((p >> shift) & ((1u << bits) - 1)); };
   appearance_ = f(4,4) < APPEARANCE_COUNT ? static_cast<MtAppearance>(f(4,4)) : DARK;
-  layoutOverride_ = f(8,2) == 1 ? LAYOUT_CAROUSEL : f(8,2) == 2 ? LAYOUT_GRID_2X2 : LAYOUT_INDUSTRIAL_LIST;
+  layoutOverride_ = f(8,2) == 1 ? LAYOUT_INDUSTRIAL_LIST : f(8,2) == 2 ? LAYOUT_GRID_2X2 : LAYOUT_CAROUSEL;
   locale_ = f(10,2) < LANG_COUNT ? static_cast<MtLangLocale>(f(10,2)) : LANG_EN;
   largeText_ = f(12,1); reducedMotion_ = f(13,1); boldFocus_ = f(14,1);
   categoryColors_ = f(15,1); pictograms_ = f(16,1);

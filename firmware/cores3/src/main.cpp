@@ -337,49 +337,50 @@ void renderScreen(uint32_t nowMs) {
     const MtUiLayout layout = g_aac.activeLayout();
     if (cards && layout == LAYOUT_CAROUSEL) {
       const size_t prev = (current + cards - 1) % cards, next = (current + 1) % cards;
-      peekCard(targets[prev],8,50,56,132,false);
-      heroCard(targets[current],current,current,cards,71,39,178,154,current==focus);
-      peekCard(targets[next],256,50,56,132,true);
+      peekCard(targets[prev],8,48,56,132,false);
+      heroCard(targets[current],current,current,cards,71,33,178,156,current==focus);
+      peekCard(targets[next],256,48,56,132,true);
     } else if (cards && layout == LAYOUT_GRID_2X2) {
       for (size_t i=0;i<cards && i<4;++i)
-        gridCard(targets[i],i,8+(i%2)*155,33+(i/2)*86,149,79,focus==i);
+        gridCard(targets[i],i,8+(i%2)*155,31+(i/2)*80,149,74,focus==i);
     } else if (cards) {
       size_t start = cards > 4 ? (current > 0 ? current - 1 : 0) : 0;
       if (cards > 4 && start > cards - 4) start = cards - 4;
       const int w = cards > 4 ? 270 : 304;
       for (size_t i=start;i<cards && i<start+4;++i)
-        listRow(targets[i],i,8,32+int(i-start)*43,w,38,focus==i);
+        listRow(targets[i],i,8,31+int(i-start)*40,w,36,focus==i);
       if (cards > 4) {  // touch scrolling (scan/button focus follows automatically)
         const Tile n = neutralTile();
         for (int d=0;d<2;++d) {
-          const int by = d ? 118 : 32;
-          tileBase(n,282,by,30,d ? 81 : 75,8,false);
-          const int cy = by + (d ? 40 : 37);
+          const int by = d ? 110 : 31;
+          tileBase(n,282,by,30,d ? 76 : 74,8,false);
+          const int cy = by + (d ? 38 : 37);
           for (int i=0;i<2;++i) {
             g_canvas.drawLine(291+i,cy+(d?-3:3),297+i,cy+(d?3:-3),n.ink);
             g_canvas.drawLine(297+i,cy+(d?3:-3),303+i,cy+(d?-3:3),n.ink);
           }
-          hit(282,by,30,d?81:75,TOUCH_FOCUS,d ? (current+4 < cards ? current+4 : 0) : (current >= 4 ? current-4 : (cards-1)/4*4));
+          hit(282,by,30,d?76:74,TOUCH_FOCUS,d ? (current+4 < cards ? current+4 : 0) : (current >= 4 ? current-4 : (cards-1)/4*4));
         }
       }
     }
 
-    // Persistent dock (34px)
-    g_canvas.fillRect(0,206,320,34,t.surface);
-    g_canvas.drawFastHLine(0,206,320,t.border);
+    // Actions bar (44px): essential phrases, Undo, Repair, Back, Home. Icon over label, large hit areas.
+    g_canvas.fillRect(0,195,320,45,t.surface);
+    g_canvas.drawFastHLine(0,195,320,t.border);
     const size_t dock = count-cards;
     for (size_t i=0;i<dock;++i) {
       const size_t idx = cards+i;
-      const int x = 7 + int(i)*(306-8*0)/int(dock), w = 306/int(dock) - 4;
+      const int slot = 312/int(dock), x = 4 + int(i)*slot + 2, w = slot - 4;
       const bool f = idx == focus;
-      g_canvas.fillRoundRect(x,209,w,28,6,f ? t.focusBg : mix(t.surface,t.ink,6));
-      g_canvas.drawRoundRect(x,209,w,28,6,f ? t.focusBorder : t.border);
-      if (f) g_canvas.drawRoundRect(x+1,209+1,w-2,26,5,t.focusBorder);
-      const uint32_t ink = f ? t.focusInk : t.inkSecondary;
-      int lx = x + 3;
-      if (g_aac.pictograms()) { drawIcon(targets[idx].icon,x+3,209+6,16,f ? t.focusBg : mix(t.surface,t.ink,6),ink); lx += 18; }
-      textBox(targets[idx].label,lx,210,x+w-lx-2,26,ink,false,false);
-      hit(x,206,w+4,34,TOUCH_TARGET,idx);
+      const uint32_t bg = f ? t.focusBg : mix(t.surface,t.ink,6);
+      g_canvas.fillRoundRect(x,198,w,39,8,bg);
+      g_canvas.drawRoundRect(x,198,w,39,8,f ? t.focusBorder : t.border);
+      if (f) { g_canvas.drawRoundRect(x+1,199,w-2,37,7,t.focusBorder); g_canvas.drawRoundRect(x+2,200,w-4,35,6,t.focusBorder); }
+      const uint32_t ink = f ? t.focusInk : t.ink;
+      int ty = 200;
+      if (g_aac.pictograms()) { drawIcon(targets[idx].icon,x+(w-16)/2,200,16,bg,ink); ty = 217; }
+      textBox(targets[idx].label,x+1,ty,w-2,ty == 200 ? 35 : 18,ink,false,true);
+      hit(x-2,195,w+4,45,TOUCH_TARGET,idx);
     }
   }
   if (g_aac.isPausedDisconnected()) {
@@ -425,6 +426,11 @@ void dispatchPacket(const MtInputPacket& pkt, uint32_t nowMs) {
     g_audio.playEarcon(EARCON_NEXT);
   } else if (res.command == CMD_PREVIOUS) {
     g_aac.stepPrevious();
+    g_lastAutoScanTickMs = nowMs;
+    g_haptics.trigger(HAPTIC_TICK);
+    g_audio.playEarcon(EARCON_PREV);
+  } else if (res.command == CMD_BACK) {
+    g_aac.goBack();
     g_lastAutoScanTickMs = nowMs;
     g_haptics.trigger(HAPTIC_TICK);
     g_audio.playEarcon(EARCON_PREV);
@@ -481,9 +487,9 @@ void setup() {
   });
   if (prefsReady) {
     // Migration: layouts persisted before Single was removed (or unknown formats) fall back to List.
-    g_aac.restoreSettings(g_preferences.getULong64("ui", 0));
+    g_aac.restoreSettings(g_preferences.getULong64("ui2", 0));
     g_aac.setSettingsListener([](uint64_t packed) {
-      if (g_preferences.putULong64("ui", packed) != sizeof(uint64_t))
+      if (g_preferences.putULong64("ui2", packed) != sizeof(uint64_t))
         Serial.println("[SETTINGS] Could not save preferences");
     });
   }

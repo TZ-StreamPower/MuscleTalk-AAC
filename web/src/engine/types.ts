@@ -61,7 +61,7 @@ export type MuscleSignal =
 
 export type CanonicalSignal = 'REST' | 'OPEN' | 'CLENCH' | 'SWITCH' | 'LEFT' | 'RIGHT';
 
-export type NavCommand = 'IDLE' | 'SELECT' | 'NEXT' | 'PREVIOUS';
+export type NavCommand = 'IDLE' | 'SELECT' | 'NEXT' | 'PREVIOUS' | 'BACK';
 
 export type ControlMode = 'BINARY_SCAN' | 'TWO_COMMAND' | 'DIRECTIONAL';
 

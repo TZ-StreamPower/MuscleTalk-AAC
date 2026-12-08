@@ -50,6 +50,7 @@
     "bindings": {
       "CLENCH": "SELECT",
       "CLOSE": "SELECT",
+      "OPEN": "BACK",
       "LEFT": "PREVIOUS",
       "RIGHT": "NEXT",
       "REST": "IDLE"

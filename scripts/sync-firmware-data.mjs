@@ -70,6 +70,7 @@ const cmdMap = {
   SELECT: 'CMD_SELECT',
   NEXT: 'CMD_NEXT',
   PREVIOUS: 'CMD_PREVIOUS',
+  BACK: 'CMD_BACK',
 };
 
 const signalKeys = ['REST', 'OPEN', 'CLENCH', 'SWITCH', 'LEFT', 'RIGHT'];
@@ -154,7 +155,8 @@ lines.push('  CMD_NONE = 0,');
 lines.push('  CMD_IDLE = 1,');
 lines.push('  CMD_SELECT = 2,');
 lines.push('  CMD_NEXT = 3,');
-lines.push('  CMD_PREVIOUS = 4');
+lines.push('  CMD_PREVIOUS = 4,');
+lines.push('  CMD_BACK = 5');
 lines.push('};');
 lines.push('');
 lines.push('enum MtControlMode : uint8_t {');

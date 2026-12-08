@@ -10,7 +10,7 @@
     "LEFT": { "code": 4, "validatedEmg": false, "simulatedOnly": true, "experimental": true, "description": "Experimental wrist-deviation left; simulated input only in v0.2.0" },
     "RIGHT": { "code": 5, "validatedEmg": false, "simulatedOnly": true, "experimental": true, "description": "Experimental wrist-deviation right; simulated input only in v0.2.0" }
   },
-  "commands": ["IDLE", "SELECT", "NEXT", "PREVIOUS"],
+  "commands": ["IDLE", "SELECT", "NEXT", "PREVIOUS", "BACK"],
   "controlModes": {
     "BINARY_SCAN": {
       "label": "Binary Auto-Scan (CLENCH / REST)",

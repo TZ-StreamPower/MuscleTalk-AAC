@@ -102,7 +102,8 @@ enum MtNavCommand : uint8_t {
   CMD_IDLE = 1,
   CMD_SELECT = 2,
   CMD_NEXT = 3,
-  CMD_PREVIOUS = 4
+  CMD_PREVIOUS = 4,
+  CMD_BACK = 5
 };
 
 enum MtControlMode : uint8_t {
@@ -508,5 +509,5 @@ static constexpr size_t MT_PROFILE_COUNT = 3;
 static const MtProfilePreset MT_PROFILES[MT_PROFILE_COUNT] = {
   { "binary-autoscan", "Binary — Clench Auto-Scan", MODE_BINARY_SCAN, LAYOUT_INDUSTRIAL_LIST, true, 0.7f, 500u, true, 1800u, { CMD_IDLE, CMD_NONE, CMD_SELECT, CMD_SELECT, CMD_NONE, CMD_NONE } },
   { "two-command-emg", "Two-Command — Select & Next", MODE_TWO_COMMAND, LAYOUT_INDUSTRIAL_LIST, true, 0.72f, 450u, true, 1800u, { CMD_IDLE, CMD_NEXT, CMD_SELECT, CMD_NONE, CMD_NONE, CMD_NONE } },
-  { "directional-sim", "Directional — Wheel / Wrist Sim", MODE_DIRECTIONAL, LAYOUT_INDUSTRIAL_LIST, true, 0.72f, 360u, true, 1800u, { CMD_IDLE, CMD_NONE, CMD_SELECT, CMD_NONE, CMD_PREVIOUS, CMD_NEXT } },
+  { "directional-sim", "Directional — Wheel / Wrist Sim", MODE_DIRECTIONAL, LAYOUT_INDUSTRIAL_LIST, true, 0.72f, 360u, true, 1800u, { CMD_IDLE, CMD_BACK, CMD_SELECT, CMD_NONE, CMD_PREVIOUS, CMD_NEXT } },
 };

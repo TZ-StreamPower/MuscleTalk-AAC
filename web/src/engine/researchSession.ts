@@ -509,6 +509,8 @@ export function runReplayTraceThroughResearchEngine(params: {
       state = aacReducer(state, { type: 'NEXT' }, params.ctx);
     } else if (evalRes.command === 'PREVIOUS') {
       state = aacReducer(state, { type: 'PREVIOUS' }, params.ctx);
+    } else if (evalRes.command === 'BACK') {
+      state = aacReducer(state, { type: 'BACK' }, params.ctx);
     } else if (evalRes.command === 'SELECT') {
       state = aacReducer(state, { type: 'SELECT', timestampMs: frame.timestampMs }, params.ctx);
     } else if (evalRes.command === 'IDLE') {

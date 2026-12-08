@@ -368,6 +368,7 @@ export const App: React.FC = () => {
                 : {
                     CLENCH: 'SELECT',
                     CLOSE: 'SELECT',
+                    OPEN: 'BACK',
                     LEFT: 'PREVIOUS',
                     RIGHT: 'NEXT',
                     REST: 'IDLE',
@@ -1184,6 +1185,10 @@ export const App: React.FC = () => {
           hapticAdapter.trigger('TICK', now);
           if (activeProfile.audioEarcons) playEarcon('PREVIOUS');
           setAacState((prev) => aacReducer(prev, { type: 'PREVIOUS' }, dataCtx));
+        } else if (evalRes.command === 'BACK') {
+          hapticAdapter.trigger('TICK', now);
+          if (activeProfile.audioEarcons) playEarcon('PREVIOUS');
+          setAacState((prev) => aacReducer(prev, { type: 'BACK' }, dataCtx));
         } else if (evalRes.command === 'SELECT') {
           hapticAdapter.trigger('SELECT', now);
           if (activeProfile.audioEarcons) playEarcon('SELECT');
