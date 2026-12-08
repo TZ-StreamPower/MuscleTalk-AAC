@@ -1,9 +1,12 @@
 import {
+  ALL_KOKORO_VOICES,
   ALL_VOICE_INTENSITIES,
   ALL_VOICE_MOODS,
   applyExpressiveVoice,
+  KOKORO_VOICE_LABELS,
   MOOD_LABELS,
   normalizeVoicePersonality,
+  resolveProfileVoiceId,
 } from './expressiveVoice';
 import {
   getLanguageDescriptor,
@@ -424,9 +427,21 @@ function buildSettingsGroupTargets(
 
   if (group === 'voicePersonality') {
     const vp = normalizeVoicePersonality(prof.voice);
+    const activeVoice = resolveProfileVoiceId(vp, langs.voiceLocale);
+    const voiceBadge = KOKORO_VOICE_LABELS[activeVoice].en;
     const moodInfo = MOOD_LABELS[vp.defaultMood];
     const moodBadge = uiLoc === 'zh-Hans' ? moodInfo.zh : moodInfo.en;
     return [
+      {
+        kind: 'SETTING_TOGGLE_ITEM',
+        id: 'set-voice-identity',
+        label: uiLoc === 'zh-Hans' ? 'Kokoro 神经音色' : 'Kokoro Voice',
+        valueBadge: `${voiceBadge} (${ALL_KOKORO_VOICES.length})`,
+        levelTag: 'TTS',
+        semanticDot: 'emerald',
+        icon: 'speech',
+        settingMutation: 'CYCLE_VOICE_IDENTITY',
+      },
       {
         kind: 'SETTING_TOGGLE_ITEM',
         id: 'set-voice-mood',

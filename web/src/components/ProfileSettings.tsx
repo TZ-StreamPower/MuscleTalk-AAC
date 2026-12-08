@@ -1,11 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ControlMode,
   NavCommand,
   UiLayout,
   UserProfile,
 } from '../engine/types';
-import { getAvailableVoices, speakUtterance } from '../engine/speech';
+import {
+  getAvailableVoices,
+  KokoroVoiceDescriptor,
+  speakUtterance,
+} from '../engine/speech';
 
 interface ProfileSettingsProps {
   profiles: UserProfile[];
@@ -46,15 +50,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
   onUpdateProfile,
   onSelectVoiceURI,
 }) => {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-
-  useEffect(() => {
-    const refresh = () => setVoices(getAvailableVoices());
-    refresh();
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.onvoiceschanged = refresh;
-    }
-  }, []);
+  const [voices] = useState<KokoroVoiceDescriptor[]>(() => getAvailableVoices());
 
   const handleModeChange = (nextMode: ControlMode) => {
     onUpdateProfile({
@@ -274,16 +270,15 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
         </label>
 
         <label className="field-label">
-          Browser Speech Voice
+          Kokoro Neural Voice
           <select
             className="select-input"
             value={selectedVoiceURI}
             onChange={(e) => onSelectVoiceURI(e.target.value)}
           >
-            <option value="">System Default Voice</option>
             {voices.map((v) => (
-              <option key={v.voiceURI} value={v.voiceURI}>
-                {v.name} ({v.lang})
+              <option key={v.id} value={`kokoro:${v.id}`}>
+                {v.name} (EN: {v.en.kokoroVoice} / ZH: {v['zh-Hans'].kokoroVoice})
               </option>
             ))}
           </select>

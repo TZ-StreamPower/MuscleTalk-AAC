@@ -110,6 +110,8 @@ MtAacStateMachine::MtAacStateMachine()
       hasSessionVoice_(false),
       lastSpokenMood_(MOOD_NEUTRAL),
       lastSpokenIntensity_(INTENSITY_NORMAL),
+      enVoiceId_(VOICE_WILLOW),
+      zhVoiceId_(VOICE_WILLOW),
       screen_(SCR_L1_CATEGORIES),
       returnScreen_(SCR_L1_CATEGORIES),
       activeL1Idx_(0),
@@ -136,7 +138,7 @@ MtAacStateMachine::MtAacStateMachine()
       pendingIsRepair_(false),
       pausedDisconnected_(false),
       historyCount_(0),
-      statusMsg_("MuscleTalk v0.5.2") {
+      statusMsg_("MuscleTalk v0.5.4") {
   titleBuf_[0] = '\0';
   pageLabelBuf_[0] = '\0';
   pendingBaseSpeechBuf_[0] = '\0';
@@ -176,6 +178,32 @@ const char* MtAacStateMachine::intensityLabel(MtVoiceIntensity intensity) const 
   static const char* kZh[INTENSITY_COUNT] = {"轻柔", "正常", "强烈"};
   const uint8_t idx = static_cast<uint8_t>(intensity) % INTENSITY_COUNT;
   return (locale_ == LANG_ZH_HANS) ? kZh[idx] : kEn[idx];
+}
+
+const char* MtAacStateMachine::voiceSlug(MtVoiceId v) {
+  static const char* kSlugs[VOICE_COUNT] = {"willow", "atlas", "reed", "nova"};
+  return kSlugs[static_cast<uint8_t>(v) % VOICE_COUNT];
+}
+
+const char* MtAacStateMachine::voiceLabel(MtVoiceId v) {
+  static const char* kLabels[VOICE_COUNT] = {"Willow", "Atlas", "Reed", "Nova"};
+  return kLabels[static_cast<uint8_t>(v) % VOICE_COUNT];
+}
+
+void MtAacStateMachine::setVoiceForLocale(MtLangLocale loc, MtVoiceId v) {
+  const MtVoiceId safe = static_cast<MtVoiceId>(static_cast<uint8_t>(v) % VOICE_COUNT);
+  if (loc == LANG_ZH_HANS) {
+    zhVoiceId_ = safe;
+  } else {
+    enVoiceId_ = safe;
+  }
+}
+
+void MtAacStateMachine::cycleActiveVoice() {
+  const MtVoiceId cur = activeVoiceId();
+  const MtVoiceId next =
+      static_cast<MtVoiceId>((static_cast<uint8_t>(cur) + 1) % VOICE_COUNT);
+  setVoiceForLocale(locale_, next);
 }
 
 void MtAacStateMachine::rebuildPendingSpeech() {
@@ -443,6 +471,10 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
     pushContent({TGT_SETTING_ACTION, SET_PROFILE, "set-mode",
                  pick(locale_, "Input Mode", "控制模式"), nullptr, modeVal,
                  nullptr, "MODE", ICON_SENSOR, ACCENT_MUTED_BLUE, false});
+    pushContent({TGT_SETTING_ACTION, SET_VOICE_ID, "set-voice-id",
+                 pick(locale_, "Kokoro Voice", "Kokoro 音色"), nullptr,
+                 voiceLabel(activeVoiceId()), nullptr, "TTS", ICON_SPEECH,
+                 ACCENT_SAGE, false});
     pushContent({TGT_SETTING_ACTION, SET_MOOD, "set-voice-mood",
                  pick(locale_, "Default Mood", "默认语气"), nullptr,
                  moodLabel(defaultMood_), nullptr, "MOOD", ICON_HEART,
@@ -1012,6 +1044,8 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
         cycleLocale();
       } else if (tgt.refIndex == SET_PROFILE) {
         setProfileIndex(profileIndex_ + 1);
+      } else if (tgt.refIndex == SET_VOICE_ID) {
+        cycleActiveVoice();
       } else if (tgt.refIndex == SET_MOOD) {
         defaultMood_ = static_cast<MtVoiceMood>((defaultMood_ + 1) % MOOD_COUNT);
       } else if (tgt.refIndex == SET_INTENSITY) {

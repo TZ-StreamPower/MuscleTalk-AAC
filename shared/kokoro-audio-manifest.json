@@ -1,0 +1,93 @@
+{
+  "version": "0.5.4",
+  "engine": "kokoro-82m-local",
+  "defaultVoiceId": "willow",
+  "voices": [
+    {
+      "id": "willow",
+      "name": "Willow",
+      "enKokoroVoice": "af_heart",
+      "zhKokoroVoice": "zf_006",
+      "previewEn": "/audio/kokoro-audition/willow/en/preview.wav",
+      "previewZh": "/audio/kokoro-audition/willow/zh-Hans/preview.wav",
+      "microSdBasePattern": "/aac/voices/willow/{locale}/{phraseId}.wav",
+      "microSdExpressivePattern": "/aac/voices/willow/expressive/{locale}/{phraseId}--{mood}-{intensity}.wav",
+      "webPackPattern": "/audio/kokoro-packs/willow/{locale}/{phraseId}.wav"
+    },
+    {
+      "id": "atlas",
+      "name": "Atlas",
+      "enKokoroVoice": "am_michael",
+      "zhKokoroVoice": "zm_011",
+      "previewEn": "/audio/kokoro-audition/atlas/en/preview.wav",
+      "previewZh": "/audio/kokoro-audition/atlas/zh-Hans/preview.wav",
+      "microSdBasePattern": "/aac/voices/atlas/{locale}/{phraseId}.wav",
+      "microSdExpressivePattern": "/aac/voices/atlas/expressive/{locale}/{phraseId}--{mood}-{intensity}.wav",
+      "webPackPattern": "/audio/kokoro-packs/atlas/{locale}/{phraseId}.wav"
+    },
+    {
+      "id": "reed",
+      "name": "Reed",
+      "enKokoroVoice": "am_fenrir",
+      "zhKokoroVoice": "zm_012",
+      "previewEn": "/audio/kokoro-audition/reed/en/preview.wav",
+      "previewZh": "/audio/kokoro-audition/reed/zh-Hans/preview.wav",
+      "microSdBasePattern": "/aac/voices/reed/{locale}/{phraseId}.wav",
+      "microSdExpressivePattern": "/aac/voices/reed/expressive/{locale}/{phraseId}--{mood}-{intensity}.wav",
+      "webPackPattern": "/audio/kokoro-packs/reed/{locale}/{phraseId}.wav"
+    },
+    {
+      "id": "nova",
+      "name": "Nova",
+      "enKokoroVoice": "af_bella",
+      "zhKokoroVoice": "zf_002",
+      "previewEn": "/audio/kokoro-audition/nova/en/preview.wav",
+      "previewZh": "/audio/kokoro-audition/nova/zh-Hans/preview.wav",
+      "microSdBasePattern": "/aac/voices/nova/{locale}/{phraseId}.wav",
+      "microSdExpressivePattern": "/aac/voices/nova/expressive/{locale}/{phraseId}--{mood}-{intensity}.wav",
+      "webPackPattern": "/audio/kokoro-packs/nova/{locale}/{phraseId}.wav"
+    }
+  ],
+  "littleFsEmergencyFallback": {
+    "voiceId": "willow",
+    "pattern": "/aac/emergency/{locale}/{phraseId}.wav",
+    "legacyPattern": "/aac/audio/{locale}/{phraseId}.wav",
+    "corePhraseIds": [
+      "l3-qt-yes",
+      "l3-qt-no",
+      "l3-qt-wait",
+      "l3-qt-repeat",
+      "l3-hc-pain",
+      "l3-dn-water",
+      "l3-dn-bathroom",
+      "l3-pe-arm",
+      "rep-time",
+      "rep-scratch",
+      "rep-yesno",
+      "rep-slower"
+    ],
+    "budgetBytes": 2621440
+  },
+  "corpusCoverage": {
+    "uniqueEntries": 284,
+    "clipsPerVoiceBilingual": 568,
+    "fourVoiceBaselineTotal": 2272
+  },
+  "bundledAuditionPhrases": [
+    "l3-qt-yes",
+    "l3-qt-no",
+    "l3-qt-wait",
+    "l3-hc-pain",
+    "l3-dn-water",
+    "l3-pe-arm",
+    "l3-fs-hello",
+    "rep-slower"
+  ],
+  "bundledAuditionExpressive": [
+    "l3-dn-water--polite-normal",
+    "l3-hc-pain--emphatic-strong",
+    "l3-qt-wait--polite-soft",
+    "l3-qt-no--refusal-normal"
+  ],
+  "batchStatus": "PENDING_VOICE_APPROVAL"
+}

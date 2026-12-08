@@ -62,7 +62,8 @@ void MtOfflineAudio::playEarcon(MtEarcon earcon) {
 bool MtOfflineAudio::speakPhraseClip(const char* phraseId,
                                      MtLangLocale locale,
                                      MtVoiceMood mood,
-                                     MtVoiceIntensity intensity) {
+                                     MtVoiceIntensity intensity,
+                                     MtVoiceId voiceId) {
   // Apply bounded hardware speaker volume for Soft / Normal / Strong (30%-100% of 255)
   const uint8_t vol = (intensity == INTENSITY_SOFT)
                           ? 105u
@@ -77,6 +78,7 @@ bool MtOfflineAudio::speakPhraseClip(const char* phraseId,
   }
 
   const char* locDir = (locale == LANG_ZH_HANS) ? "zh-Hans" : "en";
+  const char* voiceSlug = MtAacStateMachine::voiceSlug(voiceId);
   static const char* kMoodSlugs[MOOD_COUNT] = {
       "neutral", "warm", "polite", "requesting",
       "assertive", "emphatic", "refusal", "cheerful"};
@@ -84,27 +86,39 @@ bool MtOfflineAudio::speakPhraseClip(const char* phraseId,
   const char* moodSlug = kMoodSlugs[static_cast<uint8_t>(mood) % MOOD_COUNT];
   const char* intSlug = kIntSlugs[static_cast<uint8_t>(intensity) % INTENSITY_COUNT];
 
+  char voiceExprPath[128];
+  char voiceBasePath[104];
   char pilotPath[96];
+  char emergPath[96];
   char locPath[80];
   char legacyPath[64];
+  snprintf(voiceExprPath, sizeof(voiceExprPath),
+           "/aac/voices/%s/expressive/%s/%s--%s-%s.wav",
+           voiceSlug, locDir, phraseId, moodSlug, intSlug);
+  snprintf(voiceBasePath, sizeof(voiceBasePath),
+           "/aac/voices/%s/%s/%s.wav", voiceSlug, locDir, phraseId);
   snprintf(pilotPath, sizeof(pilotPath), "/aac/audio-pilot/%s/%s_%s_%s.wav",
            locDir, phraseId, moodSlug, intSlug);
+  snprintf(emergPath, sizeof(emergPath), "/aac/emergency/%s/%s.wav",
+           locDir, phraseId);
   snprintf(locPath, sizeof(locPath), "/aac/audio/%s/%s.wav", locDir, phraseId);
   snprintf(legacyPath, sizeof(legacyPath), "/aac/audio/%s.wav", phraseId);
 
+  const char* candidatePaths[6] = {
+      voiceExprPath,
+      voiceBasePath,
+      pilotPath,
+      emergPath,
+      locPath,
+      legacyPath};
+
   fs::File file;
-  if (sdMounted_ && SD.exists(pilotPath)) {
-    file = SD.open(pilotPath, FILE_READ);
-  } else if (littleFsMounted_ && LittleFS.exists(pilotPath)) {
-    file = LittleFS.open(pilotPath, FILE_READ);
-  } else if (sdMounted_ && SD.exists(locPath)) {
-    file = SD.open(locPath, FILE_READ);
-  } else if (littleFsMounted_ && LittleFS.exists(locPath)) {
-    file = LittleFS.open(locPath, FILE_READ);
-  } else if (sdMounted_ && SD.exists(legacyPath)) {
-    file = SD.open(legacyPath, FILE_READ);
-  } else if (littleFsMounted_ && LittleFS.exists(legacyPath)) {
-    file = LittleFS.open(legacyPath, FILE_READ);
+  for (size_t i = 0; i < 6 && !file; ++i) {
+    if (sdMounted_ && SD.exists(candidatePaths[i])) {
+      file = SD.open(candidatePaths[i], FILE_READ);
+    } else if (littleFsMounted_ && LittleFS.exists(candidatePaths[i])) {
+      file = LittleFS.open(candidatePaths[i], FILE_READ);
+    }
   }
 
   if (!file) {

@@ -1,25 +1,38 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ALL_KOKORO_VOICES,
   ALL_VOICE_INTENSITIES,
   ALL_VOICE_MOODS,
   applyExpressiveVoice,
   createDefaultVoicePersonality,
   INTENSITY_LABELS,
+  KOKORO_VOICE_LABELS,
   MOOD_LABELS,
   normalizeVoicePersonality,
+  resolveProfileVoiceId,
 } from '../engine/expressiveVoice';
 import {
   LANGUAGE_REGISTRY,
   computeVocabCoveragePct,
   tUi,
 } from '../engine/i18n';
-import { getAvailableVoices, speakUtterance } from '../engine/speech';
+import {
+  cancelSpeech,
+  checkKokoroServiceHealth,
+  clearKokoroAudioCache,
+  getKokoroDiagnostics,
+  getKokoroVoiceCatalog,
+  KokoroVoiceDescriptor,
+  playKokoroVoicePreview,
+  speakUtterance,
+} from '../engine/speech';
 import {
   AccessibilityDisplayPrefs,
   AiExtensionSettings,
   ControlMode,
   DisplayPresentation,
   FollowUpItem,
+  KokoroVoiceId,
   L1Category,
   L2Subcategory,
   L3Phrase,
@@ -152,7 +165,14 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
   onResetDefaults,
 }) => {
   const [group, setGroup] = useState<CompanionSettingsGroup>('appearance');
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [kokoroVoices] = useState<KokoroVoiceDescriptor[]>(() =>
+    getKokoroVoiceCatalog()
+  );
+  const [kokoroOnline, setKokoroOnline] = useState<boolean | null>(null);
+  const [kokoroDevice, setKokoroDevice] = useState<string>('local');
+  const [cacheCount, setCacheCount] = useState<number>(
+    () => getKokoroDiagnostics().cachedClips
+  );
   const [editingPresetMood, setEditingPresetMood] = useState<VoiceMood>('WARM');
   const [connTest, setConnTest] = useState<GatewayConnectionTestResult | null>(null);
   const [testingConn, setTestingConn] = useState<boolean>(false);
@@ -176,12 +196,20 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
   };
 
   useEffect(() => {
-    const refresh = () => setVoices(getAvailableVoices());
-    refresh();
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.onvoiceschanged = refresh;
-    }
-  }, []);
+    let active = true;
+    void checkKokoroServiceHealth().then((res) => {
+      if (!active) return;
+      setKokoroOnline(res.online);
+      if (res.device) setKokoroDevice(res.device);
+    });
+    const timer = window.setInterval(() => {
+      if (active) setCacheCount(getKokoroDiagnostics().cachedClips);
+    }, 1200);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [group]);
 
   const groups: Array<{ id: CompanionSettingsGroup; labelKey: string }> = [
     { id: 'appearance', labelKey: 'settings.appearance' },
@@ -472,8 +500,10 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
 
             <div className="hig-row">
               <div>
-                <div className="hig-row-label">Speech Synthesis Voice</div>
-                <div className="hig-row-sub">Rate: {activeProfile.speechRate.toFixed(2)}×</div>
+                <div className="hig-row-label">Kokoro Neural Speech Voice</div>
+                <div className="hig-row-sub">
+                  24 kHz Web · 16 kHz CoreS3 · Rate: {activeProfile.speechRate.toFixed(2)}×
+                </div>
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <input
@@ -491,13 +521,21 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
                 />
                 <select
                   className="select-input"
-                  value={selectedVoiceURI}
-                  onChange={(e) => onSelectVoiceURI(e.target.value)}
+                  aria-label="Active locale Kokoro voice"
+                  value={resolveProfileVoiceId(voicePers, languages.voiceLocale)}
+                  onChange={(e) => {
+                    const nextId = e.target.value as KokoroVoiceId;
+                    if (languages.voiceLocale === 'zh-Hans') {
+                      updateVoice({ zhVoiceId: nextId, voiceId: nextId });
+                    } else {
+                      updateVoice({ enVoiceId: nextId, voiceId: nextId });
+                    }
+                    onSelectVoiceURI(`kokoro:${nextId}`);
+                  }}
                 >
-                  <option value="">Auto-match ({languages.voiceLocale})</option>
-                  {voices.map((v) => (
-                    <option key={v.voiceURI} value={v.voiceURI}>
-                      {v.name} ({v.lang})
+                  {kokoroVoices.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name} (EN: {v.en.kokoroVoice} · ZH: {v['zh-Hans'].kokoroVoice})
                     </option>
                   ))}
                 </select>
@@ -505,15 +543,10 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
                   type="button"
                   className="btn btn-primary"
                   onClick={() =>
-                    speakUtterance(
-                      languages.voiceLocale === 'zh-Hans'
-                        ? '肌语辅助沟通系统语音测试。'
-                        : 'MuscleTalk speech synthesis check.',
-                      {
-                        rate: activeProfile.speechRate,
-                        voiceURI: selectedVoiceURI,
-                        voiceLocale: languages.voiceLocale,
-                      }
+                    playKokoroVoicePreview(
+                      resolveProfileVoiceId(voicePers, languages.voiceLocale),
+                      languages.voiceLocale === 'zh-Hans' ? 'zh-Hans' : 'en',
+                      voicePers.volume
                     )
                   }
                 >
@@ -1047,9 +1080,158 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
         </div>
       )}
 
-      {/* 2b. My Voice & Personality (Per-Profile Expressive Controls) */}
+      {/* 2b. My Voice & Personality (Per-Profile Kokoro Voice Library & Expressive Controls) */}
       {group === 'voicePersonality' && (
         <div className="hig-list">
+          <div className="hig-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <div>
+                <div className="hig-row-label">
+                  {uiLoc === 'zh-Hans'
+                    ? 'Kokoro 神经语音库 (本地开源 24 kHz)'
+                    : 'Kokoro Neural Voice Library (Local Open-Source 24 kHz)'}
+                </div>
+                <div className="hig-row-sub">
+                  Apache-2.0 · hexgrad/Kokoro-82M + Kokoro-82M-v1.1-zh ·{' '}
+                  {kokoroOnline
+                    ? `Local Daemon Online (${kokoroDevice}) · Cache: ${cacheCount}`
+                    : `Bundled 24 kHz Audition Ready · Cache: ${cacheCount}`}
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => cancelSpeech()}
+                >
+                  {uiLoc === 'zh-Hans' ? '停止试听' : 'Stop'}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    clearKokoroAudioCache();
+                    setCacheCount(0);
+                  }}
+                >
+                  {uiLoc === 'zh-Hans' ? '清空缓存' : 'Clear Cache'}
+                </button>
+              </div>
+            </div>
+
+            <div className="form-grid">
+              {kokoroVoices.map((v) => {
+                const isEnSel = resolveProfileVoiceId(voicePers, 'en') === v.id;
+                const isZhSel = resolveProfileVoiceId(voicePers, 'zh-Hans') === v.id;
+                return (
+                  <div
+                    key={v.id}
+                    className="control-row"
+                    style={{
+                      flexDirection: 'column',
+                      alignItems: 'stretch',
+                      gap: 7,
+                      borderColor:
+                        isEnSel || isZhSel ? 'var(--focus-border)' : undefined,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                      <strong style={{ fontSize: '0.84rem' }}>
+                        {uiLoc === 'zh-Hans' ? v.nameZh : v.name}
+                      </strong>
+                      <span className="version-pill">{v.register}</span>
+                    </div>
+                    <div style={{ fontSize: '0.73rem', color: 'var(--ink-secondary)' }}>
+                      {uiLoc === 'zh-Hans' ? v.taglineZh : v.taglineEn}
+                    </div>
+                    <div style={{ fontSize: '0.69rem', fontFamily: 'var(--font-mono)', color: 'var(--ink-muted)' }}>
+                      EN: {v.en.kokoroVoice} ({v.en.measuredF0Hz} Hz) · ZH: {v['zh-Hans'].kokoroVoice} ({v['zh-Hans'].measuredF0Hz} Hz)
+                    </div>
+                    <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 2 }}>
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ padding: '4px 8px', fontSize: '0.73rem' }}
+                        onClick={() => playKokoroVoicePreview(v.id, 'en', voicePers.volume)}
+                      >
+                        ▶ EN
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ padding: '4px 8px', fontSize: '0.73rem' }}
+                        onClick={() => playKokoroVoicePreview(v.id, 'zh-Hans', voicePers.volume)}
+                      >
+                        ▶ 中文
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn ${isEnSel && isZhSel ? 'btn-primary' : ''}`}
+                        style={{ padding: '4px 9px', fontSize: '0.73rem', marginLeft: 'auto' }}
+                        onClick={() => {
+                          updateVoice({
+                            voiceId: v.id,
+                            enVoiceId: v.id,
+                            zhVoiceId: v.id,
+                          });
+                          onSelectVoiceURI(`kokoro:${v.id}`);
+                        }}
+                      >
+                        {isEnSel && isZhSel
+                          ? uiLoc === 'zh-Hans'
+                            ? '✓ 当前双语默认'
+                            : '✓ Active EN + ZH'
+                          : uiLoc === 'zh-Hans'
+                            ? '设为默认'
+                            : 'Use Voice'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="control-row" style={{ gap: 12, flexWrap: 'wrap' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.78rem', fontWeight: 570 }}>
+                <span>{uiLoc === 'zh-Hans' ? '英语独立音色:' : 'English Voice:'}</span>
+                <select
+                  className="select-input"
+                  aria-label="Independent English Kokoro voice"
+                  value={resolveProfileVoiceId(voicePers, 'en')}
+                  onChange={(e) =>
+                    updateVoice({ enVoiceId: e.target.value as KokoroVoiceId })
+                  }
+                >
+                  {ALL_KOKORO_VOICES.map((id) => (
+                    <option key={id} value={id}>
+                      {KOKORO_VOICE_LABELS[id].en}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.78rem', fontWeight: 570 }}>
+                <span>{uiLoc === 'zh-Hans' ? '普通话独立音色:' : 'Mandarin Voice:'}</span>
+                <select
+                  className="select-input"
+                  aria-label="Independent Mandarin Kokoro voice"
+                  value={resolveProfileVoiceId(voicePers, 'zh-Hans')}
+                  onChange={(e) =>
+                    updateVoice({ zhVoiceId: e.target.value as KokoroVoiceId })
+                  }
+                >
+                  {ALL_KOKORO_VOICES.map((id) => (
+                    <option key={id} value={id}>
+                      {uiLoc === 'zh-Hans'
+                        ? KOKORO_VOICE_LABELS[id].zh
+                        : KOKORO_VOICE_LABELS[id].en}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
+
           <div className="hig-row">
             <div>
               <div className="hig-row-label">Default Mood &amp; Intensity ({activeProfile.name})</div>
@@ -1251,6 +1433,9 @@ export const SettingsHierarchyPanel: React.FC<SettingsHierarchyPanelProps> = ({
                       basePitch: activeProfile.speechPitch,
                     });
                     speakUtterance(res.speech, {
+                      personality: voicePers,
+                      mood: editingPresetMood,
+                      intensity: voicePers.defaultIntensity,
                       rate: res.prosody.rate,
                       pitch: res.prosody.pitch,
                       volume: res.prosody.volume,

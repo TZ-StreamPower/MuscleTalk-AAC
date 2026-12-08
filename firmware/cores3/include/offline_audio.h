@@ -24,7 +24,8 @@ public:
   bool speakPhraseClip(const char* phraseId,
                        MtLangLocale locale = LANG_EN,
                        MtVoiceMood mood = MOOD_NEUTRAL,
-                       MtVoiceIntensity intensity = INTENSITY_NORMAL);
+                       MtVoiceIntensity intensity = INTENSITY_NORMAL,
+                       MtVoiceId voiceId = VOICE_WILLOW);
 
   bool hasStorageMounted() const { return sdMounted_ || littleFsMounted_; }
 

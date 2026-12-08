@@ -9,9 +9,11 @@ import {
 } from './engine/aacEngine';
 import { ReservedNoopHapticAdapter } from './engine/hapticAdapter';
 import {
+  ALL_KOKORO_VOICES,
   ALL_VOICE_INTENSITIES,
   ALL_VOICE_MOODS,
   normalizeVoicePersonality,
+  resolveProfileVoiceId,
 } from './engine/expressiveVoice';
 import {
   DEVICE_SUPPORTED_LOCALES,
@@ -439,6 +441,19 @@ export const App: React.FC = () => {
         }
         case 'CYCLE_L4_MODE':
           return prev;
+        case 'CYCLE_VOICE_IDENTITY': {
+          const vp = normalizeVoicePersonality(prof.voice);
+          const isZh = prev.languages.voiceLocale === 'zh-Hans';
+          const current = resolveProfileVoiceId(vp, prev.languages.voiceLocale);
+          const nextVoice = cycleInArray(ALL_KOKORO_VOICES, current);
+          return updateProf({
+            voice: {
+              ...vp,
+              voiceId: nextVoice,
+              ...(isZh ? { zhVoiceId: nextVoice } : { enVoiceId: nextVoice }),
+            },
+          });
+        }
         case 'CYCLE_VOICE_MOOD': {
           const vp = normalizeVoicePersonality(prof.voice);
           return updateProf({
@@ -518,11 +533,15 @@ export const App: React.FC = () => {
       playEarcon('CONFIRM');
     }
     speakUtterance(spoken.speech, {
+      phraseId: spoken.level === 'L4' ? undefined : spoken.phraseId,
+      personality: activeProfile.voice,
+      mood: spoken.voice?.mood,
+      intensity: spoken.voice?.intensity,
       rate: spoken.voice?.prosody.rate ?? activeProfile.speechRate,
       pitch: spoken.voice?.prosody.pitch ?? activeProfile.speechPitch,
       volume: spoken.voice?.prosody.volume ?? 0.9,
       voiceURI: config.selectedVoiceURI,
-      voiceLocale: config.languages.voiceLocale,
+      voiceLocale: spoken.locale ?? config.languages.voiceLocale,
     });
 
     if (activeRun && !activeRun.completed) {
@@ -1425,7 +1444,7 @@ export const App: React.FC = () => {
           </div>
           <div>
             <h1 className="brand-title">
-              {tUi('app.title', uiLoc)} <span className="version-pill">v0.5.3</span>
+              {tUi('app.title', uiLoc)} <span className="version-pill">v0.5.4</span>
               <span
                 className={`status-tag ${
                   connectionState === 'DISCONNECTED' ? 'paused' : 'sim'
@@ -1735,8 +1754,13 @@ export const App: React.FC = () => {
                       style={{ cursor: 'pointer' }}
                       onClick={() =>
                         speakUtterance(u.speech, {
-                          rate: activeProfile.speechRate,
-                          pitch: activeProfile.speechPitch,
+                          phraseId: u.level === 'L4' ? undefined : u.phraseId,
+                          personality: activeProfile.voice,
+                          mood: u.voice?.mood,
+                          intensity: u.voice?.intensity,
+                          rate: u.voice?.prosody.rate ?? activeProfile.speechRate,
+                          pitch: u.voice?.prosody.pitch ?? activeProfile.speechPitch,
+                          volume: u.voice?.prosody.volume ?? 0.9,
                           voiceURI: config.selectedVoiceURI,
                           voiceLocale: u.locale ?? config.languages.voiceLocale,
                         })

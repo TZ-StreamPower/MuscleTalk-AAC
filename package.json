@@ -1,6 +1,6 @@
 {
   "name": "muscletalk-aac",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "private": true,
   "description": "Embedded-first, EMG-driven, customisable AAC research prototype for adults with post-stroke aphasia and motor impairments.",
   "repository": {
@@ -15,6 +15,9 @@
     "sync:firmware": "node scripts/sync-firmware-data.mjs",
     "build:audio-pack": "node scripts/build-audio-pack.mjs",
     "build:expressive-pilot": "node scripts/build-expressive-pilot.mjs",
+    "audio:kokoro:audition": "node scripts/build-audio-pack.mjs --mode=kokoro-audition --verify --write-report",
+    "audio:kokoro:batch": "node scripts/build-audio-pack.mjs --mode=kokoro-batch --verify --sync-littlefs --write-report",
+    "start:kokoro-tts": "E:/MuscleTalk-Kokoro/.venv/Scripts/python.exe scripts/kokoro_tts_service.py",
     "bench:l4-expressive": "node scripts/run-l4-benchmark.mjs",
     "start:l4-gateway": "node scripts/local-l4-gateway.mjs",
     "dev": "npm --workspace web run dev",

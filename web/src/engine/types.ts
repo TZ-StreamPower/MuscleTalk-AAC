@@ -202,6 +202,8 @@ export type VoiceMood =
 
 export type VoiceIntensity = 'SOFT' | 'NORMAL' | 'STRONG';
 
+export type KokoroVoiceId = 'willow' | 'atlas' | 'reed' | 'nova';
+
 export interface MoodPreset {
   pitchSt: number;
   rate: number;
@@ -215,6 +217,12 @@ export interface VoiceProsody {
 }
 
 export interface VoicePersonality {
+  /** Primary selected Kokoro voice persona (`willow` | `atlas` | `reed` | `nova`). */
+  voiceId?: KokoroVoiceId;
+  /** Independent English Kokoro voice preference (persisted per profile). */
+  enVoiceId?: KokoroVoiceId;
+  /** Independent Mandarin (`zh-Hans`) Kokoro voice preference (persisted per profile). */
+  zhVoiceId?: KokoroVoiceId;
   defaultMood: VoiceMood;
   defaultIntensity: VoiceIntensity;
   favouriteMoods: VoiceMood[];
@@ -228,6 +236,7 @@ export interface VoicePersonality {
 }
 
 export interface UtteranceVoice {
+  voiceId?: KokoroVoiceId;
   mood: VoiceMood;
   intensity: VoiceIntensity;
   prosody: VoiceProsody;
@@ -332,6 +341,7 @@ export type SettingMutationKey =
   | 'CYCLE_L4_TONE'
   | 'CYCLE_L4_CONTEXT'
   | 'CYCLE_L4_MODE'
+  | 'CYCLE_VOICE_IDENTITY'
   | 'CYCLE_VOICE_MOOD'
   | 'CYCLE_VOICE_INTENSITY'
   | 'TOGGLE_VOICE_RESET';

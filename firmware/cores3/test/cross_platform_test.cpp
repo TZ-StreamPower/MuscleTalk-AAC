@@ -233,6 +233,18 @@ static void testL1ToL4AndResearchConfirmationLock() {
   assert(targets[6].kind == TGT_L4_FRAGMENT);
   assert(smV51.activateTargetAt(5) == nullptr);
   assert(smV51.l4Mode() == L4_COMPOSE);
+
+  // v0.5.4 Kokoro 4-voice library independent EN/ZH selection & cycling on CoreS3
+  assert(smV51.voiceForLocale(LANG_EN) == VOICE_WILLOW);
+  assert(smV51.voiceForLocale(LANG_ZH_HANS) == VOICE_WILLOW);
+  smV51.setVoiceForLocale(LANG_EN, VOICE_ATLAS);
+  smV51.setVoiceForLocale(LANG_ZH_HANS, VOICE_NOVA);
+  assert(strcmp(MtAacStateMachine::voiceSlug(smV51.voiceForLocale(LANG_EN)), "atlas") == 0);
+  assert(strcmp(MtAacStateMachine::voiceSlug(smV51.voiceForLocale(LANG_ZH_HANS)), "nova") == 0);
+  smV51.setLocale(LANG_EN);
+  smV51.cycleActiveVoice();
+  assert(smV51.voiceForLocale(LANG_EN) == VOICE_REED);
+  assert(smV51.voiceForLocale(LANG_ZH_HANS) == VOICE_NOVA);
 }
 
 int main() {

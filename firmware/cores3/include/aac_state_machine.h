@@ -45,9 +45,18 @@ enum MtSettingItem : uint8_t {
   SET_LAYOUT = 1,
   SET_LANG = 2,
   SET_PROFILE = 3,
-  SET_MOOD = 4,
-  SET_INTENSITY = 5,
-  SET_VOICE_RESET = 6
+  SET_VOICE_ID = 4,
+  SET_MOOD = 5,
+  SET_INTENSITY = 6,
+  SET_VOICE_RESET = 7
+};
+
+enum MtVoiceId : uint8_t {
+  VOICE_WILLOW = 0,
+  VOICE_ATLAS = 1,
+  VOICE_REED = 2,
+  VOICE_NOVA = 3,
+  VOICE_COUNT = 4
 };
 
 enum MtL4Mode : uint8_t {
@@ -141,6 +150,14 @@ public:
   bool resetMoodAfterSpeech() const { return resetMoodAfterSpeech_; }
   MtVoiceMood lastSpokenMood() const { return lastSpokenMood_; }
   MtVoiceIntensity lastSpokenIntensity() const { return lastSpokenIntensity_; }
+  MtVoiceId voiceForLocale(MtLangLocale loc) const {
+    return (loc == LANG_ZH_HANS) ? zhVoiceId_ : enVoiceId_;
+  }
+  MtVoiceId activeVoiceId() const { return voiceForLocale(locale_); }
+  void setVoiceForLocale(MtLangLocale loc, MtVoiceId v);
+  void cycleActiveVoice();
+  static const char* voiceSlug(MtVoiceId v);
+  static const char* voiceLabel(MtVoiceId v);
   MtL4Mode l4Mode() const { return l4Mode_; }
   uint8_t l4FragmentCount() const { return l4FragCount_; }
   const char* moodLabel(MtVoiceMood mood) const;
@@ -191,6 +208,8 @@ private:
   bool hasSessionVoice_;
   MtVoiceMood lastSpokenMood_;
   MtVoiceIntensity lastSpokenIntensity_;
+  MtVoiceId enVoiceId_;
+  MtVoiceId zhVoiceId_;
 
   MtScreenId screen_;
   MtScreenId returnScreen_;

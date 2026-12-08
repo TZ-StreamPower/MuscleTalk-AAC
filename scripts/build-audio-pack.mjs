@@ -23,6 +23,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+export const WEB_KOKORO_SAMPLE_RATE = 24000;
 export const CORES3_SAMPLE_RATE = 16000;
 export const CORES3_BITS_PER_SAMPLE = 16;
 export const CORES3_CHANNELS = 1;
@@ -117,7 +118,7 @@ export function encodePcm16MonoWav(samplesInt16, sampleRate = CORES3_SAMPLE_RATE
  * Parses any valid RIFF/WAVE PCM file (including 18-byte fmt chunks emitted by Windows SAPI)
  * and extracts its Int16 mono PCM sample array + format metadata.
  */
-export function decodeRiffWavPcm16(buf) {
+export function decodeRiffWavPcm16(buf, expectedSampleRate = CORES3_SAMPLE_RATE) {
   if (!Buffer.isBuffer(buf) || buf.length < 44) {
     throw new Error('Buffer smaller than 44-byte WAV minimum');
   }
@@ -156,7 +157,7 @@ export function decodeRiffWavPcm16(buf) {
   if (
     fmt.audioFormat !== 1 ||
     fmt.channels !== CORES3_CHANNELS ||
-    fmt.sampleRate !== CORES3_SAMPLE_RATE ||
+    (expectedSampleRate && fmt.sampleRate !== expectedSampleRate) ||
     fmt.bitsPerSample !== CORES3_BITS_PER_SAMPLE
   ) {
     throw new Error(
@@ -204,19 +205,21 @@ export function normalizeAndTrimSpeechWav(rawWavBuf, silenceThreshold = 180) {
  * (rejecting silent clips or synthetic constant-envelope sine tone stubs).
  */
 export function validateWavBuffer(buf, opts = { requireSpeechWaveform: true }) {
+  const expectedSr = opts.expectedSampleRate ?? CORES3_SAMPLE_RATE;
+  const maxBytes = opts.maxBytes ?? CORES3_WAV_MAX_BYTES;
   if (!Buffer.isBuffer(buf) || buf.length < 44) {
     return { ok: false, reason: 'File smaller than 44-byte WAV header' };
   }
-  if (buf.length > CORES3_WAV_MAX_BYTES) {
+  if (buf.length > maxBytes) {
     return {
       ok: false,
-      reason: `Exceeds CoreS3 320 KB PSRAM buffer (${buf.length} > ${CORES3_WAV_MAX_BYTES})`,
+      reason: `Exceeds WAV buffer cap (${buf.length} > ${maxBytes})`,
     };
   }
 
   let decoded;
   try {
-    decoded = decodeRiffWavPcm16(buf);
+    decoded = decodeRiffWavPcm16(buf, expectedSr);
   } catch (err) {
     return { ok: false, reason: err instanceof Error ? err.message : String(err) };
   }
@@ -229,7 +232,7 @@ export function validateWavBuffer(buf, opts = { requireSpeechWaveform: true }) {
   }
 
   const { samples } = decoded;
-  const durationMs = Math.round((samples.length / CORES3_SAMPLE_RATE) * 1000);
+  const durationMs = Math.round((samples.length / expectedSr) * 1000);
 
   // Compute RMS & 20ms frame-energy coefficient of variation to distinguish speech from silence/tone stubs
   let sumSq = 0;
@@ -250,7 +253,7 @@ export function validateWavBuffer(buf, opts = { requireSpeechWaveform: true }) {
     }
 
     // Check syllabic amplitude modulation across 40ms frames (speech has strong modulation; pure sine tone stub is flat!)
-    const frameLen = Math.floor(CORES3_SAMPLE_RATE * 0.04);
+    const frameLen = Math.floor(expectedSr * 0.04);
     const frameRms = [];
     for (let f = 0; f + frameLen <= samples.length; f += frameLen) {
       let fSq = 0;
@@ -282,65 +285,18 @@ export function validateWavBuffer(buf, opts = { requireSpeechWaveform: true }) {
   };
 }
 
-function synthesizeWindowsBatchSapi(jobs) {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mt-sapi-batch-'));
-  const jobsPath = path.join(tmpDir, 'jobs.json');
-  const outMetaPath = path.join(tmpDir, 'voices-used.json');
-  const psPath = path.join(tmpDir, 'synthesize.ps1');
-
-  fs.writeFileSync(jobsPath, JSON.stringify(jobs), 'utf8');
-  const psScript = `
-$ErrorActionPreference = 'Stop'
-[Console]::InputEncoding = [System.Text.Encoding]::UTF8
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-Add-Type -AssemblyName System.Speech
-$jobs = Get-Content -Raw -Encoding UTF8 '${jobsPath.replace(/'/g, "''")}' | ConvertFrom-Json
-$synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
-$synth.Rate = 0
-$synth.Volume = 100
-$voices = $synth.GetInstalledVoices() | Where-Object { $_.Enabled }
-
-$enVoice = ($voices | Where-Object { $_.VoiceInfo.Culture.Name -eq 'en-US' } | Select-Object -First 1)
-if (-not $enVoice) { $enVoice = ($voices | Where-Object { $_.VoiceInfo.Culture.Name -like 'en*' } | Select-Object -First 1) }
-$zhVoice = ($voices | Where-Object { $_.VoiceInfo.Culture.Name -like 'zh*' } | Select-Object -First 1)
-
-if (-not $enVoice) { throw 'No local English SAPI TTS voice installed.' }
-if (-not $zhVoice) { throw 'No local Chinese SAPI TTS voice installed.' }
-
-$fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(${CORES3_SAMPLE_RATE}, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
-
-foreach ($job in $jobs) {
-  if ($job.locale -eq 'zh-Hans') {
-    $synth.SelectVoice($zhVoice.VoiceInfo.Name)
-  } else {
-    $synth.SelectVoice($enVoice.VoiceInfo.Name)
-  }
-  $synth.SetOutputToWaveFile($job.rawPath, $fmt)
-  $synth.Speak($job.text)
-}
-$synth.SetOutputToNull()
-$synth.Dispose()
-
-$meta = @{
-  enVoice = $enVoice.VoiceInfo.Name
-  enCulture = $enVoice.VoiceInfo.Culture.Name
-  zhVoice = $zhVoice.VoiceInfo.Name
-  zhCulture = $zhVoice.VoiceInfo.Culture.Name
-}
-$meta | ConvertTo-Json | Set-Content -Encoding UTF8 '${outMetaPath.replace(/'/g, "''")}'
-`;
-  fs.writeFileSync(psPath, '\uFEFF' + psScript, 'utf8');
-
-  try {
-    execFileSync(
-      'powershell.exe',
-      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', psPath],
-      { stdio: 'pipe', maxBuffer: 16 * 1024 * 1024 }
-    );
-    return JSON.parse(fs.readFileSync(outMetaPath, 'utf8').replace(/^\uFEFF/, ''));
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
+function invokeLocalKokoroPipeline(rootDir, stage, syncLittleFs) {
+  const kokoroSpec = JSON.parse(
+    fs.readFileSync(path.join(rootDir, 'shared', 'kokoro-voices.json'), 'utf8')
+  );
+  const pyExe = process.env.MT_KOKORO_PYTHON || kokoroSpec.pythonExecutable;
+  const scriptPath = path.join(rootDir, 'scripts', 'kokoro_tts_pipeline.py');
+  const args = [scriptPath, '--stage', stage];
+  if (syncLittleFs) args.push('--sync-littlefs');
+  execFileSync(pyExe, args, { stdio: 'inherit' });
+  return JSON.parse(
+    fs.readFileSync(path.join(rootDir, 'shared', 'kokoro-audition-report.json'), 'utf8')
+  );
 }
 
 function synthesizeUnixLocalTts(jobs) {
@@ -406,7 +362,22 @@ export function runAudioPackTool(opts = {}) {
   const writeReport = Boolean(opts.writeReport);
 
   if (mode === 'tone-stubs') {
-    throw new Error('tone-stubs mode was removed in v0.4.1; use --mode=local-tts for real offline speech synthesis.');
+    throw new Error('tone-stubs mode was removed in v0.4.1; use --mode=kokoro-audition or --mode=kokoro-batch.');
+  }
+  if (mode === 'sapi') {
+    throw new Error('Windows SAPI synthesis was replaced in v0.5.4 by local Kokoro-82M neural TTS (--mode=kokoro-audition or --mode=kokoro-batch).');
+  }
+  if (mode === 'kokoro-audition' || mode === 'kokoro-batch') {
+    const stage = mode === 'kokoro-batch' ? 'batch' : 'audition';
+    const report = invokeLocalKokoroPipeline(rootDir, stage, syncLittleFs);
+    return {
+      mode,
+      stage,
+      auditionClipCount: report.auditionClipCount,
+      qualityGates: report.qualityGates,
+      batchGeneration: report.batchGeneration,
+      failures: [],
+    };
   }
 
   const vocab = JSON.parse(fs.readFileSync(path.join(rootDir, 'shared', 'vocabulary.json'), 'utf8'));
@@ -427,29 +398,8 @@ export function runAudioPackTool(opts = {}) {
     });
   }
 
-  if (mode === 'local-tts' || mode === 'sapi') {
-    const jobs = [];
-    for (const e of entries) {
-      const enDest = path.join(outDir, e.enRelPath);
-      const zhDest = path.join(outDir, e.zhRelPath);
-      fs.mkdirSync(path.dirname(enDest), { recursive: true });
-      fs.mkdirSync(path.dirname(zhDest), { recursive: true });
-      jobs.push({ id: e.id, locale: 'en', text: e.enText, destPath: enDest, rawPath: `${enDest}.raw.wav` });
-      jobs.push({ id: e.id, locale: 'zh-Hans', text: e.zhText, destPath: zhDest, rawPath: `${zhDest}.raw.wav` });
-    }
-
-    voiceMeta =
-      process.platform === 'win32'
-        ? synthesizeWindowsBatchSapi(jobs)
-        : synthesizeUnixLocalTts(jobs);
-
-    for (const job of jobs) {
-      const rawBuf = fs.readFileSync(job.rawPath);
-      const normalized = normalizeAndTrimSpeechWav(rawBuf);
-      fs.writeFileSync(job.destPath, normalized);
-      fs.rmSync(job.rawPath, { force: true });
-      generated++;
-    }
+  if (mode === 'local-tts') {
+    return runAudioPackTool({ ...opts, mode: 'kokoro-audition' });
   }
 
   let verified = 0;

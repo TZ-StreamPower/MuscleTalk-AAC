@@ -8,6 +8,7 @@ import {
   stripTerminalPunct,
 } from './intentGuards';
 import {
+  KokoroVoiceId,
   LocaleCode,
   MoodPreset,
   VoiceIntensity,
@@ -15,6 +16,23 @@ import {
   VoicePersonality,
   VoiceProsody,
 } from './types';
+
+export const ALL_KOKORO_VOICES: KokoroVoiceId[] = [
+  'willow',
+  'atlas',
+  'reed',
+  'nova',
+];
+
+export const KOKORO_VOICE_LABELS: Record<
+  KokoroVoiceId,
+  { en: string; zh: string }
+> = {
+  willow: { en: 'Willow', zh: 'Willow · 温润' },
+  atlas: { en: 'Atlas', zh: 'Atlas · 沉稳' },
+  reed: { en: 'Reed', zh: 'Reed · 清晰' },
+  nova: { en: 'Nova', zh: 'Nova · 明朗' },
+};
 
 export const ALL_VOICE_MOODS: VoiceMood[] = [
   'NEUTRAL',
@@ -63,6 +81,9 @@ export function createDefaultVoicePersonality(): VoicePersonality {
     MoodPreset
   >;
   return {
+    voiceId: 'willow',
+    enVoiceId: 'willow',
+    zhVoiceId: 'willow',
     defaultMood: 'NEUTRAL',
     defaultIntensity: 'NORMAL',
     favouriteMoods: ['NEUTRAL', 'WARM', 'POLITE', 'ASSERTIVE'],
@@ -73,6 +94,27 @@ export function createDefaultVoicePersonality(): VoicePersonality {
     personaSummary: '',
     presets: basePresets,
   };
+}
+
+export function isKokoroVoiceId(val: unknown): val is KokoroVoiceId {
+  return ALL_KOKORO_VOICES.includes(val as KokoroVoiceId);
+}
+
+export function resolveProfileVoiceId(
+  personality: Partial<VoicePersonality> | undefined,
+  locale?: LocaleCode
+): KokoroVoiceId {
+  const base = isKokoroVoiceId(personality?.voiceId)
+    ? personality.voiceId
+    : 'willow';
+  if (locale === 'zh-Hans') {
+    return isKokoroVoiceId(personality?.zhVoiceId)
+      ? personality.zhVoiceId
+      : base;
+  }
+  return isKokoroVoiceId(personality?.enVoiceId)
+    ? personality.enVoiceId
+    : base;
 }
 
 export function normalizeVoicePersonality(
@@ -96,8 +138,14 @@ export function normalizeVoicePersonality(
     ? partial.favouriteMoods.filter((m): m is VoiceMood => ALL_VOICE_MOODS.includes(m))
     : def.favouriteMoods;
   const rawSummary = typeof partial.personaSummary === 'string' ? partial.personaSummary.trim().slice(0, 80) : '';
+  const voiceId = isKokoroVoiceId(partial.voiceId) ? partial.voiceId : def.voiceId!;
+  const enVoiceId = isKokoroVoiceId(partial.enVoiceId) ? partial.enVoiceId : voiceId;
+  const zhVoiceId = isKokoroVoiceId(partial.zhVoiceId) ? partial.zhVoiceId : voiceId;
 
   return {
+    voiceId,
+    enVoiceId,
+    zhVoiceId,
     defaultMood: ALL_VOICE_MOODS.includes(partial.defaultMood as VoiceMood)
       ? (partial.defaultMood as VoiceMood)
       : def.defaultMood,

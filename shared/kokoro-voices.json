@@ -1,0 +1,193 @@
+{
+  "version": "0.5.4",
+  "engine": "kokoro-82m-local",
+  "storageRoot": "E:/MuscleTalk-Kokoro",
+  "pythonExecutable": "E:/MuscleTalk-Kokoro/.venv/Scripts/python.exe",
+  "localServiceUrl": "http://127.0.0.1:8788",
+  "formats": {
+    "web": {
+      "sampleRate": 24000,
+      "channels": 1,
+      "encoding": "PCM_16",
+      "description": "Original 24 kHz neural ISTFTNet output for Web Audio playback"
+    },
+    "cores3": {
+      "sampleRate": 16000,
+      "channels": 1,
+      "encoding": "PCM_16",
+      "maxWavBytes": 327680,
+      "littleFsBudgetBytes": 2621440,
+      "description": "Canonical 44-byte 16 kHz mono PCM16 WAV for M5Stack CoreS3 microSD & LittleFS fallback"
+    }
+  },
+  "models": {
+    "en": {
+      "repoId": "hexgrad/Kokoro-82M",
+      "url": "https://huggingface.co/hexgrad/Kokoro-82M",
+      "revision": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+      "license": "Apache-2.0",
+      "localDir": "E:/MuscleTalk-Kokoro/models/Kokoro-82M",
+      "weightsFile": "kokoro-v1_0.pth",
+      "checksums": {
+        "config.json": "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f",
+        "kokoro-v1_0.pth": "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4"
+      }
+    },
+    "zh-Hans": {
+      "repoId": "hexgrad/Kokoro-82M-v1.1-zh",
+      "url": "https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh",
+      "revision": "01e7505bd6a7a2ac4975463114c3a7650a9f7218",
+      "license": "Apache-2.0",
+      "attribution": "100 professional Mandarin speakers permissively granted by LongMaoData",
+      "localDir": "E:/MuscleTalk-Kokoro/models/Kokoro-82M-v1.1-zh",
+      "weightsFile": "kokoro-v1_1-zh.pth",
+      "checksums": {
+        "config.json": "bc333efa5ce4ceff433c8c8e5d027a1eca0166001e4e4a62bea2d26ff7a46890",
+        "kokoro-v1_1-zh.pth": "b1d8410fa44dfb5c15471fd6c4225ea6b4e9ac7fa03c98e8bea47a9928476e2b"
+      }
+    }
+  },
+  "expressiveSynthesisNotes": "Kokoro-82M provides natural conversational neural prosody and continuous speed control without discrete emotion embeddings or voice cloning. Mood and Intensity variants combine intent-safe wording framing, calibrated Kokoro speed pacing (0.88x–1.08x), and bounded non-clipping output gain (-4.5 dB Soft, 0 dB Normal, +2.2 dB Strong with -0.6 dBFS ceiling).",
+  "defaultVoiceId": "willow",
+  "voices": [
+    {
+      "id": "willow",
+      "name": "Willow",
+      "nameZh": "Willow · 温润女声",
+      "taglineEn": "Warm, empathetic conversational voice with unhurried natural cadence",
+      "taglineZh": "温暖亲切、自然舒缓的日常对话女声",
+      "register": "Warm Mezzo-Alto",
+      "en": {
+        "kokoroVoice": "af_heart",
+        "langCode": "a",
+        "qualityGrade": "A",
+        "baseSpeed": 0.98,
+        "measuredF0Hz": 190.5,
+        "sha256": "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff",
+        "previewText": "Hi, I'm Willow. Take your time — whenever you're ready to speak, I'm right here.",
+        "previewPath": "/audio/kokoro-audition/willow/en/preview.wav"
+      },
+      "zh-Hans": {
+        "kokoroVoice": "zf_006",
+        "langCode": "z",
+        "baseSpeed": 1.04,
+        "measuredF0Hz": 208.7,
+        "sha256": "ef341ad2c4ec5dab3bf32daa0a70b8779c5aba10a9e18f57e5b6b29c7ec93d37",
+        "previewText": "你好，我是 Willow。请慢慢来，准备好要表达的时候，我就在这里。",
+        "previewPath": "/audio/kokoro-audition/willow/zh-Hans/preview.wav"
+      }
+    },
+    {
+      "id": "atlas",
+      "name": "Atlas",
+      "nameZh": "Atlas · 沉稳男声",
+      "taglineEn": "Calm, grounded baritone with steady, reassuring presence",
+      "taglineZh": "沉稳温和、低频扎实、令人安心的对话男声",
+      "register": "Grounded Baritone",
+      "en": {
+        "kokoroVoice": "am_michael",
+        "langCode": "a",
+        "qualityGrade": "C+",
+        "baseSpeed": 0.99,
+        "measuredF0Hz": 120.0,
+        "sha256": "9a443b79a4b22489a5b0ab7c651a0bcd1a30bef675c28333f06971abbd47bd37",
+        "previewText": "Hello, I'm Atlas. Let's communicate clearly and comfortably at your own pace.",
+        "previewPath": "/audio/kokoro-audition/atlas/en/preview.wav"
+      },
+      "zh-Hans": {
+        "kokoroVoice": "zm_011",
+        "langCode": "z",
+        "baseSpeed": 1.02,
+        "measuredF0Hz": 118.2,
+        "sha256": "978f00b0485869b2461249235429352767c661b0eeef65c37ae393a5c1531f46",
+        "previewText": "你好，我是 Atlas。我们可以按照你最舒适的节奏，清晰自然地沟通。",
+        "previewPath": "/audio/kokoro-audition/atlas/zh-Hans/preview.wav"
+      }
+    },
+    {
+      "id": "reed",
+      "name": "Reed",
+      "nameZh": "Reed · 清晰男声",
+      "taglineEn": "Clear, composed, articulate voice suited for everyday and clinical clarity",
+      "taglineZh": "吐字清晰、干脆明朗，适合日常交流与医护沟通",
+      "register": "Articulate Mid-Baritone",
+      "en": {
+        "kokoroVoice": "am_fenrir",
+        "langCode": "a",
+        "qualityGrade": "C+",
+        "baseSpeed": 0.96,
+        "measuredF0Hz": 129.0,
+        "sha256": "98e507eca1db08230ae3b6232d59c10aec9630022d19accac4f5d12fcec3c37a",
+        "previewText": "Hi there, I'm Reed. Every message stays crisp, natural, and easy to follow.",
+        "previewPath": "/audio/kokoro-audition/reed/en/preview.wav"
+      },
+      "zh-Hans": {
+        "kokoroVoice": "zm_012",
+        "langCode": "z",
+        "baseSpeed": 1.04,
+        "measuredF0Hz": 138.7,
+        "sha256": "3a94386850fc6e115e298c50583ea8b38eabe415a138fca756cf4f14ca63c1b4",
+        "previewText": "你好，我是 Reed。每一句表达都会保持干净、自然、清晰易懂。",
+        "previewPath": "/audio/kokoro-audition/reed/zh-Hans/preview.wav"
+      }
+    },
+    {
+      "id": "nova",
+      "name": "Nova",
+      "nameZh": "Nova · 明朗女声",
+      "taglineEn": "Bright, poised, expressive conversational voice with crisp articulation",
+      "taglineZh": "明朗轻快、富有活力与亲和力的自然对话女声",
+      "register": "Bright Mezzo",
+      "en": {
+        "kokoroVoice": "af_bella",
+        "langCode": "a",
+        "qualityGrade": "A-",
+        "baseSpeed": 0.99,
+        "measuredF0Hz": 199.2,
+        "sha256": "8cb64e02fcc8de0327a8e13817e49c76c945ecf0052ceac97d3081480e8e48d6",
+        "previewText": "Hi, I'm Nova. Ready to share your thoughts naturally in English or Mandarin.",
+        "previewPath": "/audio/kokoro-audition/nova/en/preview.wav"
+      },
+      "zh-Hans": {
+        "kokoroVoice": "zf_002",
+        "langCode": "z",
+        "baseSpeed": 1.05,
+        "measuredF0Hz": 223.3,
+        "sha256": "2c8cf221ff2e0915fc807cac5f233f42798ee8e2bd58bc5ad0259fd95e405a26",
+        "previewText": "你好，我是 Nova。随时准备用自然流畅的中英文替你传达心意。",
+        "previewPath": "/audio/kokoro-audition/nova/zh-Hans/preview.wav"
+      }
+    }
+  ],
+  "auditionPhrases": [
+    "l3-qt-yes",
+    "l3-qt-no",
+    "l3-qt-wait",
+    "l3-hc-pain",
+    "l3-dn-water",
+    "l3-pe-arm",
+    "l3-fs-hello",
+    "rep-slower"
+  ],
+  "auditionExpressiveVariants": [
+    { "id": "l3-dn-water", "mood": "POLITE", "intensity": "NORMAL" },
+    { "id": "l3-hc-pain", "mood": "EMPHATIC", "intensity": "STRONG" },
+    { "id": "l3-qt-wait", "mood": "POLITE", "intensity": "SOFT" },
+    { "id": "l3-qt-no", "mood": "REFUSAL", "intensity": "NORMAL" }
+  ],
+  "littleFsEmergencyVoiceId": "willow",
+  "littleFsCoreIds": [
+    "l3-qt-yes",
+    "l3-qt-no",
+    "l3-qt-wait",
+    "l3-qt-repeat",
+    "l3-hc-pain",
+    "l3-dn-water",
+    "l3-dn-bathroom",
+    "l3-pe-arm",
+    "rep-time",
+    "rep-scratch",
+    "rep-yesno",
+    "rep-slower"
+  ]
+}

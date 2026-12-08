@@ -450,7 +450,8 @@ void renderScreen(uint32_t nowMs) {
 void emitSpokenOutput(const char* spokenId) {
   const MtVoiceMood mood = g_aac.lastSpokenMood();
   const MtVoiceIntensity intensity = g_aac.lastSpokenIntensity();
-  if (!g_audio.speakPhraseClip(spokenId, g_aac.locale(), mood, intensity)) {
+  const MtVoiceId voiceId = g_aac.activeVoiceId();
+  if (!g_audio.speakPhraseClip(spokenId, g_aac.locale(), mood, intensity, voiceId)) {
     char bridgeBuf[320];
     if (MtL4AudioBridge::formatTtsHandoffFrame(
             bridgeBuf, sizeof(bridgeBuf), spokenId, g_aac.locale(),

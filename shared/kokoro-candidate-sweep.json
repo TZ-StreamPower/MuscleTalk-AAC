@@ -1,0 +1,232 @@
+{
+  "device": "cpu",
+  "checksums": {
+    "hexgrad/Kokoro-82M/config.json": "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f",
+    "hexgrad/Kokoro-82M/kokoro-v1_0.pth": "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4",
+    "hexgrad/Kokoro-82M-v1.1-zh/config.json": "bc333efa5ce4ceff433c8c8e5d027a1eca0166001e4e4a62bea2d26ff7a46890",
+    "hexgrad/Kokoro-82M-v1.1-zh/kokoro-v1_1-zh.pth": "b1d8410fa44dfb5c15471fd6c4225ea6b4e9ac7fa03c98e8bea47a9928476e2b"
+  },
+  "en": [
+    {
+      "voice": "af_heart",
+      "lang_code": "a",
+      "gender": "F",
+      "sha256": "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff",
+      "f0_hz": 190.5,
+      "duration_s": 3.83,
+      "peak": 0.3493,
+      "rms": 0.0486,
+      "synth_ms": 5176.4
+    },
+    {
+      "voice": "af_bella",
+      "lang_code": "a",
+      "gender": "F",
+      "sha256": "8cb64e02fcc8de0327a8e13817e49c76c945ecf0052ceac97d3081480e8e48d6",
+      "f0_hz": 199.2,
+      "duration_s": 4.22,
+      "peak": 0.3771,
+      "rms": 0.0492,
+      "synth_ms": 6337.4
+    },
+    {
+      "voice": "bf_emma",
+      "lang_code": "b",
+      "gender": "F",
+      "sha256": "d0a423deabf4a52b4f49318c51742c54e21bb89bbbe9a12141e7758ddb5da701",
+      "f0_hz": 183.2,
+      "duration_s": 3.92,
+      "peak": 0.4419,
+      "rms": 0.0626,
+      "synth_ms": 5467.8
+    },
+    {
+      "voice": "af_kore",
+      "lang_code": "a",
+      "gender": "F",
+      "sha256": "8bfbc512321c3db49dff984ac675fa5ac7eaed5a96cc31104d3a9080e179d69d",
+      "f0_hz": 145.9,
+      "duration_s": 3.88,
+      "peak": 0.3892,
+      "rms": 0.0756,
+      "synth_ms": 5305.0
+    },
+    {
+      "voice": "am_michael",
+      "lang_code": "a",
+      "gender": "M",
+      "sha256": "9a443b79a4b22489a5b0ab7c651a0bcd1a30bef675c28333f06971abbd47bd37",
+      "f0_hz": 120.0,
+      "duration_s": 4.2,
+      "peak": 0.4183,
+      "rms": 0.0428,
+      "synth_ms": 7570.1
+    },
+    {
+      "voice": "am_fenrir",
+      "lang_code": "a",
+      "gender": "M",
+      "sha256": "98e507eca1db08230ae3b6232d59c10aec9630022d19accac4f5d12fcec3c37a",
+      "f0_hz": 129.0,
+      "duration_s": 3.65,
+      "peak": 0.8019,
+      "rms": 0.0722,
+      "synth_ms": 6836.5
+    },
+    {
+      "voice": "am_puck",
+      "lang_code": "a",
+      "gender": "M",
+      "sha256": "dd1d8973f4ce4b7d8ae407c77a435f485dabc052081b80ea75c4f30b84f36223",
+      "f0_hz": 111.9,
+      "duration_s": 3.73,
+      "peak": 0.5682,
+      "rms": 0.0803,
+      "synth_ms": 6196.3
+    },
+    {
+      "voice": "bm_fable",
+      "lang_code": "b",
+      "gender": "M",
+      "sha256": "d44935f3135257a9064df99f007fc1342ff1aa767552b4a4fa4c3b2e6e59079c",
+      "f0_hz": 127.0,
+      "duration_s": 4.17,
+      "peak": 0.6418,
+      "rms": 0.0502,
+      "synth_ms": 5740.7
+    },
+    {
+      "voice": "bm_george",
+      "lang_code": "b",
+      "gender": "M",
+      "sha256": "f1bc812213dc59774769e5c80004b13eeb79bd78130b11b2d7f934542dab811b",
+      "f0_hz": 142.4,
+      "duration_s": 4.22,
+      "peak": 0.3931,
+      "rms": 0.058,
+      "synth_ms": 4879.7
+    }
+  ],
+  "zh": [
+    {
+      "voice": "zf_001",
+      "gender": "F",
+      "sha256": "9bdc9a87e13e9bb1ea3e7803259c2ecbfebaeeb2ff80b5d0c76df1a464c1c962",
+      "f0_hz": 269.7,
+      "duration_s": 5.3,
+      "peak": 0.3934,
+      "rms": 0.0538,
+      "synth_ms": 9335.5
+    },
+    {
+      "voice": "zf_002",
+      "gender": "F",
+      "sha256": "2c8cf221ff2e0915fc807cac5f233f42798ee8e2bd58bc5ad0259fd95e405a26",
+      "f0_hz": 223.3,
+      "duration_s": 5.83,
+      "peak": 0.355,
+      "rms": 0.0605,
+      "synth_ms": 7437.7
+    },
+    {
+      "voice": "zf_004",
+      "gender": "F",
+      "sha256": "6d50c3a87071a11d703d9d4ff7dd1f77fe6b8c5c3a9e60e81bc848816c0e959f",
+      "f0_hz": 229.7,
+      "duration_s": 5.83,
+      "peak": 0.3271,
+      "rms": 0.0511,
+      "synth_ms": 6628.8
+    },
+    {
+      "voice": "zf_006",
+      "gender": "F",
+      "sha256": "ef341ad2c4ec5dab3bf32daa0a70b8779c5aba10a9e18f57e5b6b29c7ec93d37",
+      "f0_hz": 208.7,
+      "duration_s": 5.95,
+      "peak": 0.5044,
+      "rms": 0.0565,
+      "synth_ms": 9444.5
+    },
+    {
+      "voice": "zf_018",
+      "gender": "F",
+      "sha256": "e91abc6581fb0fe75a50059ec43ea702c0beef7356727d2d62698e0c58dbd9de",
+      "f0_hz": 259.5,
+      "duration_s": 6.38,
+      "peak": 0.3805,
+      "rms": 0.0349,
+      "synth_ms": 8635.4
+    },
+    {
+      "voice": "zf_024",
+      "gender": "F",
+      "sha256": "56e3f7a15d8d4c49c601c8f1695822ee1024f3e9099b61003ab5d2c0dcb95afc",
+      "f0_hz": 214.3,
+      "duration_s": 6.17,
+      "peak": 0.3949,
+      "rms": 0.0517,
+      "synth_ms": 10356.0
+    },
+    {
+      "voice": "zm_009",
+      "gender": "M",
+      "sha256": "eff75f26089f9f986b547985a420f901661057a951088ac7c7d8473a8d6327bd",
+      "f0_hz": 120.9,
+      "duration_s": 5.33,
+      "peak": 0.4853,
+      "rms": 0.0387,
+      "synth_ms": 6129.1
+    },
+    {
+      "voice": "zm_010",
+      "gender": "M",
+      "sha256": "d2eeba86192eee269f600ca6821038034abd017532a1fe68ff7b0e86c2983b2a",
+      "f0_hz": 133.0,
+      "duration_s": 5.28,
+      "peak": 0.3874,
+      "rms": 0.0387,
+      "synth_ms": 7730.5
+    },
+    {
+      "voice": "zm_011",
+      "gender": "M",
+      "sha256": "978f00b0485869b2461249235429352767c661b0eeef65c37ae393a5c1531f46",
+      "f0_hz": 118.2,
+      "duration_s": 5.33,
+      "peak": 0.3286,
+      "rms": 0.0587,
+      "synth_ms": 6652.7
+    },
+    {
+      "voice": "zm_012",
+      "gender": "M",
+      "sha256": "3a94386850fc6e115e298c50583ea8b38eabe415a138fca756cf4f14ca63c1b4",
+      "f0_hz": 138.7,
+      "duration_s": 5.4,
+      "peak": 0.4683,
+      "rms": 0.0634,
+      "synth_ms": 8791.1
+    },
+    {
+      "voice": "zm_015",
+      "gender": "M",
+      "sha256": "ad69ea6143d656dec64997412c7cc60d3fd9e6f7bc27b5bdafebc6bcf3c70a68",
+      "f0_hz": 141.6,
+      "duration_s": 5.62,
+      "peak": 0.2795,
+      "rms": 0.0307,
+      "synth_ms": 11422.8
+    },
+    {
+      "voice": "zm_025",
+      "gender": "M",
+      "sha256": "c0ab4469fc22196e72966f3ca19b98f115413ff3e8708f8db1c2b24dd0e36009",
+      "f0_hz": 126.3,
+      "duration_s": 5.9,
+      "peak": 0.322,
+      "rms": 0.0415,
+      "synth_ms": 10847.4
+    }
+  ]
+}
