@@ -600,6 +600,17 @@ void loop() {
     }
   }
 
+  static uint32_t lastStatusMs = 0;
+  static uint8_t lastBright = 255;
+  if (nowMs - lastStatusMs > 2000 || lastStatusMs == 0) {
+    lastStatusMs = nowMs;
+    const int32_t lvl = M5.Power.getBatteryLevel();
+    g_aac.setDeviceStatus(lvl < 0 ? 255 : uint8_t(lvl > 100 ? 100 : lvl), g_aac.isPausedDisconnected() ? 2 : g_ble.isLinkActive() ? 1 : 0);
+  }
+  if (g_aac.brightnessLevel() != lastBright) {
+    lastBright = g_aac.brightnessLevel();
+    M5.Display.setBrightness(MtAacStateMachine::brightnessValue(lastBright));
+  }
   renderScreen(nowMs);
   delay(20);
 }

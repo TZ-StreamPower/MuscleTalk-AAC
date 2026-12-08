@@ -446,9 +446,12 @@ def run_pipeline(stage: str, root_dir: Path, sync_littlefs: bool = False) -> Non
             for ent in all_entries:
                 pid = ent["id"]
                 for loc_key in ("en", "zh-Hans"):
-                    wav24, _, _, _ = engine.synthesize(ent[loc_key], vid, loc_key)
                     w_path = web_pack_root / vid / loc_key / f"{pid}.wav"
                     c_path = sd_pack_root / "aac" / "voices" / vid / loc_key / f"{pid}.wav"
+                    if w_path.exists() and c_path.exists() and c_path.stat().st_size > 44 and w_path.stat().st_size > 44:
+                        generated_count += 1  # resume: generate missing assets only
+                        continue
+                    wav24, _, _, _ = engine.synthesize(ent[loc_key], vid, loc_key)
                     _, cb = write_dual_targets(wav24, w_path, c_path)
                     generated_count += 1
                     if sync_littlefs and vid == emerg_voice and ent["tier"] == "LITTLEFS_EMERGENCY":

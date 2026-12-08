@@ -51,10 +51,12 @@ enum MtSettingItem : uint8_t {
   SET_INTENSITY = 6,
   SET_VOICE_RESET = 7,
   SET_SILENT_MODE = 8,
-  SET_FONT, SET_PICTOGRAMS, SET_MOTION, SET_FOCUS, SET_SATURATION, SET_COLORS, SET_BENCH
+  SET_FONT, SET_PICTOGRAMS, SET_MOTION, SET_FOCUS, SET_SATURATION, SET_COLORS, SET_BENCH,
+  SET_CONTRAST, SET_BRIGHTNESS, SET_CALIBRATION, SET_BATTERY, SET_BLE, SET_VERSION, SET_VOICE_INFO
 };
 
-enum MtSettingsGroup : uint8_t { APPEARANCE, ACCESSIBILITY, CATEGORIES, INTERACTION, VOICE, LAYOUT, GROUP_COUNT };
+// v0.5.5: five centralised, muscle-navigable groups (Graphite / Ceramic only).
+enum MtSettingsGroup : uint8_t { GROUP_DISPLAY, GROUP_ACCESS, GROUP_VOICE_LIB, GROUP_COMM, GROUP_DEVICE, GROUP_COUNT };
 enum MtAppearance : uint8_t { DARK, LIGHT, MONOCHROME, GREYSCALE, HIGH_CONTRAST, APPEARANCE_COUNT };
 
 enum MtVoiceId : uint8_t {
@@ -117,7 +119,16 @@ public:
   uint8_t profileIndex() const { return profileIndex_; }
   const MtProfilePreset& activeProfile() const { return MT_PROFILES[profileIndex_]; }
 
-  void toggleTheme() { appearance_ = static_cast<MtAppearance>((appearance_ + 1) % APPEARANCE_COUNT); }
+  // Graphite (dark) <-> Ceramic (light); High Contrast is an independent overlay that remembers the base theme.
+  void toggleTheme() {
+    baseAppearance_ = baseAppearance_ == DARK ? LIGHT : DARK;
+    if (appearance_ != HIGH_CONTRAST) appearance_ = baseAppearance_;
+  }
+  void toggleContrast() { appearance_ = appearance_ == HIGH_CONTRAST ? baseAppearance_ : HIGH_CONTRAST; }
+  uint8_t brightnessLevel() const { return brightness_; }
+  static uint8_t brightnessValue(uint8_t level) { return level == 0 ? 40 : level == 1 ? 90 : level == 2 ? 150 : 255; }
+  // Live device status pushed by the firmware (battery 0-100 or 255 = unknown; ble 0 SIM, 1 BLE, 2 PAUSED)
+  void setDeviceStatus(uint8_t batteryPct, uint8_t bleState) { batteryPct_ = batteryPct; bleState_ = bleState; }
   bool isDarkTheme() const { return appearance_ == DARK || appearance_ == HIGH_CONTRAST; }
   const MtThemePalette& theme() const;
   MtAppearance appearance() const { return appearance_; }
@@ -220,6 +231,11 @@ private:
   MtUiLayout layoutOverride_;
   MtAppearance appearance_ = DARK;
   MtSettingsGroup group_ = GROUP_COUNT;
+  uint8_t brightness_ = 2;
+  MtAppearance baseAppearance_ = DARK;
+  uint8_t batteryPct_ = 255;
+  uint8_t bleState_ = 0;
+  mutable char infoBuf_[16];
   bool largeText_ = true;
   bool reducedMotion_ = true;
   bool boldFocus_ = true;

@@ -153,8 +153,8 @@ void MtAacStateMachine::setProfileIndex(uint8_t idx) {
 
 namespace {
 const char* groupName(MtSettingsGroup group, MtLangLocale lang) {
-  static const char* en[] = {"Appearance","Accessibility","Color & Categories","Interaction","Voice","Layout"};
-  static const char* zh[] = {"外观","辅助功能","类别颜色","交互","语音","布局"};
+  static const char* en[] = {"Display & Appearance","Access & Interaction","Voice Library","Communication","Device & System"};
+  static const char* zh[] = {"显示与外观","辅助与交互","语音库","沟通","设备与系统"};
   return pick(lang,en[group],zh[group]);
 }
 }
@@ -192,13 +192,17 @@ uint64_t MtAacStateMachine::packSettings() const {
          (uint64_t(categoryColors_) << 15) | (uint64_t(pictograms_) << 16) | (uint64_t(saturation_) << 17) |
          (uint64_t(resetMoodAfterSpeech_) << 19) | (uint64_t(profileIndex_) << 20) |
          (uint64_t(defaultMood_) << 24) | (uint64_t(defaultIntensity_) << 28) |
-         (uint64_t(enVoiceId_) << 32) | (uint64_t(zhVoiceId_) << 36);
+         (uint64_t(enVoiceId_) << 32) | (uint64_t(zhVoiceId_) << 36) | (uint64_t(brightness_) << 40) |
+         (uint64_t(baseAppearance_ == LIGHT) << 42);
 }
 
 void MtAacStateMachine::restoreSettings(uint64_t p) {
   if ((p & 15) != 1) return;  // unknown format: keep accessible defaults
   auto f = [&](int shift, int bits) { return static_cast<uint8_t>((p >> shift) & ((1u << bits) - 1)); };
-  appearance_ = f(4,4) < APPEARANCE_COUNT ? static_cast<MtAppearance>(f(4,4)) : DARK;
+  baseAppearance_ = f(42,1) ? LIGHT : DARK;
+  appearance_ = f(4,4) == HIGH_CONTRAST ? HIGH_CONTRAST : f(4,4) == LIGHT ? LIGHT : DARK;  // Mono/Grey migrate to Graphite
+  if (appearance_ != HIGH_CONTRAST) baseAppearance_ = appearance_;
+  brightness_ = f(40,2);
   layoutOverride_ = f(8,2) == 1 ? LAYOUT_INDUSTRIAL_LIST : f(8,2) == 2 ? LAYOUT_GRID_2X2 : LAYOUT_CAROUSEL;
   locale_ = f(10,2) < LANG_COUNT ? static_cast<MtLangLocale>(f(10,2)) : LANG_EN;
   largeText_ = f(12,1); reducedMotion_ = f(13,1); boldFocus_ = f(14,1);
@@ -516,41 +520,47 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
                        nullptr,nullptr,nullptr,"SYS",ICON_SETTINGS,ACCENT_STONE,false});
         }
         break;
-      case APPEARANCE: {
-        static const char* en[] = {"Dark","Light","Monochrome","Greyscale","High Contrast"};
-        static const char* zh[] = {"深色","浅色","黑白","灰度","高对比度"};
-        option(SET_THEME,"Theme","主题",label(en[appearance_],zh[appearance_]));
-        option(SET_LANG,"Language","语言",label("English","简体中文"));
-        break;
-      }
-      case ACCESSIBILITY:
+      case GROUP_DISPLAY:
+        option(SET_THEME,"Theme","主题",appearance_ == HIGH_CONTRAST ? (baseAppearance_ == LIGHT ? label("Ceramic","陶瓷") : label("Graphite","石墨")) :
+               appearance_ == LIGHT ? label("Ceramic","陶瓷") : label("Graphite","石墨"));
+        option(SET_CONTRAST,"High contrast","高对比度",onOff(appearance_ == HIGH_CONTRAST));
         option(SET_FONT,"Text size","字号",largeText_ ? label("Large","大") : label("Standard","标准"));
+        option(SET_LAYOUT,"Layout","布局",layoutOverride_ == LAYOUT_CAROUSEL ? label("Carousel","轮播") :
+               layoutOverride_ == LAYOUT_GRID_2X2 ? label("Grid","宫格") : label("List","列表"));
         option(SET_PICTOGRAMS,"Pictograms","图标",onOff(pictograms_));
-        option(SET_MOTION,"Reduced motion","减少动态效果",onOff(reducedMotion_));
-        option(SET_FOCUS,"Bold focus","加粗焦点",onOff(boldFocus_));
-        break;
-      case CATEGORIES:
         option(SET_COLORS,"Category colors","类别颜色",onOff(categoryColors_));
         option(SET_SATURATION,"Color vividness","色彩饱和度",saturation_ == 0 ? label("Muted","柔和") :
                saturation_ == 1 ? label("Standard","标准") : label("Vivid","鲜艳"));
+        option(SET_MOTION,"Reduced motion","减少动态效果",onOff(reducedMotion_));
+        option(SET_FOCUS,"Bold focus","加粗焦点",onOff(boldFocus_));
         break;
-      case INTERACTION:
+      case GROUP_ACCESS:
         option(SET_PROFILE,"Input mode","输入模式",activeProfile().controlMode == MODE_BINARY_SCAN ?
                label("Auto scan","自动扫描") : activeProfile().controlMode == MODE_TWO_COMMAND ?
-               label("Two commands","双指令") : label("Directional","方向控制"));
-        option(SET_BENCH,"Research mode","研究模式",onOff(researchMode_));
+               label("Two commands","双指令") : label("Four gestures (exp.)","四手势(实验)"));
+        option(SET_CALIBRATION,"Calibration","校准",label("On PC","在电脑端"));
         break;
-      case VOICE:
-        option(SET_SILENT_MODE,"Silent Mode","静音模式",onOff(silentMode_));
+      case GROUP_VOICE_LIB:
+        option(SET_SILENT_MODE,"Mute","静音",onOff(silentMode_));
         option(SET_VOICE_ID,"Voice","音色",voiceLabel(activeVoiceId()));
+        break;
+      case GROUP_COMM:
+        option(SET_LANG,"Language","语言",label("English","简体中文"));
         option(SET_MOOD,"Default mood","默认语气",moodLabel(defaultMood_));
         option(SET_INTENSITY,"Intensity","声音强度",intensityLabel(defaultIntensity_));
         option(SET_VOICE_RESET,"Reset mood","播报后复位",onOff(resetMoodAfterSpeech_));
         break;
-      case LAYOUT:
-        option(SET_LAYOUT,"Layout","布局",layoutOverride_ == LAYOUT_CAROUSEL ? label("Carousel","轮播") :
-               layoutOverride_ == LAYOUT_GRID_2X2 ? label("Grid","宫格") : label("List","列表"));
+      case GROUP_DEVICE: {
+        static const char* bl[] = {"Level 1","Level 2","Level 3","Max"};
+        static const char* bz[] = {"1 档","2 档","3 档","最亮"};
+        option(SET_BRIGHTNESS,"Brightness","亮度",label(bl[brightness_ & 3],bz[brightness_ & 3]));
+        if (batteryPct_ <= 100) snprintf(infoBuf_,sizeof(infoBuf_),"%u%%",unsigned(batteryPct_));
+        else snprintf(infoBuf_,sizeof(infoBuf_),"--");
+        option(SET_BATTERY,"Battery","电量",infoBuf_);
+        option(SET_BLE,"Bluetooth","蓝牙",bleState_ == 1 ? "BLE" : bleState_ == 2 ? label("Paused","已暂停") : label("Simulated","模拟输入"));
+        option(SET_VERSION,"Firmware","固件","v" MT_SPEC_VERSION);
         break;
+      }
     }
   } else if (screen_ == SCR_L2_SUBCATEGORIES) {
     const uint16_t safeL1 = static_cast<uint16_t>(activeL1Idx_ % MT_L1_COUNT);
@@ -1127,6 +1137,10 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
         boldFocus_ = !boldFocus_;
       } else if (tgt.refIndex == SET_COLORS) {
         categoryColors_ = !categoryColors_;
+      } else if (tgt.refIndex == SET_CONTRAST) {
+        toggleContrast();
+      } else if (tgt.refIndex == SET_BRIGHTNESS) {
+        brightness_ = (brightness_ + 1) & 3;
       } else if (tgt.refIndex == SET_BENCH) {
         researchMode_ = !researchMode_;
       } else if (tgt.refIndex == SET_SATURATION) {
