@@ -900,15 +900,15 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
   const char* lblHome = pick(locale_, "Home", "主页");
 
   if (screen_ == SCR_L1_CATEGORIES) {
-    out[n++] = {TGT_DOCK_QUICK, 0, "dock-quick", lblQuick, nullptr, nullptr, nullptr, nullptr, ICON_SPEECH, ACCENT_TERRACOTTA, true};
-    out[n++] = {TGT_DOCK_UNDO, 0, "dock-undo", lblUndo, nullptr, nullptr, nullptr, nullptr, ICON_UNDO, ACCENT_STONE, true};
-    out[n++] = {TGT_DOCK_REPAIR, 0, "dock-repair", lblRepair, nullptr, nullptr, nullptr, nullptr, ICON_QUESTION, ACCENT_TERRACOTTA, true};
+    out[n++] = {TGT_DOCK_QUICK, 0, "dock-quick", lblQuick, nullptr, nullptr, nullptr, "ACT", ICON_SPEECH, ACCENT_TERRACOTTA, false};
+    out[n++] = {TGT_DOCK_UNDO, 0, "dock-undo", lblUndo, nullptr, nullptr, nullptr, "ACT", ICON_UNDO, ACCENT_STONE, false};
+    out[n++] = {TGT_DOCK_REPAIR, 0, "dock-repair", lblRepair, nullptr, nullptr, nullptr, "ACT", ICON_QUESTION, ACCENT_TERRACOTTA, false};
   } else {
-    out[n++] = {TGT_DOCK_BACK, 0, "dock-back", lblBack, nullptr, nullptr, nullptr, nullptr, ICON_BACK, ACCENT_STONE, true};
-    out[n++] = {TGT_DOCK_QUICK, 0, "dock-quick", lblQuick, nullptr, nullptr, nullptr, nullptr, ICON_SPEECH, ACCENT_TERRACOTTA, true};
-    out[n++] = {TGT_DOCK_UNDO, 0, "dock-undo", lblUndo, nullptr, nullptr, nullptr, nullptr, ICON_UNDO, ACCENT_STONE, true};
-    out[n++] = {TGT_DOCK_REPAIR, 0, "dock-repair", lblRepair, nullptr, nullptr, nullptr, nullptr, ICON_QUESTION, ACCENT_TERRACOTTA, true};
-    out[n++] = {TGT_DOCK_HOME, 0, "dock-home", lblHome, nullptr, nullptr, nullptr, nullptr, ICON_HOME, ACCENT_STONE, true};
+    out[n++] = {TGT_DOCK_BACK, 0, "dock-back", lblBack, nullptr, nullptr, nullptr, "ACT", ICON_BACK, ACCENT_STONE, false};
+    out[n++] = {TGT_DOCK_QUICK, 0, "dock-quick", lblQuick, nullptr, nullptr, nullptr, "ACT", ICON_SPEECH, ACCENT_TERRACOTTA, false};
+    out[n++] = {TGT_DOCK_UNDO, 0, "dock-undo", lblUndo, nullptr, nullptr, nullptr, "ACT", ICON_UNDO, ACCENT_STONE, false};
+    out[n++] = {TGT_DOCK_REPAIR, 0, "dock-repair", lblRepair, nullptr, nullptr, nullptr, "ACT", ICON_QUESTION, ACCENT_TERRACOTTA, false};
+    out[n++] = {TGT_DOCK_HOME, 0, "dock-home", lblHome, nullptr, nullptr, nullptr, "ACT", ICON_HOME, ACCENT_STONE, false};
   }
   return n;
 }

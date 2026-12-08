@@ -70,8 +70,8 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
       ? ((state.focusIndex % targets.length) + targets.length) % targets.length
       : 0;
 
-  const cardTargets = targets.filter((t) => !t.isDock);
-  const dockTargets = targets.filter((t) => t.isDock);
+  // v0.5.5: no persistent dock. Quick / Undo / Repair / Home / Back are Actions cards inside the carousel.
+  const cardTargets = targets;
 
   const lastCardOrdinalRef = useRef<number>(0);
   const activeCardOrdinal = cardTargets.findIndex((c) => c.index === safeFocus);
@@ -241,7 +241,7 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
     if (layout === 'GRID_2X2') {
       return (
         <div className="cs3-grid-2x2">
-          {cardTargets.slice(0, 4).map((t) => {
+          {cardTargets.slice(Math.floor(displayOrdinal / 4) * 4, Math.floor(displayOrdinal / 4) * 4 + 4).map((t) => {
             const isFocused = !state.pendingConfirm && safeFocus === t.index;
             const isPressed = pressedId === t.id;
             const blockKey = t.semanticBlock ?? 'neutral-plate';
@@ -264,7 +264,7 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
                   <span className="cs3-card-icon">
                     <LineIcon
                       icon={t.icon}
-                      size={symPriority ? 30 : 25}
+                      size={symPriority ? 34 : 30}
                       strokeWidth={2.05}
                     />
                   </span>
@@ -365,7 +365,7 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
               <span className="cs3-icon-well hero">
                 <LineIcon
                   icon={centerItem.icon}
-                  size={symPriority ? 30 : 25}
+                  size={symPriority ? 40 : 34}
                   strokeWidth={2.05}
                 />
               </span>
@@ -437,30 +437,8 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
                   </div>
                 )}
 
-              {/* 180px Stage */}
+              {/* 214px Stage (full height below the 26px header) */}
               {renderStage()}
-
-              {/* 34px Persistent Action Dock */}
-              <div className="cs3-dock">
-                {dockTargets.map((dt) => {
-                  const isFocused = !state.pendingConfirm && safeFocus === dt.index;
-                  const isPressed = pressedId === dt.id;
-                  return (
-                    <button
-                      key={dt.id}
-                      type="button"
-                      aria-current={isFocused ? 'true' : undefined}
-                      className={`cs3-dock-btn ${isFocused ? 'focused' : ''} ${
-                        isPressed ? 'pressed' : ''
-                      }`}
-                      onClick={() => pulsePress(dt.id, () => onTouchTarget(dt.index))}
-                    >
-                      <LineIcon icon={dt.icon} size={12} strokeWidth={1.9} />
-                      <span>{dt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
 
               {/* Explicit Confirmation Overlay with Optional Expressive Mood & Intensity */}
               {state.pendingConfirm && (

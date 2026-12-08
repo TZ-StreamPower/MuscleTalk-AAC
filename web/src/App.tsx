@@ -184,7 +184,7 @@ export const App: React.FC = () => {
   const [config, setConfig] = useState<PersistedConfig>(() => loadPersistedConfig());
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('COMMUNICATION');
   const [section, setSection] = useState<CompanionSection>('settings');
-  const [scale15, setScale15] = useState<boolean>(true);
+  const [scale15, setScale15] = useState<boolean>(false);
 
   const [aacState, setAacState] = useState<AacState>(() => createInitialAacState());
   const [arbiter, setArbiter] = useState<InputArbiterState>(() =>

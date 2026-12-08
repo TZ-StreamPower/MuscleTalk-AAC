@@ -575,7 +575,8 @@ export function getVisibleScanTargets(
       label: tUi('nav.quick', uiLoc),
       icon: 'speech',
       accent: 'terracotta',
-      isDock: true,
+      levelTag: 'ACT',
+      semanticBlock: 'signal-orange',
     });
     targets.push({
       index: targets.length,
@@ -583,7 +584,8 @@ export function getVisibleScanTargets(
       id: 'dock-undo',
       label: tUi('nav.undo', uiLoc),
       icon: 'undo',
-      isDock: true,
+      levelTag: 'ACT',
+      semanticBlock: 'neutral-plate',
     });
     targets.push({
       index: targets.length,
@@ -592,7 +594,8 @@ export function getVisibleScanTargets(
       label: tUi('nav.repair', uiLoc),
       icon: 'question',
       accent: 'terracotta',
-      isDock: true,
+      levelTag: 'ACT',
+      semanticBlock: 'signal-orange',
     });
     return targets;
   }
@@ -997,7 +1000,8 @@ export function getVisibleScanTargets(
     id: 'dock-back',
     label: tUi('nav.back', uiLoc),
     icon: 'back',
-    isDock: true,
+    levelTag: 'ACT',
+      semanticBlock: 'neutral-plate',
   });
   targets.push({
     index: targets.length,
@@ -1006,7 +1010,8 @@ export function getVisibleScanTargets(
     label: tUi('nav.quick', uiLoc),
     icon: 'speech',
     accent: 'terracotta',
-    isDock: true,
+    levelTag: 'ACT',
+      semanticBlock: 'signal-orange',
   });
   targets.push({
     index: targets.length,
@@ -1014,7 +1019,8 @@ export function getVisibleScanTargets(
     id: 'dock-undo',
     label: tUi('nav.undo', uiLoc),
     icon: 'undo',
-    isDock: true,
+    levelTag: 'ACT',
+      semanticBlock: 'neutral-plate',
   });
   targets.push({
     index: targets.length,
@@ -1023,7 +1029,8 @@ export function getVisibleScanTargets(
     label: tUi('nav.repair', uiLoc),
     icon: 'question',
     accent: 'terracotta',
-    isDock: true,
+    levelTag: 'ACT',
+      semanticBlock: 'signal-orange',
   });
   targets.push({
     index: targets.length,
@@ -1031,7 +1038,8 @@ export function getVisibleScanTargets(
     id: 'dock-home',
     label: tUi('nav.home', uiLoc),
     icon: 'home',
-    isDock: true,
+    levelTag: 'ACT',
+      semanticBlock: 'neutral-plate',
   });
 
   return targets;

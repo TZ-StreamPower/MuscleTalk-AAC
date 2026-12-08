@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.5.5 (in progress) — Branch `feature/v0.5.5-final-product-integration`
+
+- **Phase 1 (flashed, visually unverified by agent)**: CoreS3 defaults to Carousel (persistence key `ui2`; encoding 0=Carousel, 1=List, 2=Grid); the small dock is replaced by a 44 px icon-over-label Actions bar; list/grid/carousel geometry re-fitted so nothing overlaps the bar. New `BACK` navigation command (shared protocol, generator, firmware arbiter, Web); the Directional/four-gesture profile binds `OPEN` (EXTEND) to BACK. Four-gesture recognition remains **experimental/simulated**; `LEFT`/`RIGHT` stay blocked from BLE.
+- **Phase 2**: Settings regrouped into Display & Appearance, Access & Interaction, Voice Library, Communication, Device & System. Graphite/Ceramic only (+ High Contrast overlay), brightness (persisted), live battery and link status. Calibration/research bench are directed to the PC companion.
+- **Phase 3 tooling**: `kokoro_tts_pipeline.py --stage batch` now resumes and generates only missing clips.
+- Not executed locally: native C++17 tests (no host compiler; CI runs them). 3 Web suites (audioPackTooling, kokoroVoiceLibraryV054, localL4Gateway) fail on a Node/vitest import SyntaxError that also reproduces in the untouched v0.5.4 reference tree.
+
 ## Unreleased — Branch `hardware/cores3-first-test` (CoreS3 accessibility refinement)
 
 - **CoreS3 native Settings hub**: grouped Appearance (Dark/Light/Monochrome/Greyscale/High Contrast), Accessibility (large bilingual text, pictograms, reduced motion, bold focus), Category colours & vividness, Interaction, Voice (persistent Silent Mode, ON by default) and Layout. Preferences persist in NVS (`ui` key; Silent Mode in `silent`).

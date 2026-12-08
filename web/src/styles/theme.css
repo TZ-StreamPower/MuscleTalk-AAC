@@ -1078,7 +1078,7 @@ textarea {
 
 /* Layout 1: INDUSTRIAL_LIST (4 Full-Surface Colour-Block Rows inside 180px Stage) */
 .cs3-stage-list {
-  height: 180px;
+  height: 214px;
   padding: 6px 8px;
   display: flex;
   flex-direction: column;
@@ -1086,7 +1086,7 @@ textarea {
 }
 
 .cs3-list-row {
-  height: 38.5px;
+  height: 48px;
   width: 100%;
   border-radius: 8px;
   padding: 0 10px 0 8px;
@@ -1137,7 +1137,7 @@ textarea {
 
 /* Layout 2: CAROUSEL (180px Stage) */
 .cs3-stage-carousel {
-  height: 180px;
+  height: 214px;
   padding: 10px 8px;
   display: grid;
   grid-template-columns: 56px 1fr 56px;
@@ -1146,7 +1146,7 @@ textarea {
 }
 
 .cs3-peek-card {
-  height: 132px;
+  height: 160px;
   border-radius: 10px;
   padding: 8px 4px;
   display: flex;
@@ -1201,7 +1201,7 @@ textarea {
 }
 
 .cs3-hero-label {
-  font-size: 14.2px;
+  font-size: 18px;
   font-weight: 720;
   line-height: 1.18;
   color: var(--tile-ink);
@@ -1219,7 +1219,7 @@ textarea {
 
 /* Layout 3: SINGLE_FOCUS (180px Stage) */
 .cs3-stage-single {
-  height: 180px;
+  height: 214px;
   padding: 11px 12px;
   display: flex;
   align-items: stretch;
@@ -1237,7 +1237,7 @@ textarea {
 
 /* Layout 4: GRID_2X2 (Modular Full-Surface Colour Blocks, Reference Image 1) */
 .cs3-grid-2x2 {
-  height: 180px;
+  height: 214px;
   padding: 7px 8px;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -1286,56 +1286,6 @@ textarea {
   -webkit-box-orient: vertical;
 }
 
-/* Bottom Precision Dock (34px, Calm Minimal Warm-Sand / Graphite Bar) */
-.cs3-dock {
-  height: 34px;
-  padding: 3px 7px;
-  background: var(--screen-dock-glass);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-top: 1px solid var(--border-subtle);
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 4px;
-}
-
-.cs3-dock-btn {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid transparent;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3.5px;
-  font-size: 9px;
-  font-weight: 640;
-  color: var(--ink-secondary);
-  cursor: pointer;
-  padding: 0 3px;
-  transition: transform var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
-}
-
-[data-theme='light'] .cs3-dock-btn {
-  background: rgba(250, 248, 243, 0.55);
-  border-color: rgba(166, 157, 142, 0.30);
-}
-
-.cs3-dock-btn:hover {
-  color: var(--ink-primary);
-}
-
-.cs3-dock-btn:active,
-.cs3-dock-btn.pressed {
-  transform: scale(0.95);
-}
-
-.cs3-dock-btn.focused {
-  background: var(--focus-bg);
-  border: 1.5px solid var(--tile-focus-outer);
-  color: var(--focus-ink);
-  font-weight: 700;
-}
 
 /* Overlays inside 320x240 (Frosted Sheet + Semantic Speech Preview) */
 .cs3-overlay {

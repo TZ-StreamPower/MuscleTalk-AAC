@@ -85,9 +85,10 @@ Tile tileFor(const MtScanTarget& item) {
   return tileOf(g_aac.categoryColor(block));
 }
 
-void selectFont(bool primary) {
+void selectFont(bool primary, bool hero = false) {
   g_canvas.setTextSize(1);
   if (g_aac.locale() == LANG_ZH_HANS) g_canvas.setFont(primary && g_aac.largeText() ? &fonts::efontCN_24 : &fonts::efontCN_16);
+  else if (primary && hero && g_aac.largeText()) g_canvas.setFont(&fonts::FreeSansBold18pt7b);
   else if (primary) g_canvas.setFont(g_aac.largeText() ? &fonts::FreeSansBold12pt7b : &fonts::FreeSansBold9pt7b);
   else g_canvas.setFont(g_aac.largeText() ? &fonts::FreeSansBold9pt7b : &fonts::FreeSans9pt7b);
 }
@@ -111,9 +112,9 @@ const char* nextLine(const char* src, int width, char (&line)[192]) {
 }
 
 void textBox(const char* text, int x, int y, int w, int h, uint32_t ink,
-             bool primary = true, bool centered = false, bool shrink = true) {
+             bool primary = true, bool centered = false, bool shrink = true, bool hero = false) {
   if (!text || !*text || w <= 0 || h <= 0) return;
-  selectFont(primary);
+  selectFont(primary, hero);
   char line[192];
   int rows, lineH;
   float scale = 1;
@@ -256,15 +257,15 @@ void heroCard(const MtScanTarget& item,size_t idx,size_t ordinal,size_t total,in
   g_canvas.setTextDatum(middle_right);
   g_canvas.drawString(pos,x+w-10,y+12);
   int tx = x + 10;
-  const int mid = y + 24, mh = 74;
+  const int mid = y + 24, mh = 96;
   if (g_aac.pictograms()) {
-    g_canvas.fillRoundRect(tx,mid+(mh-46)/2,46,46,10,t.well);
-    drawIcon(item.icon,tx+7,mid+(mh-46)/2+7,32,t.well,t.ink);
+    g_canvas.fillRoundRect(tx,mid+(mh-48)/2,48,48,11,t.well);
+    drawIcon(item.icon,tx+8,mid+(mh-48)/2+8,32,t.well,t.ink);
     tx += 56;
   }
-  textBox(item.label,tx,mid,x+w-10-tx,mh,t.ink);
+  textBox(item.label,tx,mid,x+w-10-tx,mh,t.ink,true,false,true,true);
   const char* sub = item.valueBadge ? item.valueBadge : item.speech ? item.speech : item.sublabel;
-  textBox(sub,x+10,y+h-48,w-20,42,t.sub,false);
+  textBox(sub,x+10,y+h-82,w-20,76,t.sub,true);
   hit(x,y,w,h,TOUCH_TARGET,idx);
 }
 
@@ -303,8 +304,8 @@ void renderScreen(uint32_t nowMs) {
     const auto& prof = g_aac.activeProfile();
     MtScanTarget targets[MtAacStateMachine::MAX_TARGETS];
     const size_t count = g_aac.buildTargets(targets);
-    size_t cards = 0;
-    while (cards < count && !targets[cards].isDock) ++cards;
+    const size_t cards = count;  // Actions are carousel cards; there is no dock
+
     size_t focus = g_aac.focusIndex() % (count ? count : 1);
     if (focus < cards) g_lastCardOrdinal = focus;
     size_t current = cards ? g_lastCardOrdinal % cards : 0;
@@ -337,51 +338,34 @@ void renderScreen(uint32_t nowMs) {
     const MtUiLayout layout = g_aac.activeLayout();
     if (cards && layout == LAYOUT_CAROUSEL) {
       const size_t prev = (current + cards - 1) % cards, next = (current + 1) % cards;
-      peekCard(targets[prev],8,48,56,132,false);
-      heroCard(targets[current],current,current,cards,71,33,178,156,current==focus);
-      peekCard(targets[next],256,48,56,132,true);
+      peekCard(targets[prev],8,58,56,150,false);
+      heroCard(targets[current],current,current,cards,71,31,178,204,current==focus);
+      peekCard(targets[next],256,58,56,150,true);
     } else if (cards && layout == LAYOUT_GRID_2X2) {
-      for (size_t i=0;i<cards && i<4;++i)
-        gridCard(targets[i],i,8+(i%2)*155,31+(i/2)*80,149,74,focus==i);
+      const size_t gs = current / 4 * 4;
+      for (size_t i=gs;i<cards && i<gs+4;++i)
+        gridCard(targets[i],i,8+((i-gs)%2)*155,30+((i-gs)/2)*105,149,99,focus==i);
     } else if (cards) {
       size_t start = cards > 4 ? (current > 0 ? current - 1 : 0) : 0;
       if (cards > 4 && start > cards - 4) start = cards - 4;
       const int w = cards > 4 ? 270 : 304;
       for (size_t i=start;i<cards && i<start+4;++i)
-        listRow(targets[i],i,8,31+int(i-start)*40,w,36,focus==i);
+        listRow(targets[i],i,8,30+int(i-start)*52,w,48,focus==i);
       if (cards > 4) {  // touch scrolling (scan/button focus follows automatically)
         const Tile n = neutralTile();
         for (int d=0;d<2;++d) {
-          const int by = d ? 110 : 31;
-          tileBase(n,282,by,30,d ? 76 : 74,8,false);
-          const int cy = by + (d ? 38 : 37);
+          const int by = d ? 134 : 30;
+          tileBase(n,282,by,30,d ? 100 : 98,8,false);
+          const int cy = by + (d ? 50 : 49);
           for (int i=0;i<2;++i) {
             g_canvas.drawLine(291+i,cy+(d?-3:3),297+i,cy+(d?3:-3),n.ink);
             g_canvas.drawLine(297+i,cy+(d?3:-3),303+i,cy+(d?-3:3),n.ink);
           }
-          hit(282,by,30,d?76:74,TOUCH_FOCUS,d ? (current+4 < cards ? current+4 : 0) : (current >= 4 ? current-4 : (cards-1)/4*4));
+          hit(282,by,30,d?100:98,TOUCH_FOCUS,d ? (current+4 < cards ? current+4 : 0) : (current >= 4 ? current-4 : (cards-1)/4*4));
         }
       }
     }
 
-    // Actions bar (44px): essential phrases, Undo, Repair, Back, Home. Icon over label, large hit areas.
-    g_canvas.fillRect(0,195,320,45,t.surface);
-    g_canvas.drawFastHLine(0,195,320,t.border);
-    const size_t dock = count-cards;
-    for (size_t i=0;i<dock;++i) {
-      const size_t idx = cards+i;
-      const int slot = 312/int(dock), x = 4 + int(i)*slot + 2, w = slot - 4;
-      const bool f = idx == focus;
-      const uint32_t bg = f ? t.focusBg : mix(t.surface,t.ink,6);
-      g_canvas.fillRoundRect(x,198,w,39,8,bg);
-      g_canvas.drawRoundRect(x,198,w,39,8,f ? t.focusBorder : t.border);
-      if (f) { g_canvas.drawRoundRect(x+1,199,w-2,37,7,t.focusBorder); g_canvas.drawRoundRect(x+2,200,w-4,35,6,t.focusBorder); }
-      const uint32_t ink = f ? t.focusInk : t.ink;
-      int ty = 200;
-      if (g_aac.pictograms()) { drawIcon(targets[idx].icon,x+(w-16)/2,200,16,bg,ink); ty = 217; }
-      textBox(targets[idx].label,x+1,ty,w-2,ty == 200 ? 35 : 18,ink,false,true);
-      hit(x-2,195,w+4,45,TOUCH_TARGET,idx);
-    }
   }
   if (g_aac.isPausedDisconnected()) {
     g_canvas.fillRoundRect(6,66,308,98,6,t.surface);
