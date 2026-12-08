@@ -7,6 +7,7 @@
 #include "offline_audio.h"
 #include "haptic_adapter.h"
 #include "l4_audio_bridge.h"
+#include "cores3_icons.h"
 
 namespace {
 M5Canvas g_canvas(&M5.Display);
@@ -47,19 +48,50 @@ const char* localized(const char* en, const char* zh) {
   return g_aac.locale() == LANG_ZH_HANS ? zh : en;
 }
 
-void selectFont(bool primary) {
-  g_canvas.setTextSize(1);
-  if (g_aac.locale() == LANG_ZH_HANS) {
-    if (primary && g_aac.largeText()) g_canvas.setFont(&fonts::efontCN_24);
-    else g_canvas.setFont(&fonts::efontCN_16);
-  } else if (primary && g_aac.largeText()) {
-    g_canvas.setFont(&fonts::Font4);
-  } else {
-    g_canvas.setFont(&fonts::FreeSansBold9pt7b);
-  }
+// ---- Approved v0.5.4 visual language (colour-blocked tiles, pictograms, dual-ring focus) ----
+uint32_t mix(uint32_t a, uint32_t b, int pctB) {
+  auto ch = [&](int sh) { return ((int((a >> sh) & 255) * (100 - pctB) + int((b >> sh) & 255) * pctB) / 100) & 255; };
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+int lum(uint32_t c) { return (int((c >> 16) & 255) * 30 + int((c >> 8) & 255) * 59 + int(c & 255) * 11) / 100; }
+
+struct Tile { uint32_t bg, ink, sub, well, border; };
+
+Tile tileOf(uint32_t bg) {
+  const uint32_t ink = lum(bg) >= 100 ? 0x120F0C : 0xFAF8F3;
+  return {bg, ink, mix(bg, ink, 78), mix(bg, ink, 13), mix(bg, ink, 22)};
 }
 
-// Measure whole UTF-8 glyphs. Prefer word breaks, allowing Chinese to wrap between glyphs.
+Tile neutralTile() {
+  const auto& t = g_aac.theme();
+  if (g_aac.appearance() == DARK) return tileOf(0x22262E);
+  if (g_aac.appearance() == LIGHT) return tileOf(0xF6F3EB);
+  Tile n = {t.row, t.ink, t.inkSecondary, mix(t.row, t.ink, 13), t.borderStrong};
+  return n;
+}
+
+Tile tileFor(const MtScanTarget& item) {
+  int block = -1;
+  switch (item.kind) {
+    case TGT_L1_ITEM: block = item.refIndex; break;
+    case TGT_L2_ITEM: block = MT_L2_SUBCATEGORIES[item.refIndex].l1Index; break;
+    case TGT_L3_ITEM: block = MT_L3_PHRASES[item.refIndex].l1Index; break;
+    case TGT_SETTINGS_OPEN: case TGT_SETTINGS_GROUP: case TGT_SETTING_ACTION: case TGT_FAVOURITES_HUB: break;
+    default:
+      if (!item.isDock) block = item.accent == ACCENT_TERRACOTTA ? 0 : item.accent == ACCENT_MUTED_BLUE ? 1 : item.accent == ACCENT_SAGE ? 2 : -1;
+  }
+  const auto appear = g_aac.appearance();
+  if (block < 0 || !g_aac.categoryColors() || appear == MONOCHROME || appear == HIGH_CONTRAST) return neutralTile();
+  return tileOf(g_aac.categoryColor(block));
+}
+
+void selectFont(bool primary) {
+  g_canvas.setTextSize(1);
+  if (g_aac.locale() == LANG_ZH_HANS) g_canvas.setFont(primary && g_aac.largeText() ? &fonts::efontCN_24 : &fonts::efontCN_16);
+  else if (primary) g_canvas.setFont(g_aac.largeText() ? &fonts::FreeSansBold12pt7b : &fonts::FreeSansBold9pt7b);
+  else g_canvas.setFont(g_aac.largeText() ? &fonts::FreeSansBold9pt7b : &fonts::FreeSans9pt7b);
+}
+
 const char* nextLine(const char* src, int width, char (&line)[192]) {
   size_t len = 0, space = 0;
   while (src[len] && len + 4 < sizeof(line)) {
@@ -79,7 +111,7 @@ const char* nextLine(const char* src, int width, char (&line)[192]) {
 }
 
 void textBox(const char* text, int x, int y, int w, int h, uint32_t ink,
-             bool primary = true, bool centered = false) {
+             bool primary = true, bool centered = false, bool shrink = true) {
   if (!text || !*text || w <= 0 || h <= 0) return;
   selectFont(primary);
   char line[192];
@@ -90,7 +122,7 @@ void textBox(const char* text, int x, int y, int w, int h, uint32_t ink,
     lineH = g_canvas.fontHeight();
     rows = 0;
     for (const char* p = text; *p; ++rows) p = nextLine(p, w, line);
-    if (rows * lineH <= h || scale <= 0.5f) break;
+    if (rows * lineH <= h || scale <= 0.5f || !shrink) break;
     scale -= 0.1f;
   } while (true);
   g_canvas.setClipRect(x,y,w,h);
@@ -109,110 +141,131 @@ void hit(int x,int y,int w,int h,TouchActionKind kind,size_t idx) {
   g_touchRects[g_touchRectCount++] = {int16_t(x),int16_t(y),int16_t(w),int16_t(h),kind,uint8_t(idx)};
 }
 
-uint32_t readableInk(uint32_t bg) {
-  const int lum = (int((bg >> 16) & 255) * 30 + int((bg >> 8) & 255) * 59 + int(bg & 255) * 11) / 100;
-  return lum > 140 ? 0x000000 : 0xffffff;
+// Anti-aliased line pictogram (alpha mask rasterised from the approved LineIcon SVGs).
+void drawIcon(MtIconId id,int x,int y,int s,uint32_t bg,uint32_t fg) {
+  const uint8_t* m = s <= 16 ? MtIcons::MASK16[id % 32] : s <= 24 ? MtIcons::MASK24[id % 32] : MtIcons::MASK32[id % 32];
+  const int n = s <= 16 ? 16 : s <= 24 ? 24 : 32;
+  for (int py = 0; py < n; ++py)
+    for (int px = 0; px < n; ++px) {
+      const int a = m[py * n + px];
+      if (a > 10) g_canvas.drawPixel(x + px, y + py, a > 245 ? fg : mix(bg, fg, a * 100 / 255));
+    }
 }
 
-// Focus is a high-contrast double ring (black+white) that stays visible on any block colour,
-// independent of the colour itself.
-uint32_t panel(int x,int y,int w,int h,bool focus,bool system,int32_t block = -1) {
+// Focus: outer high-contrast halo + inner contrast ring, independent of tile colour.
+void focusRing(int x,int y,int w,int h,int r) {
+  const bool hc = g_aac.appearance() == HIGH_CONTRAST;
+  const bool light = g_aac.appearance() == LIGHT;
+  const uint32_t outer = hc ? 0xFFD60A : light ? 0x141210 : 0xFFF8E7;
+  const uint32_t inner = hc ? 0x000000 : light ? 0xFFFFFF : 0x101113;
+  const int o = g_aac.boldFocus() ? 3 : 2;
+  for (int i=1;i<=o;++i) g_canvas.drawRoundRect(x-i,y-i,w+2*i,h+2*i,r+i,outer);
+  g_canvas.drawRoundRect(x,y,w,h,r,inner);
+  g_canvas.drawRoundRect(x+1,y+1,w-2,h-2,r>1?r-1:r,inner);
+}
+
+void tileBase(const Tile& t,int x,int y,int w,int h,int r,bool focus) {
+  g_canvas.fillRoundRect(x,y,w,h,r,t.bg);
+  g_canvas.drawRoundRect(x,y,w,h,r,t.border);
+  if (focus) focusRing(x,y,w,h,r);
+}
+
+// Generic panel for confirmation / paging buttons.
+uint32_t panel(int x,int y,int w,int h,bool focus,bool) {
   const auto& t = g_aac.theme();
-  uint32_t bg = block >= 0 ? uint32_t(block) : focus ? t.focusBg : system ? t.rowAlt : t.row;
-  uint32_t ink = block >= 0 ? readableInk(bg) : focus ? t.focusInk : t.ink;
-  g_canvas.fillRoundRect(x,y,w,h,5,bg);
-  if (focus) {
-    const int strokes = g_aac.boldFocus() ? 4 : 2;
-    const uint32_t ring = g_aac.isDarkTheme() ? 0xffffff : 0x000000;
-    for (int i=0;i<strokes;++i)
-      g_canvas.drawRoundRect(x+i,y+i,w-2*i,h-2*i,5-(i>4?4:i),i%2==0 ? ring : (ring ^ 0xffffff));
-    if (strokes == 2) g_canvas.drawRoundRect(x+2,y+2,w-4,h-4,3,ring);
-  } else {
-    g_canvas.drawRoundRect(x,y,w,h,5,block >= 0 ? ink : t.borderStrong);
-  }
-  return ink;
+  g_canvas.fillRoundRect(x,y,w,h,6,focus ? t.focusBg : t.row);
+  g_canvas.drawRoundRect(x,y,w,h,6,t.borderStrong);
+  if (focus) focusRing(x,y,w,h,6);
+  return focus ? t.focusInk : t.ink;
 }
 
-// 24x24 line pictograms from M5GFX primitives, drawn at (x,y) with size s.
-void drawIcon(MtIconId id,int x,int y,int s,uint32_t c) {
-  const int u = s/8 ? s/8 : 1, cx = x+s/2, cy = y+s/2, r = s/2-1;
-  auto& g = g_canvas;
-  auto line = [&](int x1,int y1,int x2,int y2){ g.drawLine(x1,y1,x2,y2,c); g.drawLine(x1+1,y1,x2+1,y2,c); };
-  g.setColor(c);
-  switch (id) {
-    case ICON_SPEECH: g.drawRoundRect(x,y+u,s,s-3*u,u,c); g.fillTriangle(x+u*2,y+s-2*u,x+u*4,y+s-2*u,x+u*2,y+s,c); break;
-    case ICON_CUP: g.drawRect(x+u,y+u*2,s-3*u,s-3*u,c); g.drawCircle(x+s-u,cy,u*2,c); line(x,y+s-u,x+s-u*2,y+s-u); break;
-    case ICON_MEDICAL: g.fillRect(cx-u,y,u*2+1,s,c); g.fillRect(x,cy-u,s,u*2+1,c); break;
-    case ICON_WAVE: for (int i=0;i<3;++i) g.drawArc(cx-u*2,cy,r-i*u*2,r-i*u*2-1,-45,45,c); g.fillCircle(x+u,cy,u,c); break;
-    case ICON_COMPASS: g.drawCircle(cx,cy,r,c); g.fillTriangle(cx,y+u*2,cx-u,cy,cx+u,cy,c); g.drawTriangle(cx,y+s-u*2,cx-u,cy,cx+u,cy,c); break;
-    case ICON_CLOCK: g.drawCircle(cx,cy,r,c); line(cx,cy,cx,y+u*2); line(cx,cy,cx+u*2,cy); break;
-    case ICON_UNDO: g.drawArc(cx,cy+u,r-u,r-u-1,180,360,c); g.fillTriangle(x,cy+u,x+u*3,cy+u,x+u*1,cy-u*2,c); break;
-    case ICON_QUESTION: g.drawArc(cx,y+u*3,u*3,u*3-1,180,450,c); line(cx,cy,cx,cy+u); g.fillCircle(cx,y+s-u,u,c); break;
-    case ICON_EAR: g.drawArc(cx,cy-u,r-u,r-u-1,150,390,c); g.drawArc(cx,cy-u,u*2,u*2-1,180,360,c); g.fillCircle(cx-u,y+s-u,u,c); break;
-    case ICON_CHECK: line(x+u,cy,cx-u,y+s-u*2); line(cx-u,y+s-u*2,x+s-u,y+u*2); break;
-    case ICON_STOP: g.fillRect(x+u,y+u,s-2*u,s-2*u,c); break;
-    case ICON_REST: g.drawCircle(cx,cy,r,c); line(cx-u*2,cy-u,cx-u*2,cy+u); line(cx+u*2,cy-u,cx+u*2,cy+u); break;
-    case ICON_HAND: for (int i=0;i<4;++i) g.drawRect(x+u+i*u*2,y+u*(i%3==1?0:1),u*2-1,u*4,c); g.drawRoundRect(x+u,cy,u*7-1,u*4,u,c); break;
-    case ICON_CHAIR: line(x+u*2,y+u,x+u*2,y+s-u); line(x+u*2,cy,x+s-u,cy); line(x+s-u,cy,x+s-u,y+s-u); break;
-    case ICON_SENSOR: g.drawRoundRect(x+u,y+u*2,s-2*u,s-u*4,u,c); g.fillCircle(cx,cy,u,c); line(x,y+u,x+u,y+u*2); break;
-    case ICON_HEART: g.fillCircle(cx-u*2,cy-u,u*2,c); g.fillCircle(cx+u*2,cy-u,u*2,c); g.fillTriangle(x+u/2,cy,x+s-u/2,cy,cx,y+s-u,c); break;
-    case ICON_NOTE: g.drawRect(x+u,y+u,s-2*u,s-2*u,c); for (int i=1;i<4;++i) line(x+u*2,y+u+i*u*2,x+s-u*2,y+u+i*u*2); break;
-    case ICON_PLATE: g.drawCircle(cx,cy,r,c); g.drawCircle(cx,cy,r-u*2,c); break;
-    case ICON_DOOR: g.drawRect(x+u*2,y+u,s-u*4,s-u,c); g.fillCircle(x+s-u*3,cy,u/2+1,c); break;
-    case ICON_SUN: g.drawCircle(cx,cy,u*2,c); for (int i=0;i<8;++i){ float a=i*0.785398f; line(cx+cosf(a)*u*3,cy+sinf(a)*u*3,cx+cosf(a)*r,cy+sinf(a)*r);} break;
-    case ICON_GLASSES: g.drawCircle(x+u*2,cy,u*2,c); g.drawCircle(x+s-u*2,cy,u*2,c); line(x+u*4,cy,x+s-u*4,cy); break;
-    case ICON_PILL: g.drawRoundRect(x,cy-u*2,s,u*4,u*2,c); line(cx,cy-u*2,cx,cy+u*2); break;
-    case ICON_ALERT: g.drawTriangle(cx,y,x,y+s-1,x+s-1,y+s-1,c); line(cx,y+u*3,cx,y+s-u*3); g.fillCircle(cx,y+s-u*2,u/2+1,c); break;
-    case ICON_BELL: g.drawArc(cx,cy,r-u,r-u-1,180,360,c); line(x+u,cy,x+u,y+s-u*2); line(x+s-u,cy,x+s-u,y+s-u*2); line(x,y+s-u*2,x+s,y+s-u*2); g.fillCircle(cx,y+s-u,u,c); break;
-    case ICON_MUSIC: g.fillCircle(x+u*2,y+s-u*2,u*2,c); g.fillCircle(x+s-u*2,y+s-u*3,u*2,c); line(x+u*4,y+u,x+u*4,y+s-u*2); line(x+s-u*1,y+u,x+s-u*1,y+s-u*3); line(x+u*4,y+u,x+s-u,y+u); break;
-    case ICON_STAR: for (int i=0;i<5;++i){ float a=-1.5708f+i*1.2566f, b=a+2.5133f; g.drawLine(cx+cosf(a)*r,cy+sinf(a)*r,cx+cosf(b)*r,cy+sinf(b)*r,c);} break;
-    case ICON_BACK: case ICON_PREV: line(x+s-u*2,y+u,x+u*2,cy); line(x+u*2,cy,x+s-u*2,y+s-u); break;
-    case ICON_HOME: g.drawTriangle(cx,y+u,x,cy,x+s-1,cy,c); g.drawRect(x+u*2,cy,s-u*4,s/2-u,c); break;
-    case ICON_MORE: for (int i=0;i<3;++i) g.fillCircle(x+u*2+i*u*2,cy,u/2+1,c); break;
-    case ICON_SPARK: line(cx,y,cx,y+s-1); line(x,cy,x+s-1,cy); line(x+u*2,y+u*2,x+s-u*2,y+s-u*2); line(x+s-u*2,y+u*2,x+u*2,y+s-u*2); break;
-    case ICON_SETTINGS: g.drawCircle(cx,cy,r-u,c); g.drawCircle(cx,cy,u*2,c); for (int i=0;i<4;++i){ float a=i*1.5708f; line(cx+cosf(a)*(r-u),cy+sinf(a)*(r-u),cx+cosf(a)*r,cy+sinf(a)*r);} break;
-    default: g.drawCircle(cx,cy,r,c); break;
-  }
+void chevron(int x,int cy,uint32_t c,bool left = false) {
+  const int a = left ? x + 6 : x, b = left ? x : x + 6;
+  for (int i=0;i<2;++i) { g_canvas.drawLine(a+i,cy-6,b+i,cy,c); g_canvas.drawLine(b+i,cy,a+i,cy+6,c); }
 }
 
-void card(const MtScanTarget& item, size_t idx, int x,int y,int w,int h,bool focus) {
-  const auto& t = g_aac.theme();
-  bool system = item.kind == TGT_SETTINGS_OPEN || item.kind == TGT_SETTINGS_GROUP || item.kind == TGT_SETTING_ACTION;
-  int category = -1;
-  switch (item.kind) {
-    case TGT_L1_ITEM: category = item.refIndex; break;
-    case TGT_L2_ITEM: category = MT_L2_SUBCATEGORIES[item.refIndex].l1Index; break;
-    case TGT_L3_ITEM: category = MT_L3_PHRASES[item.refIndex].l1Index; break;
-    default: break;
+int pill(const char* text,int rightX,int cy,uint32_t bg,uint32_t fg) {
+  g_canvas.setFont(&fonts::Font2); g_canvas.setTextSize(1);
+  const int w = g_canvas.textWidth(text) + 10, x = rightX - w;
+  g_canvas.fillRoundRect(x,cy-8,w,16,8,bg);
+  g_canvas.setTextColor(fg); g_canvas.setTextDatum(middle_center);
+  g_canvas.drawString(text,x+w/2,cy+1);
+  return x;
+}
+
+bool wantsSub(const MtScanTarget& i) {
+  return !g_aac.largeText() && i.sublabel && i.sublabel[0] && !i.valueBadge && strcmp(i.sublabel,i.label) != 0 &&
+         i.kind != TGT_L1_ITEM && i.kind != TGT_L2_ITEM;
+}
+
+void listRow(const MtScanTarget& item,size_t idx,int x,int y,int w,int h,bool focus) {
+  const Tile t = tileFor(item);
+  tileBase(t,x,y,w,h,8,focus);
+  int left = x + 8, right = x + w - 10;
+  if (g_aac.pictograms()) {
+    const int well = g_aac.largeText() ? 32 : 28, icon = g_aac.largeText() ? 24 : 16;
+    g_canvas.fillRoundRect(left,y+(h-well)/2,well,well,7,t.well);
+    drawIcon(item.icon,left+(well-icon)/2,y+(h-icon)/2,icon,t.well,t.ink);
+    left += well + 8;
+  } else left += 2;
+  if (item.valueBadge) {
+    right = pill(item.valueBadge,right,y+h/2,t.well,t.ink) - 6;
+  } else if (item.kind == TGT_L1_ITEM || item.kind == TGT_L2_ITEM || item.kind == TGT_SETTINGS_GROUP) {
+    chevron(right-8,y+h/2,t.ink); right -= 14;
   }
-  int32_t block = -1;
-  if (category >= 0 && g_aac.categoryColors() && g_aac.appearance() != MONOCHROME)
-    block = int32_t(g_aac.categoryColor(category));
-  uint32_t ink = panel(x,y,w,h,focus,system,block);
-  int left = x + 8;
-  if (g_aac.pictograms() && h >= 60) {
-    const int s = h >= 100 ? 40 : 28;
-    drawIcon(item.icon,left+2,y+(h-s)/2,s,ink);
-    left += s + 8;
-  }
-  int width = x+w-left-8;
-  const char* detail = item.valueBadge;
-  if (!detail && (item.kind == TGT_L4_CANDIDATE || (g_aac.activeLayout() == LAYOUT_CAROUSEL && !system)))
-    detail = item.sublabel;
-  if (detail) {
-    int split = h >= 100 ? 45 : h / 2;
-    textBox(item.label,left,y+4,width,split-4,ink);
-    textBox(detail,left,y+split,width,h-split-4,focus || block >= 0 ? ink : t.inkSecondary,false);
+  if (wantsSub(item)) {
+    textBox(item.label,left,y+2,right-left,h/2,t.ink);
+    textBox(item.sublabel,left,y+h/2-1,right-left,h/2-1,t.sub,false);
   } else {
-    textBox(item.label,left,y+5,width,h-10,ink);
+    textBox(item.label,left,y+1,right-left,h-2,t.ink);
   }
   hit(x,y,w,h,TOUCH_TARGET,idx);
 }
 
-void navButton(int x,int y,int w,int h,const char* label,TouchActionKind kind,size_t idx) {
-  auto ink = panel(x,y,w,h,false,true);
-  textBox(label,x+4,y+4,w-8,h-8,ink,true,true);
-  hit(x,y,w,h,kind,idx);
+void gridCard(const MtScanTarget& item,size_t idx,int x,int y,int w,int h,bool focus) {
+  const Tile t = tileFor(item);
+  tileBase(t,x,y,w,h,10,focus);
+  int top = y + 6;
+  if (item.valueBadge) {
+    g_canvas.setFont(&fonts::Font2);
+    pill(item.valueBadge,x+w-5,y+13,t.well,t.ink);
+  }
+  if (g_aac.pictograms()) { drawIcon(item.icon,x+(w-32)/2,top,32,t.bg,t.ink); top += 36; }
+  textBox(item.label,x+6,top,w-12,y+h-top-4,t.ink,true,true);
+  hit(x,y,w,h,TOUCH_TARGET,idx);
+}
+
+void peekCard(const MtScanTarget& item,int x,int y,int w,int h,bool next) {
+  const Tile t = tileOf(mix(tileFor(item).bg,g_aac.theme().canvas,10));
+  tileBase(t,x,y,w,h,10,false);
+  chevron(x+w/2-3,y+14,t.ink,!next);
+  int top = y + 28;
+  if (g_aac.pictograms()) { drawIcon(item.icon,x+(w-24)/2,top,24,t.bg,t.ink); top += 28; }
+  textBox(item.label,x+2,top,w-4,y+h-top-4,t.ink,false,true);
+  hit(x,y,w,h,next ? TOUCH_STEP_NEXT : TOUCH_STEP_PREV,0);
+}
+
+void heroCard(const MtScanTarget& item,size_t idx,size_t ordinal,size_t total,int x,int y,int w,int h,bool focus) {
+  const Tile t = tileFor(item);
+  tileBase(t,x,y,w,h,12,focus);
+  char pos[16];
+  snprintf(pos,sizeof(pos),"%u/%u",unsigned(ordinal+1),unsigned(total));
+  g_canvas.setFont(&fonts::Font2); g_canvas.setTextColor(t.sub); g_canvas.setTextSize(1);
+  g_canvas.setTextDatum(middle_left);
+  g_canvas.drawString(item.levelTag ? item.levelTag : "AAC",x+10,y+12);
+  g_canvas.setTextDatum(middle_right);
+  g_canvas.drawString(pos,x+w-10,y+12);
+  int tx = x + 10;
+  const int mid = y + 24, mh = 74;
+  if (g_aac.pictograms()) {
+    g_canvas.fillRoundRect(tx,mid+(mh-46)/2,46,46,10,t.well);
+    drawIcon(item.icon,tx+7,mid+(mh-46)/2+7,32,t.well,t.ink);
+    tx += 56;
+  }
+  textBox(item.label,tx,mid,x+w-10-tx,mh,t.ink);
+  const char* sub = item.valueBadge ? item.valueBadge : item.speech ? item.speech : item.sublabel;
+  textBox(sub,x+10,y+h-48,w-20,42,t.sub,false);
+  hit(x,y,w,h,TOUCH_TARGET,idx);
 }
 
 void drawConfirmation() {
@@ -232,11 +285,11 @@ void drawConfirmation() {
                            localized("Done","完成"),localized("Reword","改写")};
   const int count = adjust ? 4 : 3;
   for (int i=0;i<count;++i) {
-    int x = i*320/count+2, w = 320/count-4;
+    int x = i*320/count+3, w = 320/count-6;
     bool focus = i == (adjust ? g_aac.confirmAdjustFocus() : g_aac.confirmFocusIndex());
-    auto ink = panel(x,178,w,59,focus,true);
-    textBox(adjust ? editing[i] : normal[i],x+5,182,w-10,51,ink,true,true);
-    hit(x,178,w,59,TOUCH_CONFIRM,i);
+    auto ink = panel(x,180,w,56,focus,true);
+    textBox(adjust ? editing[i] : normal[i],x+5,184,w-10,48,ink,true,true);
+    hit(x,180,w,56,TOUCH_CONFIRM,i);
   }
 }
 
@@ -248,17 +301,6 @@ void renderScreen(uint32_t nowMs) {
     drawConfirmation();
   } else {
     const auto& prof = g_aac.activeProfile();
-    const char* mode = prof.controlMode == MODE_BINARY_SCAN ? "SCAN" : prof.controlMode == MODE_TWO_COMMAND ? "2CMD" : "DIR";
-    const char* link = g_aac.isPausedDisconnected() ? "PAUSED" : g_ble.isLinkActive() ? "BLE" : "SIM";
-    char status[24];
-    snprintf(status,sizeof(status),"%s %s",mode,link);
-    textBox(g_aac.screenTitle(),6,0,202,32,t.ink);
-    textBox(status,210,0,105,32,t.inkSecondary,false,true);
-    if (!g_aac.reducedMotion() && prof.controlMode == MODE_BINARY_SCAN && !g_aac.isPausedDisconnected()) {
-      unsigned width = (nowMs-g_lastAutoScanTickMs)*320UL / (prof.scanIntervalMs ? prof.scanIntervalMs : 1800);
-      g_canvas.fillRect(0,31,width > 320 ? 320 : width,2,t.focusBorder);
-    }
-
     MtScanTarget targets[MtAacStateMachine::MAX_TARGETS];
     const size_t count = g_aac.buildTargets(targets);
     size_t cards = 0;
@@ -266,31 +308,78 @@ void renderScreen(uint32_t nowMs) {
     size_t focus = g_aac.focusIndex() % (count ? count : 1);
     if (focus < cards) g_lastCardOrdinal = focus;
     size_t current = cards ? g_lastCardOrdinal % cards : 0;
-    MtUiLayout layout = g_aac.screen() == SCR_SETTINGS ? LAYOUT_INDUSTRIAL_LIST : g_aac.activeLayout();
+
+    // Header (26px): prompt glyph, title, ordinal, mode + honest link pills
+    g_canvas.fillRect(0,0,320,26,t.surface);
+    g_canvas.drawFastHLine(0,25,320,t.border);
+    const char* mode = prof.controlMode == MODE_BINARY_SCAN ? "SCAN" : prof.controlMode == MODE_TWO_COMMAND ? "2CMD" : "DIR";
+    const bool paused = g_aac.isPausedDisconnected(), ble = g_ble.isLinkActive();
+    const bool light = g_aac.appearance() == LIGHT;
+    const char* link = paused ? "PAUSED" : ble ? "BLE" : "SIM";
+    int rx = 316;
+    rx = pill(link,rx,13,paused ? (light ? 0xF6E2DA : 0x331710) : ble ? (light ? 0xDFECE5 : 0x102B20) : (light ? 0xE6E1D6 : 0x20232A),
+              paused ? (light ? 0xD94A1E : 0xE55B30) : ble ? (light ? 0x116244 : 0x23B574) : t.inkSecondary) - 4;
+    rx = pill(mode,rx,13,light ? 0xE1EBF2 : 0x142633,light ? 0x346B8E : 0x5E97BC) - 5;
+    if (cards) {
+      char pos[12]; snprintf(pos,sizeof(pos),"%u/%u",unsigned(current+1),unsigned(cards));
+      g_canvas.setFont(&fonts::Font2); g_canvas.setTextColor(t.inkMuted); g_canvas.setTextDatum(middle_right);
+      g_canvas.drawString(pos,rx,14); rx -= g_canvas.textWidth(pos) + 5;
+    }
+    g_canvas.setFont(&fonts::Font2); g_canvas.setTextColor(t.focusBorder); g_canvas.setTextDatum(middle_left);
+    g_canvas.drawString(">_",6,14);
+    textBox(g_aac.screenTitle(),26,0,rx-28,26,t.ink,false);
+    if (!g_aac.reducedMotion() && prof.controlMode == MODE_BINARY_SCAN && !paused) {
+      unsigned width = (nowMs-g_lastAutoScanTickMs)*320UL / (prof.scanIntervalMs ? prof.scanIntervalMs : 1800);
+      g_canvas.fillRect(0,24,width > 320 ? 320 : width,2,t.focusBorder);
+    }
+
+    // Stage (180px)
+    const MtUiLayout layout = g_aac.activeLayout();
     if (cards && layout == LAYOUT_CAROUSEL) {
-      navButton(3,36,48,144,"<",TOUCH_STEP_PREV,0);
-      card(targets[current],current,55,36,210,144,current==focus);
-      navButton(269,36,48,144,">",TOUCH_STEP_NEXT,0);
-    } else if (layout == LAYOUT_GRID_2X2) {
-      for (size_t i=0;i<cards;++i)
-        card(targets[i],i,4+(i%2)*158,35+(i/2)*76,154,72,focus==i);
-    } else {
-      size_t start = current - current%2;
-      int w = cards > 2 ? 259 : 312;
-      for (size_t i=start;i<cards && i<start+2;++i)
-        card(targets[i],i,4,35+(i-start)*76,w,72,focus==i);
-      if (cards > 2) {
-        navButton(268,35,48,72,"<",TOUCH_FOCUS,start ? start-2 : (cards-1)/2*2);
-        navButton(268,111,48,72,">",TOUCH_FOCUS,start+2 < cards ? start+2 : 0);
+      const size_t prev = (current + cards - 1) % cards, next = (current + 1) % cards;
+      peekCard(targets[prev],8,50,56,132,false);
+      heroCard(targets[current],current,current,cards,71,39,178,154,current==focus);
+      peekCard(targets[next],256,50,56,132,true);
+    } else if (cards && layout == LAYOUT_GRID_2X2) {
+      for (size_t i=0;i<cards && i<4;++i)
+        gridCard(targets[i],i,8+(i%2)*155,33+(i/2)*86,149,79,focus==i);
+    } else if (cards) {
+      size_t start = cards > 4 ? (current > 0 ? current - 1 : 0) : 0;
+      if (cards > 4 && start > cards - 4) start = cards - 4;
+      const int w = cards > 4 ? 270 : 304;
+      for (size_t i=start;i<cards && i<start+4;++i)
+        listRow(targets[i],i,8,32+int(i-start)*43,w,38,focus==i);
+      if (cards > 4) {  // touch scrolling (scan/button focus follows automatically)
+        const Tile n = neutralTile();
+        for (int d=0;d<2;++d) {
+          const int by = d ? 118 : 32;
+          tileBase(n,282,by,30,d ? 81 : 75,8,false);
+          const int cy = by + (d ? 40 : 37);
+          for (int i=0;i<2;++i) {
+            g_canvas.drawLine(291+i,cy+(d?-3:3),297+i,cy+(d?3:-3),n.ink);
+            g_canvas.drawLine(297+i,cy+(d?3:-3),303+i,cy+(d?-3:3),n.ink);
+          }
+          hit(282,by,30,d?81:75,TOUCH_FOCUS,d ? (current+4 < cards ? current+4 : 0) : (current >= 4 ? current-4 : (cards-1)/4*4));
+        }
       }
     }
+
+    // Persistent dock (34px)
+    g_canvas.fillRect(0,206,320,34,t.surface);
+    g_canvas.drawFastHLine(0,206,320,t.border);
     const size_t dock = count-cards;
     for (size_t i=0;i<dock;++i) {
-      size_t idx = cards+i;
-      int x = i*320/dock+2, w = (i+1)*320/dock-x-2;
-      auto ink = panel(x,188,w,50,idx==focus,true);
-      textBox(targets[idx].label,x+3,192,w-6,42,ink,false,true);
-      hit(x,188,w,50,TOUCH_TARGET,idx);
+      const size_t idx = cards+i;
+      const int x = 7 + int(i)*(306-8*0)/int(dock), w = 306/int(dock) - 4;
+      const bool f = idx == focus;
+      g_canvas.fillRoundRect(x,209,w,28,6,f ? t.focusBg : mix(t.surface,t.ink,6));
+      g_canvas.drawRoundRect(x,209,w,28,6,f ? t.focusBorder : t.border);
+      if (f) g_canvas.drawRoundRect(x+1,209+1,w-2,26,5,t.focusBorder);
+      const uint32_t ink = f ? t.focusInk : t.inkSecondary;
+      int lx = x + 3;
+      if (g_aac.pictograms()) { drawIcon(targets[idx].icon,x+3,209+6,16,f ? t.focusBg : mix(t.surface,t.ink,6),ink); lx += 18; }
+      textBox(targets[idx].label,lx,210,x+w-lx-2,26,ink,false,false);
+      hit(x,206,w+4,34,TOUCH_TARGET,idx);
     }
   }
   if (g_aac.isPausedDisconnected()) {

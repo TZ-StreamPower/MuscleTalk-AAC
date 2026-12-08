@@ -173,13 +173,14 @@ const MtThemePalette& MtAacStateMachine::theme() const {
 }
 
 uint32_t MtAacStateMachine::categoryColor(uint16_t index) const {
-  static constexpr uint32_t hues[] = {0xec784b,0x57aaf2,0x51bb70,0xe4ad36,0xad89eb,0xe47aa2,0x43b9af,0x9299ed};
-  if (appearance_ == MONOCHROME) return 0;
-  const uint32_t c = hues[index % 8];
+  // Approved v0.5.4 semantic blocks: signal-orange, steel-blue, emerald, ochre-brass, mist-teal, crimson-plum, warm-clay, indigo-navy.
+  static constexpr uint32_t dark[] = {0xE55B30,0x5E97BC,0x23B574,0xE5B942,0x789DAE,0xB82854,0xCBB5A8,0x293275};
+  static constexpr uint32_t light[] = {0xD94A1E,0x346B8E,0x116244,0xC79C34,0x86A6B5,0x9B1B42,0xDECAC0,0x1B204E};
+  const uint32_t c = (appearance_ == LIGHT ? light : dark)[index % 8];
   const int r = c >> 16, g = (c >> 8) & 255, b = c & 255;
   const int grey = (r * 30 + g * 59 + b * 11) / 100;
-  const int weight = appearance_ == GREYSCALE ? 0 : saturation_ == 0 ? 30 : saturation_ == 1 ? 72 : 100;
-  auto channel = [&](int v) { return grey + (v - grey) * weight / 100; };
+  const int weight = appearance_ == GREYSCALE ? 0 : saturation_ == 0 ? 55 : saturation_ == 1 ? 100 : 125;
+  auto channel = [&](int v) { int o = grey + (v - grey) * weight / 100; return o < 0 ? 0 : o > 255 ? 255 : o; };
   return (channel(r) << 16) | (channel(g) << 8) | channel(b);
 }
 
