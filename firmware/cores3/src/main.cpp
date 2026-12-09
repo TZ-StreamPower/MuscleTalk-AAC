@@ -478,6 +478,10 @@ void setup() {
     });
   }
   g_audio.begin(muted);
+  g_audio.setVolumeLevel(g_aac.volumeLevel());
+  g_aac.setStorageStatus((g_audio.sdMounted() ? 1 : 0) | (g_audio.littleFsMounted() ? 2 : 0) | (g_audio.sdVoicePackPresent() ? 4 : 0));
+  Serial.printf("[VOICE] SD=%d pack=%d LittleFS=%d en=%s zh=%s vol=%u\n", g_audio.sdMounted(), g_audio.sdVoicePackPresent(), g_audio.littleFsMounted(),
+                MtAacStateMachine::voiceSlug(g_aac.voiceForLocale(LANG_EN)), MtAacStateMachine::voiceSlug(g_aac.voiceForLocale(LANG_ZH_HANS)), unsigned(g_aac.volumeLevel()));
   g_ble.begin();
   g_lastAutoScanTickMs = millis();
 
@@ -584,6 +588,15 @@ void loop() {
     }
   }
 
+  MtLangLocale auditionLoc;
+  if (g_aac.takeAuditionRequest(auditionLoc)) {
+    const MtVoiceId v = g_aac.voiceForLocale(auditionLoc);
+    if (!g_aac.silentMode()) {
+      const bool ok = g_audio.audition(auditionLoc, v);
+      Serial.printf("[AUDITION] %s %s %s\n", MtAacStateMachine::voiceSlug(v), auditionLoc == LANG_ZH_HANS ? "zh-Hans" : "en", ok ? "ok" : "MISSING");
+    }
+  }
+  if (g_aac.volumeLevel() != g_audio.volumeLevel()) g_audio.setVolumeLevel(g_aac.volumeLevel());
   static uint32_t lastStatusMs = 0;
   static uint8_t lastBright = 255;
   if (nowMs - lastStatusMs > 2000 || lastStatusMs == 0) {

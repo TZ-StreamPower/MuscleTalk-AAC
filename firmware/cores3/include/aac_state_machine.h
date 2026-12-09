@@ -52,7 +52,8 @@ enum MtSettingItem : uint8_t {
   SET_VOICE_RESET = 7,
   SET_SILENT_MODE = 8,
   SET_FONT, SET_PICTOGRAMS, SET_MOTION, SET_FOCUS, SET_SATURATION, SET_COLORS, SET_BENCH,
-  SET_CONTRAST, SET_BRIGHTNESS, SET_CALIBRATION, SET_BATTERY, SET_BLE, SET_VERSION, SET_VOICE_INFO
+  SET_CONTRAST, SET_BRIGHTNESS, SET_CALIBRATION, SET_BATTERY, SET_BLE, SET_VERSION, SET_VOICE_INFO,
+  SET_VOICE_EN, SET_VOICE_ZH, SET_AUDITION_EN, SET_AUDITION_ZH, SET_VOLUME, SET_STORAGE
 };
 
 // v0.5.5: five centralised, muscle-navigable groups (Graphite / Ceramic only).
@@ -126,6 +127,16 @@ public:
   }
   void toggleContrast() { appearance_ = appearance_ == HIGH_CONTRAST ? baseAppearance_ : HIGH_CONTRAST; }
   uint8_t brightnessLevel() const { return brightness_; }
+  // Voice Library: master volume level 0-4 (persisted) and one-shot audition requests (consumed by the firmware loop).
+  uint8_t volumeLevel() const { return volume_; }
+  bool takeAuditionRequest(MtLangLocale& loc) {
+    if (auditionLoc_ < 0) return false;
+    loc = static_cast<MtLangLocale>(auditionLoc_);
+    auditionLoc_ = -1;
+    return true;
+  }
+  // Storage status pushed by firmware: bit0 = microSD mounted, bit1 = LittleFS mounted, bit2 = SD voice pack present
+  void setStorageStatus(uint8_t flags) { storageFlags_ = flags; }
   static uint8_t brightnessValue(uint8_t level) { return level == 0 ? 40 : level == 1 ? 90 : level == 2 ? 150 : 255; }
   // Live device status pushed by the firmware (battery 0-100 or 255 = unknown; ble 0 SIM, 1 BLE, 2 PAUSED)
   void setDeviceStatus(uint8_t batteryPct, uint8_t bleState) { batteryPct_ = batteryPct; bleState_ = bleState; }
@@ -232,6 +243,9 @@ private:
   MtAppearance appearance_ = DARK;
   MtSettingsGroup group_ = GROUP_COUNT;
   uint8_t brightness_ = 2;
+  uint8_t volume_ = 3;
+  int8_t auditionLoc_ = -1;
+  uint8_t storageFlags_ = 0;
   MtAppearance baseAppearance_ = DARK;
   uint8_t batteryPct_ = 255;
   uint8_t bleState_ = 0;

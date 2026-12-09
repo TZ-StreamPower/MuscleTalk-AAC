@@ -152,6 +152,11 @@ void MtAacStateMachine::setProfileIndex(uint8_t idx) {
 }
 
 namespace {
+const char* volumeLabel(uint8_t level) {
+  static const char* kVol[] = {"1/5","2/5","3/5","4/5","5/5"};
+  return kVol[level % 5];
+}
+
 const char* groupName(MtSettingsGroup group, MtLangLocale lang) {
   static const char* en[] = {"Display & Appearance","Access & Interaction","Voice Library","Communication","Device & System"};
   static const char* zh[] = {"显示与外观","辅助与交互","语音库","沟通","设备与系统"};
@@ -193,7 +198,7 @@ uint64_t MtAacStateMachine::packSettings() const {
          (uint64_t(resetMoodAfterSpeech_) << 19) | (uint64_t(profileIndex_) << 20) |
          (uint64_t(defaultMood_) << 24) | (uint64_t(defaultIntensity_) << 28) |
          (uint64_t(enVoiceId_) << 32) | (uint64_t(zhVoiceId_) << 36) | (uint64_t(brightness_) << 40) |
-         (uint64_t(baseAppearance_ == LIGHT) << 42);
+         (uint64_t(baseAppearance_ == LIGHT) << 42) | (uint64_t(volume_ + 1) << 43);
 }
 
 void MtAacStateMachine::restoreSettings(uint64_t p) {
@@ -203,6 +208,7 @@ void MtAacStateMachine::restoreSettings(uint64_t p) {
   appearance_ = f(4,4) == HIGH_CONTRAST ? HIGH_CONTRAST : f(4,4) == LIGHT ? LIGHT : DARK;  // Mono/Grey migrate to Graphite
   if (appearance_ != HIGH_CONTRAST) baseAppearance_ = appearance_;
   brightness_ = f(40,2);
+  volume_ = (f(43,3) >= 1 && f(43,3) <= 5) ? f(43,3) - 1 : 3;  // 0 = legacy value without volume
   layoutOverride_ = f(8,2) == 1 ? LAYOUT_INDUSTRIAL_LIST : f(8,2) == 2 ? LAYOUT_GRID_2X2 : LAYOUT_CAROUSEL;
   locale_ = f(10,2) < LANG_COUNT ? static_cast<MtLangLocale>(f(10,2)) : LANG_EN;
   largeText_ = f(12,1); reducedMotion_ = f(13,1); boldFocus_ = f(14,1);
@@ -542,7 +548,13 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
         break;
       case GROUP_VOICE_LIB:
         option(SET_SILENT_MODE,"Mute","静音",onOff(silentMode_));
-        option(SET_VOICE_ID,"Voice","音色",voiceLabel(activeVoiceId()));
+        option(SET_VOLUME,"Volume","音量",volumeLabel(volume_));
+        option(SET_VOICE_EN,"English voice","英文音色",voiceLabel(enVoiceId_));
+        option(SET_VOICE_ZH,"Chinese voice","中文音色",voiceLabel(zhVoiceId_));
+        option(SET_AUDITION_EN,"Audition English","试听英文",silentMode_ ? label("Muted","静音中") : label("Play","播放"));
+        option(SET_AUDITION_ZH,"Audition Chinese","试听中文",silentMode_ ? label("Muted","静音中") : label("Play","播放"));
+        option(SET_STORAGE,"Voice storage","语音存储",(storageFlags_ & 4) ? "microSD" : (storageFlags_ & 1) ? label("SD: no pack","SD 无语音包") :
+               (storageFlags_ & 2) ? label("Emergency only","仅应急") : label("None","无"));
         break;
       case GROUP_COMM:
         option(SET_LANG,"Language","语言",label("English","简体中文"));
@@ -1155,6 +1167,16 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
         setProfileIndex(profileIndex_ + 1);
       } else if (tgt.refIndex == SET_VOICE_ID) {
         cycleActiveVoice();
+      } else if (tgt.refIndex == SET_VOICE_EN) {
+        setVoiceForLocale(LANG_EN, static_cast<MtVoiceId>((enVoiceId_ + 1) % VOICE_COUNT));
+      } else if (tgt.refIndex == SET_VOICE_ZH) {
+        setVoiceForLocale(LANG_ZH_HANS, static_cast<MtVoiceId>((zhVoiceId_ + 1) % VOICE_COUNT));
+      } else if (tgt.refIndex == SET_AUDITION_EN) {
+        auditionLoc_ = LANG_EN;
+      } else if (tgt.refIndex == SET_AUDITION_ZH) {
+        auditionLoc_ = LANG_ZH_HANS;
+      } else if (tgt.refIndex == SET_VOLUME) {
+        volume_ = (volume_ + 1) % 5;
       } else if (tgt.refIndex == SET_MOOD) {
         defaultMood_ = static_cast<MtVoiceMood>((defaultMood_ + 1) % MOOD_COUNT);
       } else if (tgt.refIndex == SET_INTENSITY) {

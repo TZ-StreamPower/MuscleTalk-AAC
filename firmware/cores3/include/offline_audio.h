@@ -22,6 +22,10 @@ public:
   void setMuted(bool muted);
   void playEarcon(MtEarcon earcon);
   void stopPlayback();
+  // Master volume level 0-4 (40/60/80/100/125 % of the intensity-based gain).
+  void setVolumeLevel(uint8_t level);
+  uint8_t scaledVolume(uint8_t base) const;
+  uint8_t volumeLevel() const { return volumeLevel_; }
   bool speakPhraseClip(const char* phraseId,
                        MtLangLocale locale = LANG_EN,
                        MtVoiceMood mood = MOOD_NEUTRAL,
@@ -29,9 +33,15 @@ public:
                        MtVoiceId voiceId = VOICE_WILLOW);
 
   bool hasStorageMounted() const { return sdMounted_ || littleFsMounted_; }
+  bool sdMounted() const { return sdMounted_; }
+  bool littleFsMounted() const { return littleFsMounted_; }
+  bool sdVoicePackPresent() const;
+  // Voice audition: plays /aac/voices/<voice>/<locale>/preview.wav (respects Mute).
+  bool audition(MtLangLocale locale, MtVoiceId voiceId);
 
 private:
   bool muted_ = true;
+  uint8_t volumeLevel_ = 3;
   bool sdMounted_;
   bool littleFsMounted_;
   uint8_t* wavBuffer_;

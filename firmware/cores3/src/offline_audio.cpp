@@ -29,8 +29,27 @@ void MtOfflineAudio::begin(bool muted) {
 
 void MtOfflineAudio::setMuted(bool muted) {
   muted_ = muted;
-  M5.Speaker.setVolume(muted ? 0 : 150);
+  M5.Speaker.setVolume(muted ? 0 : scaledVolume(150));
   if (muted) stopPlayback();
+}
+
+void MtOfflineAudio::setVolumeLevel(uint8_t level) {
+  volumeLevel_ = level < 5 ? level : 3;
+  if (!muted_) M5.Speaker.setVolume(scaledVolume(150));
+}
+
+uint8_t MtOfflineAudio::scaledVolume(uint8_t base) const {
+  static const uint8_t kPct[5] = {40, 60, 80, 100, 125};
+  const uint32_t v = static_cast<uint32_t>(base) * kPct[volumeLevel_ % 5] / 100u;
+  return static_cast<uint8_t>(v > 255 ? 255 : v);
+}
+
+bool MtOfflineAudio::sdVoicePackPresent() const {
+  return sdMounted_ && SD.exists("/aac/voices/willow/en");
+}
+
+bool MtOfflineAudio::audition(MtLangLocale locale, MtVoiceId voiceId) {
+  return speakPhraseClip("preview", locale, MOOD_NEUTRAL, INTENSITY_NORMAL, voiceId);
 }
 
 void MtOfflineAudio::stopPlayback() {
@@ -72,9 +91,9 @@ bool MtOfflineAudio::speakPhraseClip(const char* phraseId,
                                      MtVoiceId voiceId) {
   if (muted_) return false;
   // Apply bounded hardware speaker volume for Soft / Normal / Strong (30%-100% of 255)
-  const uint8_t vol = (intensity == INTENSITY_SOFT)
+  const uint8_t vol = scaledVolume((intensity == INTENSITY_SOFT)
                           ? 105u
-                          : (intensity == INTENSITY_STRONG) ? 195u : 150u;
+                          : (intensity == INTENSITY_STRONG) ? 195u : 150u);
   if (M5.Speaker.isEnabled()) {
     M5.Speaker.setVolume(vol);
   }
@@ -120,15 +139,20 @@ bool MtOfflineAudio::speakPhraseClip(const char* phraseId,
       legacyPath};
 
   fs::File file;
+  const char* usedPath = nullptr;
+  const char* usedFs = "";
   for (size_t i = 0; i < 6 && !file; ++i) {
     if (sdMounted_ && SD.exists(candidatePaths[i])) {
       file = SD.open(candidatePaths[i], FILE_READ);
+      usedPath = candidatePaths[i]; usedFs = "SD";
     } else if (littleFsMounted_ && LittleFS.exists(candidatePaths[i])) {
       file = LittleFS.open(candidatePaths[i], FILE_READ);
+      usedPath = candidatePaths[i]; usedFs = "LittleFS";
     }
   }
 
   if (!file) {
+    Serial.printf("[AUDIO] MISSING %s %s voice=%s\n", locDir, phraseId, voiceSlug);
     playEarcon(EARCON_SPEAK);
     return false;
   }
@@ -151,6 +175,7 @@ bool MtOfflineAudio::speakPhraseClip(const char* phraseId,
     return false;
   }
 
+  Serial.printf("[AUDIO] %s %s (%u B)\n", usedFs, usedPath ? usedPath : "", unsigned(bytesRead));
   M5.Speaker.playWav(wavBuffer_, bytesRead, 1, 0, true);
   return true;
 }
