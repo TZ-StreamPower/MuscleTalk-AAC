@@ -198,7 +198,7 @@ uint64_t MtAacStateMachine::packSettings() const {
          (uint64_t(resetMoodAfterSpeech_) << 19) | (uint64_t(profileIndex_) << 20) |
          (uint64_t(defaultMood_) << 24) | (uint64_t(defaultIntensity_) << 28) |
          (uint64_t(enVoiceId_) << 32) | (uint64_t(zhVoiceId_) << 36) | (uint64_t(brightness_) << 40) |
-         (uint64_t(baseAppearance_ == LIGHT) << 42) | (uint64_t(volume_ + 1) << 43);
+         (uint64_t(baseAppearance_ == LIGHT) << 42) | (uint64_t(volume_ + 1) << 43) | (uint64_t(textLevel_ + 1) << 47) | (uint64_t(navSounds_) << 49);
 }
 
 void MtAacStateMachine::restoreSettings(uint64_t p) {
@@ -208,6 +208,8 @@ void MtAacStateMachine::restoreSettings(uint64_t p) {
   appearance_ = f(4,4) == HIGH_CONTRAST ? HIGH_CONTRAST : f(4,4) == LIGHT ? LIGHT : DARK;  // Mono/Grey migrate to Graphite
   if (appearance_ != HIGH_CONTRAST) baseAppearance_ = appearance_;
   brightness_ = f(40,2);
+  textLevel_ = (f(47,2) >= 1 && f(47,2) <= 3) ? f(47,2) - 1 : (f(12,1) ? 1 : 0);  // legacy: derive from the Large flag
+  navSounds_ = f(49,1);
   volume_ = (f(43,3) >= 1 && f(43,3) <= 5) ? f(43,3) - 1 : 3;  // 0 = legacy value without volume
   layoutOverride_ = f(8,2) == 1 ? LAYOUT_INDUSTRIAL_LIST : f(8,2) == 2 ? LAYOUT_GRID_2X2 : LAYOUT_CAROUSEL;
   locale_ = f(10,2) < LANG_COUNT ? static_cast<MtLangLocale>(f(10,2)) : LANG_EN;
@@ -530,7 +532,7 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
         option(SET_THEME,"Theme","主题",appearance_ == HIGH_CONTRAST ? (baseAppearance_ == LIGHT ? label("Ceramic","陶瓷") : label("Graphite","石墨")) :
                appearance_ == LIGHT ? label("Ceramic","陶瓷") : label("Graphite","石墨"));
         option(SET_CONTRAST,"High contrast","高对比度",onOff(appearance_ == HIGH_CONTRAST));
-        option(SET_FONT,"Text size","字号",largeText_ ? label("Large","大") : label("Standard","标准"));
+        option(SET_FONT,"Text size","字号",textLevel_ == 0 ? label("Standard","标准") : textLevel_ == 1 ? label("Large","大") : label("Extra large","特大"));
         option(SET_LAYOUT,"Layout","布局",layoutOverride_ == LAYOUT_CAROUSEL ? label("Carousel","轮播") :
                layoutOverride_ == LAYOUT_GRID_2X2 ? label("Grid","宫格") : label("List","列表"));
         option(SET_PICTOGRAMS,"Pictograms","图标",onOff(pictograms_));
@@ -544,6 +546,7 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
         option(SET_PROFILE,"Input mode","输入模式",activeProfile().controlMode == MODE_BINARY_SCAN ?
                label("Auto scan","自动扫描") : activeProfile().controlMode == MODE_TWO_COMMAND ?
                label("Two commands","双指令") : label("Four gestures (exp.)","四手势(实验)"));
+        option(SET_NAVSOUND,"Navigation sounds","导航提示音",onOff(navSounds_));
         option(SET_CALIBRATION,"Calibration","校准",label("On PC","在电脑端"));
         break;
       case GROUP_VOICE_LIB:
@@ -571,6 +574,11 @@ size_t MtAacStateMachine::buildTargets(MtScanTarget out[MAX_TARGETS]) const {
         option(SET_BATTERY,"Battery","电量",infoBuf_);
         option(SET_BLE,"Bluetooth","蓝牙",bleState_ == 1 ? "BLE" : bleState_ == 2 ? label("Paused","已暂停") : label("Simulated","模拟输入"));
         option(SET_VERSION,"Firmware","固件","v" MT_SPEC_VERSION);
+        snprintf(assetBuf_[0],sizeof(assetBuf_[0]),"%s",assetManifest_ ? assetVersion_ : assetSd_ ? label("No manifest","无清单") : label("Built-in","内置"));
+        snprintf(assetBuf_[1],sizeof(assetBuf_[1]),"F%u I%u V%u",unsigned(assetFonts_),unsigned(assetIcons_),unsigned(assetClips_));
+        option(SET_ASSETS,"Asset Library","资源库",assetBuf_[0]);
+        option(SET_ASSET_DETAIL,"Fonts / icons / voices","字体 / 图标 / 语音",assetBuf_[1]);
+        option(SET_RESCAN,"Rescan assets","重新扫描资源",label("Run","执行"));
         break;
       }
     }
@@ -1140,7 +1148,12 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
         silentMode_ = !silentMode_;
         if (onSilentModeChanged_) onSilentModeChanged_(silentMode_);
       } else if (tgt.refIndex == SET_FONT) {
-        largeText_ = !largeText_;
+        textLevel_ = (textLevel_ + 1) % 3;
+        largeText_ = textLevel_ >= 1;
+      } else if (tgt.refIndex == SET_NAVSOUND) {
+        navSounds_ = !navSounds_;
+      } else if (tgt.refIndex == SET_RESCAN) {
+        rescanRequested_ = true;
       } else if (tgt.refIndex == SET_PICTOGRAMS) {
         pictograms_ = !pictograms_;
       } else if (tgt.refIndex == SET_MOTION) {

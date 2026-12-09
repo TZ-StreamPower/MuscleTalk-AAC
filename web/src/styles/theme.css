@@ -1051,9 +1051,9 @@ textarea {
 }
 
 .cs3-icon-well.hero {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
 }
 
 .cs3-level-chip,
@@ -1175,7 +1175,7 @@ textarea {
 }
 
 .cs3-hero-card {
-  height: 154px;
+  height: 202px;
   border-radius: 12px;
   padding: 10px 12px;
   display: flex;
@@ -1196,12 +1196,16 @@ textarea {
 
 .cs3-hero-center {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  text-align: center;
 }
 
 .cs3-hero-label {
-  font-size: 18px;
+  font-size: 21px;
   font-weight: 720;
   line-height: 1.18;
   color: var(--tile-ink);

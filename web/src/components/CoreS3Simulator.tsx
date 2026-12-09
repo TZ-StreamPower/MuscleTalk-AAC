@@ -365,7 +365,7 @@ export const CoreS3Simulator: React.FC<CoreS3SimulatorProps> = ({
               <span className="cs3-icon-well hero">
                 <LineIcon
                   icon={centerItem.icon}
-                  size={symPriority ? 40 : 34}
+                  size={symPriority ? 48 : 44}
                   strokeWidth={2.05}
                 />
               </span>

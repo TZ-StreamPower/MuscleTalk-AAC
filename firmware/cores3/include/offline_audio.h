@@ -26,6 +26,8 @@ public:
   void setVolumeLevel(uint8_t level);
   uint8_t scaledVolume(uint8_t base) const;
   uint8_t volumeLevel() const { return volumeLevel_; }
+  void setNavSounds(bool on) { navSounds_ = on; }
+  bool navSounds() const { return navSounds_; }
   bool speakPhraseClip(const char* phraseId,
                        MtLangLocale locale = LANG_EN,
                        MtVoiceMood mood = MOOD_NEUTRAL,
@@ -36,12 +38,16 @@ public:
   bool sdMounted() const { return sdMounted_; }
   bool littleFsMounted() const { return littleFsMounted_; }
   bool sdVoicePackPresent() const;
+  bool remountSd();  // retry the TF card (used by Asset Library > Rescan)
   // Voice audition: plays /aac/voices/<voice>/<locale>/preview.wav (respects Mute).
   bool audition(MtLangLocale locale, MtVoiceId voiceId);
 
 private:
   bool muted_ = true;
   uint8_t volumeLevel_ = 3;
+  bool navSounds_ = false;  // auditory navigation tones: OFF by default
+  uint32_t lastSpeakMs_ = 0;
+  char lastSpeakKey_[64] = "";
   bool sdMounted_;
   bool littleFsMounted_;
   uint8_t* wavBuffer_;

@@ -1,4 +1,5 @@
 #pragma once
+#include <stdio.h>
 #include <stdint.h>
 #ifdef MT_TEST_OVER_256
 #include "../test/over_256_fixture/shared_aac_data.h"
@@ -53,7 +54,8 @@ enum MtSettingItem : uint8_t {
   SET_SILENT_MODE = 8,
   SET_FONT, SET_PICTOGRAMS, SET_MOTION, SET_FOCUS, SET_SATURATION, SET_COLORS, SET_BENCH,
   SET_CONTRAST, SET_BRIGHTNESS, SET_CALIBRATION, SET_BATTERY, SET_BLE, SET_VERSION, SET_VOICE_INFO,
-  SET_VOICE_EN, SET_VOICE_ZH, SET_AUDITION_EN, SET_AUDITION_ZH, SET_VOLUME, SET_STORAGE
+  SET_VOICE_EN, SET_VOICE_ZH, SET_AUDITION_EN, SET_AUDITION_ZH, SET_VOLUME, SET_STORAGE,
+  SET_ASSETS, SET_ASSET_DETAIL, SET_RESCAN, SET_NAVSOUND
 };
 
 // v0.5.5: five centralised, muscle-navigable groups (Graphite / Ceramic only).
@@ -143,7 +145,15 @@ public:
   bool isDarkTheme() const { return appearance_ == DARK || appearance_ == HIGH_CONTRAST; }
   const MtThemePalette& theme() const;
   MtAppearance appearance() const { return appearance_; }
-  bool largeText() const { return largeText_; }
+  bool largeText() const { return textLevel_ >= 1; }
+  uint8_t textLevel() const { return textLevel_; }  // 0 Standard, 1 Large (default), 2 Extra large
+  bool navSounds() const { return navSounds_; }     // optional auditory navigation (OFF by default)
+  bool takeRescanRequest() { const bool r = rescanRequested_; rescanRequested_ = false; return r; }
+  // Asset Library status pushed by the firmware after each scan
+  void setAssetStatus(bool sd, bool manifest, const char* version, uint8_t fonts, uint8_t icons, uint16_t clips) {
+    assetSd_ = sd; assetManifest_ = manifest; assetFonts_ = fonts; assetIcons_ = icons; assetClips_ = clips;
+    snprintf(assetVersion_, sizeof(assetVersion_), "%s", version ? version : "");
+  }
   bool reducedMotion() const { return reducedMotion_; }
   bool boldFocus() const { return boldFocus_; }
   uint32_t categoryColor(uint16_t index) const;
@@ -242,6 +252,14 @@ private:
   MtUiLayout layoutOverride_;
   MtAppearance appearance_ = DARK;
   MtSettingsGroup group_ = GROUP_COUNT;
+  uint8_t textLevel_ = 1;
+  bool navSounds_ = false;
+  bool rescanRequested_ = false;
+  bool assetSd_ = false, assetManifest_ = false;
+  uint8_t assetFonts_ = 0, assetIcons_ = 0;
+  uint16_t assetClips_ = 0;
+  char assetVersion_[12] = "";
+  mutable char assetBuf_[2][28];
   uint8_t brightness_ = 2;
   uint8_t volume_ = 3;
   int8_t auditionLoc_ = -1;

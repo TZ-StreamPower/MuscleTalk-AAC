@@ -8,6 +8,7 @@
 #include "haptic_adapter.h"
 #include "l4_audio_bridge.h"
 #include "cores3_icons.h"
+#include "tf_assets.h"
 
 namespace {
 M5Canvas g_canvas(&M5.Display);
@@ -17,6 +18,8 @@ MtBleInputAdapter g_ble;
 MtOfflineAudio g_audio;
 Preferences g_preferences;
 MtHapticAdapter g_haptics;
+MtTfAssets g_assets;
+const void* g_vlwCur = nullptr;  // currently loaded TF font (nullptr = built-in font active)
 
 enum TouchActionKind : uint8_t {
   TOUCH_TARGET = 0,
@@ -85,10 +88,30 @@ Tile tileFor(const MtScanTarget& item) {
   return tileOf(g_aac.categoryColor(block));
 }
 
-void selectFont(bool primary, bool hero = false) {
+void setBuiltin(const lgfx::IFont* f) {
+  g_canvas.setFont(f);  // also releases any runtime (VLW) font
+  g_vlwCur = nullptr;
+}
+
+// TF-card Inter / Noto Sans SC antialiased VLW fonts when present and covering every glyph; otherwise the built-in fonts.
+bool selectTfFont(bool primary, bool hero, const char* text) {
+  const uint8_t lvl = g_aac.textLevel();
+  const uint8_t tier = hero ? (lvl == 0 ? 1 : 2) : primary ? (lvl == 0 ? 0 : lvl == 1 ? 1 : 2) : 0;
+  const uint8_t* f = g_assets.font(tier);
+  if (!f || !text || !MtTfAssets::covers(f, text)) return false;
+  if (g_vlwCur != f) {
+    if (!g_canvas.loadFont(f)) { g_vlwCur = nullptr; return false; }
+    g_vlwCur = f;
+  }
+  return true;
+}
+
+void selectFont(bool primary, bool hero = false, const char* text = nullptr) {
   g_canvas.setTextSize(1);
+  if (selectTfFont(primary, hero, text)) return;
+  g_vlwCur = nullptr;  // built-in font path below replaces any runtime font
   if (g_aac.locale() == LANG_ZH_HANS) g_canvas.setFont(primary && g_aac.largeText() ? &fonts::efontCN_24 : &fonts::efontCN_16);
-  else if (primary && hero && g_aac.largeText()) g_canvas.setFont(&fonts::FreeSansBold18pt7b);
+  else if (primary && hero && g_aac.largeText()) setBuiltin(&fonts::FreeSansBold18pt7b);
   else if (primary) g_canvas.setFont(g_aac.largeText() ? &fonts::FreeSansBold12pt7b : &fonts::FreeSansBold9pt7b);
   else g_canvas.setFont(g_aac.largeText() ? &fonts::FreeSansBold9pt7b : &fonts::FreeSans9pt7b);
 }
@@ -114,7 +137,7 @@ const char* nextLine(const char* src, int width, char (&line)[192]) {
 void textBox(const char* text, int x, int y, int w, int h, uint32_t ink,
              bool primary = true, bool centered = false, bool shrink = true, bool hero = false) {
   if (!text || !*text || w <= 0 || h <= 0) return;
-  selectFont(primary, hero);
+  selectFont(primary, hero, text);
   char line[192];
   int rows, lineH;
   float scale = 1;
@@ -186,7 +209,7 @@ void chevron(int x,int cy,uint32_t c,bool left = false) {
 }
 
 int pill(const char* text,int rightX,int cy,uint32_t bg,uint32_t fg) {
-  g_canvas.setFont(&fonts::Font2); g_canvas.setTextSize(1);
+  setBuiltin(&fonts::Font2); g_canvas.setTextSize(1);
   const int w = g_canvas.textWidth(text) + 10, x = rightX - w;
   g_canvas.fillRoundRect(x,cy-8,w,16,8,bg);
   g_canvas.setTextColor(fg); g_canvas.setTextDatum(middle_center);
@@ -228,7 +251,7 @@ void gridCard(const MtScanTarget& item,size_t idx,int x,int y,int w,int h,bool f
   tileBase(t,x,y,w,h,10,focus);
   int top = y + 6;
   if (item.valueBadge) {
-    g_canvas.setFont(&fonts::Font2);
+    setBuiltin(&fonts::Font2);
     pill(item.valueBadge,x+w-5,y+13,t.well,t.ink);
   }
   if (g_aac.pictograms()) { drawIcon(item.icon,x+(w-32)/2,top,32,t.bg,t.ink); top += 36; }
@@ -251,21 +274,31 @@ void heroCard(const MtScanTarget& item,size_t idx,size_t ordinal,size_t total,in
   tileBase(t,x,y,w,h,12,focus);
   char pos[16];
   snprintf(pos,sizeof(pos),"%u/%u",unsigned(ordinal+1),unsigned(total));
-  g_canvas.setFont(&fonts::Font2); g_canvas.setTextColor(t.sub); g_canvas.setTextSize(1);
+  setBuiltin(&fonts::Font2); g_canvas.setTextColor(t.sub); g_canvas.setTextSize(1);
   g_canvas.setTextDatum(middle_left);
   g_canvas.drawString(item.levelTag ? item.levelTag : "AAC",x+10,y+12);
   g_canvas.setTextDatum(middle_right);
   g_canvas.drawString(pos,x+w-10,y+12);
-  int tx = x + 10;
-  const int mid = y + 24, mh = 96;
+  // Vertical hero: centred pictogram (48 px TF bitmap when available), large label, optional spoken-text line.
+  int ly = y + 22;
   if (g_aac.pictograms()) {
-    g_canvas.fillRoundRect(tx,mid+(mh-48)/2,48,48,11,t.well);
-    drawIcon(item.icon,tx+8,mid+(mh-48)/2+8,32,t.well,t.ink);
-    tx += 56;
+    const uint8_t* big = g_assets.icon48(item.icon);
+    const int is = big ? 48 : 32, well = is + 12, wx = x + (w - well) / 2;
+    g_canvas.fillRoundRect(wx,ly,well,well,12,t.well);
+    if (big) {
+      for (int py = 0; py < 48; ++py)
+        for (int px = 0; px < 48; ++px) {
+          const int al = big[py * 48 + px];
+          if (al > 10) g_canvas.drawPixel(wx + 6 + px, ly + 6 + py, al > 245 ? t.ink : mix(t.well,t.ink,al * 100 / 255));
+        }
+    } else drawIcon(item.icon,wx + 6,ly + 6,32,t.well,t.ink);
+    ly += well + 4;
   }
-  textBox(item.label,tx,mid,x+w-10-tx,mh,t.ink,true,false,true,true);
   const char* sub = item.valueBadge ? item.valueBadge : item.speech ? item.speech : item.sublabel;
-  textBox(sub,x+10,y+h-82,w-20,76,t.sub,true);
+  const bool hasSub = sub && sub[0] && strcmp(sub,item.label) != 0 && item.kind != TGT_L1_ITEM && item.kind != TGT_L2_ITEM;
+  const int subH = hasSub ? 48 : 0;
+  textBox(item.label,x+8,ly,w-16,y+h-6-subH-ly,t.ink,true,true,true,true);
+  if (hasSub) textBox(sub,x+8,y+h-4-subH,w-16,subH-2,t.sub,false,true);
   hit(x,y,w,h,TOUCH_TARGET,idx);
 }
 
@@ -323,10 +356,10 @@ void renderScreen(uint32_t nowMs) {
     rx = pill(mode,rx,13,light ? 0xE1EBF2 : 0x142633,light ? 0x346B8E : 0x5E97BC) - 5;
     if (cards) {
       char pos[12]; snprintf(pos,sizeof(pos),"%u/%u",unsigned(current+1),unsigned(cards));
-      g_canvas.setFont(&fonts::Font2); g_canvas.setTextColor(t.inkMuted); g_canvas.setTextDatum(middle_right);
+      setBuiltin(&fonts::Font2); g_canvas.setTextColor(t.inkMuted); g_canvas.setTextDatum(middle_right);
       g_canvas.drawString(pos,rx,14); rx -= g_canvas.textWidth(pos) + 5;
     }
-    g_canvas.setFont(&fonts::Font2); g_canvas.setTextColor(t.focusBorder); g_canvas.setTextDatum(middle_left);
+    setBuiltin(&fonts::Font2); g_canvas.setTextColor(t.focusBorder); g_canvas.setTextDatum(middle_left);
     g_canvas.drawString(">_",6,14);
     textBox(g_aac.screenTitle(),26,0,rx-28,26,t.ink,false);
     if (!g_aac.reducedMotion() && prof.controlMode == MODE_BINARY_SCAN && !paused) {
@@ -374,6 +407,11 @@ void renderScreen(uint32_t nowMs) {
     textBox(localized("Scanning paused. Reconnect and send REST.","扫描已暂停。重新连接并发送 REST。"),14,108,292,52,t.inkSecondary,false,true);
   }
   g_canvas.pushSprite(0,0);
+}
+
+void publishAssetStatus() {
+  g_aac.setAssetStatus(g_audio.sdMounted(), g_assets.manifestPresent(), g_assets.version(), g_assets.fontCount(), g_assets.iconCount(), g_assets.voiceClips());
+  g_aac.setStorageStatus((g_audio.sdMounted() ? 1 : 0) | (g_audio.littleFsMounted() ? 2 : 0) | (g_audio.sdVoicePackPresent() ? 4 : 0));
 }
 
 void emitSpokenOutput(const char* spokenId) {
@@ -479,7 +517,9 @@ void setup() {
   }
   g_audio.begin(muted);
   g_audio.setVolumeLevel(g_aac.volumeLevel());
-  g_aac.setStorageStatus((g_audio.sdMounted() ? 1 : 0) | (g_audio.littleFsMounted() ? 2 : 0) | (g_audio.sdVoicePackPresent() ? 4 : 0));
+  g_audio.setNavSounds(g_aac.navSounds());
+  g_assets.rescan(g_audio.sdMounted(), g_aac.locale());
+  publishAssetStatus();
   Serial.printf("[VOICE] SD=%d pack=%d LittleFS=%d en=%s zh=%s vol=%u\n", g_audio.sdMounted(), g_audio.sdVoicePackPresent(), g_audio.littleFsMounted(),
                 MtAacStateMachine::voiceSlug(g_aac.voiceForLocale(LANG_EN)), MtAacStateMachine::voiceSlug(g_aac.voiceForLocale(LANG_ZH_HANS)), unsigned(g_aac.volumeLevel()));
   g_ble.begin();
@@ -588,6 +628,21 @@ void loop() {
     }
   }
 
+  g_audio.setNavSounds(g_aac.navSounds());
+  static MtLangLocale lastLocale = LANG_COUNT;
+  if (g_aac.takeRescanRequest()) {
+    setBuiltin(&fonts::Font0);
+    g_audio.remountSd();
+    g_assets.rescan(g_audio.sdMounted(), g_aac.locale());
+    lastLocale = g_aac.locale();
+    publishAssetStatus();
+    Serial.printf("[ASSETS] SD=%d manifest=%d v=%s fonts=%u icons=%u clips=%u\n", g_audio.sdMounted(), g_assets.manifestPresent(), g_assets.version(),
+                  unsigned(g_assets.fontCount()), unsigned(g_assets.iconCount()), unsigned(g_assets.voiceClips()));
+  } else if (g_aac.locale() != lastLocale) {
+    setBuiltin(&fonts::Font0);
+    g_assets.ensureLocale(g_aac.locale());
+    lastLocale = g_aac.locale();
+  }
   MtLangLocale auditionLoc;
   if (g_aac.takeAuditionRequest(auditionLoc)) {
     const MtVoiceId v = g_aac.voiceForLocale(auditionLoc);
@@ -608,6 +663,10 @@ void loop() {
     lastBright = g_aac.brightnessLevel();
     M5.Display.setBrightness(MtAacStateMachine::brightnessValue(lastBright));
   }
-  renderScreen(nowMs);
-  delay(20);
+  static uint32_t lastRenderMs = 0;
+  if (nowMs - lastRenderMs >= 66) {  // ~15 fps is plenty for AAC and keeps VLW font switching cheap
+    lastRenderMs = nowMs;
+    renderScreen(nowMs);
+  }
+  delay(8);
 }

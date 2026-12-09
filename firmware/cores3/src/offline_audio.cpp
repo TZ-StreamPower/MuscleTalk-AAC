@@ -5,6 +5,7 @@
 #include <SD.h>
 #include <esp_heap_caps.h>
 #include <stdio.h>
+#include <string.h>
 
 MtOfflineAudio::MtOfflineAudio()
     : sdMounted_(false),
@@ -44,6 +45,11 @@ uint8_t MtOfflineAudio::scaledVolume(uint8_t base) const {
   return static_cast<uint8_t>(v > 255 ? 255 : v);
 }
 
+bool MtOfflineAudio::remountSd() {
+  if (!sdMounted_) sdMounted_ = SD.begin(GPIO_NUM_4, SPI, 25000000);
+  return sdMounted_;
+}
+
 bool MtOfflineAudio::sdVoicePackPresent() const {
   return sdMounted_ && SD.exists("/aac/voices/willow/en");
 }
@@ -60,6 +66,8 @@ void MtOfflineAudio::stopPlayback() {
 
 void MtOfflineAudio::playEarcon(MtEarcon earcon) {
   if (muted_ || !M5.Speaker.isEnabled()) return;
+  // Navigation / selection / undo / reject tones are optional (Settings > Navigation sounds); only the speech-fallback chime always plays.
+  if (!navSounds_ && earcon != EARCON_SPEAK) return;
 
   switch (earcon) {
     case EARCON_NEXT:
@@ -90,6 +98,15 @@ bool MtOfflineAudio::speakPhraseClip(const char* phraseId,
                                      MtVoiceIntensity intensity,
                                      MtVoiceId voiceId) {
   if (muted_) return false;
+  // Duplicate-playback guard: the same phrase/voice/mood within 700 ms is ignored (double taps, repeated packets).
+  {
+    char key[64];
+    snprintf(key, sizeof(key), "%s|%u|%u|%u|%u", phraseId ? phraseId : "", unsigned(locale), unsigned(mood), unsigned(intensity), unsigned(voiceId));
+    const uint32_t now = millis();
+    if (strcmp(key, lastSpeakKey_) == 0 && now - lastSpeakMs_ < 700) return true;
+    snprintf(lastSpeakKey_, sizeof(lastSpeakKey_), "%s", key);
+    lastSpeakMs_ = now;
+  }
   // Apply bounded hardware speaker volume for Soft / Normal / Strong (30%-100% of 255)
   const uint8_t vol = scaledVolume((intensity == INTENSITY_SOFT)
                           ? 105u
