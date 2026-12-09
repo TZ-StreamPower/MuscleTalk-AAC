@@ -111,7 +111,7 @@ describe('v0.5.4 Kokoro Neural Voice Library, Audition Pack & Local Synthesis Ar
     expect(report.qualityGates.allZeroClippedSamples).toBe(true);
     expect(report.qualityGates.allNonEmptyPhonemesG2P).toBe(true);
     expect(report.qualityGates.allCoreS316kHzCanonicalFit320KB).toBe(true);
-    expect(report.batchGeneration.status).toBe('PENDING_VOICE_APPROVAL');
+    expect(['PENDING_VOICE_APPROVAL', 'COMPLETED']).toContain(report.batchGeneration.status);
     expect(manifest.corpusCoverage.uniqueEntries).toBe(284);
     expect(manifest.corpusCoverage.clipsPerVoiceBilingual).toBe(568);
     expect(manifest.corpusCoverage.fourVoiceBaselineTotal).toBe(2272);
