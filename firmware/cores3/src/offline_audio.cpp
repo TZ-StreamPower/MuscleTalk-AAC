@@ -19,6 +19,7 @@ void MtOfflineAudio::begin(bool muted) {
   M5.Speaker.config(spkCfg);
   M5.Speaker.begin();
   setMuted(muted);
+  M5.Speaker.end();  // idle: amplifier/I2S stay powered down until something is actually played
 
   littleFsMounted_ = LittleFS.begin(false);
   sdMounted_ = SD.begin(GPIO_NUM_4, SPI, 25000000);
@@ -59,15 +60,25 @@ bool MtOfflineAudio::audition(MtLangLocale locale, MtVoiceId voiceId) {
 }
 
 void MtOfflineAudio::stopPlayback() {
-  if (M5.Speaker.isEnabled()) {
-    M5.Speaker.stop();
-  }
+  if (M5.Speaker.isRunning()) M5.Speaker.stop();
+  lastActivityMs_ = millis();
+}
+
+// Power the speaker only for the duration of one playback, then return to idle.
+void MtOfflineAudio::wake() {
+  lastActivityMs_ = millis();
+  if (!M5.Speaker.isRunning()) M5.Speaker.begin();
+}
+
+void MtOfflineAudio::service() {
+  if (M5.Speaker.isRunning() && !M5.Speaker.isPlaying() && millis() - lastActivityMs_ > 400) M5.Speaker.end();
 }
 
 void MtOfflineAudio::playEarcon(MtEarcon earcon) {
   if (muted_ || !M5.Speaker.isEnabled()) return;
   // Navigation / selection / undo / reject tones are optional (Settings > Navigation sounds); only the speech-fallback chime always plays.
   if (!navSounds_) return;
+  wake();
 
   switch (earcon) {
     case EARCON_NEXT:
@@ -111,6 +122,7 @@ bool MtOfflineAudio::speakPhraseClip(const char* phraseId,
   const uint8_t vol = scaledVolume((intensity == INTENSITY_SOFT)
                           ? 105u
                           : (intensity == INTENSITY_STRONG) ? 195u : 150u);
+  wake();
   if (M5.Speaker.isEnabled()) {
     M5.Speaker.setVolume(vol);
   }
@@ -194,6 +206,8 @@ bool MtOfflineAudio::speakPhraseClip(const char* phraseId,
   }
 
   Serial.printf("[AUDIO] %s %s (%u B)\n", usedFs, usedPath ? usedPath : "", unsigned(bytesRead));
-  M5.Speaker.playWav(wavBuffer_, bytesRead, 1, 0, true);
+  wake();
+  M5.Speaker.playWav(wavBuffer_, bytesRead, 1, 0, true);  // repeat=1: a single pass
+  lastActivityMs_ = millis();
   return true;
 }

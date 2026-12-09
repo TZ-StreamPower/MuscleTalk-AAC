@@ -641,6 +641,7 @@ void loop() {
     }
   }
 
+  g_audio.service();
   g_audio.setNavSounds(g_aac.navSounds());
   static MtLangLocale lastLocale = LANG_COUNT;
   if (g_aac.takeRescanRequest()) {

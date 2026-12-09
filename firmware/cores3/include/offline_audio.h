@@ -22,6 +22,7 @@ public:
   void setMuted(bool muted);
   void playEarcon(MtEarcon earcon);
   void stopPlayback();
+  void service();  // call every loop: powers the speaker down again once playback has finished
   // Master volume level 0-4 (40/60/80/100/125 % of the intensity-based gain).
   void setVolumeLevel(uint8_t level);
   uint8_t scaledVolume(uint8_t base) const;
@@ -45,6 +46,8 @@ public:
 private:
   bool muted_ = true;
   uint8_t volumeLevel_ = 3;
+  uint32_t lastActivityMs_ = 0;
+  void wake();
   bool navSounds_ = false;  // auditory navigation tones: OFF by default
   uint32_t lastSpeakMs_ = 0;
   char lastSpeakKey_[64] = "";
