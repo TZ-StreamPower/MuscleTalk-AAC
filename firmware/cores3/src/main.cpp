@@ -414,6 +414,12 @@ void publishAssetStatus() {
   g_aac.setStorageStatus((g_audio.sdMounted() ? 1 : 0) | (g_audio.littleFsMounted() ? 2 : 0) | (g_audio.sdVoicePackPresent() ? 4 : 0));
 }
 
+bool focusedIsUndo() {
+  MtScanTarget t[MtAacStateMachine::MAX_TARGETS];
+  const size_t n = g_aac.buildTargets(t);
+  return n && t[g_aac.focusIndex() % n].kind == TGT_DOCK_UNDO;
+}
+
 void emitSpokenOutput(const char* spokenId) {
   if (g_aac.silentMode()) return;
   const MtVoiceMood mood = g_aac.lastSpokenMood();
@@ -457,7 +463,10 @@ void dispatchPacket(const MtInputPacket& pkt, uint32_t nowMs) {
     g_haptics.trigger(HAPTIC_TICK);
     g_audio.playEarcon(EARCON_PREV);
   } else if (res.command == CMD_SELECT) {
+    const bool wasPending = g_aac.hasPendingConfirm();
+    if (focusedIsUndo()) g_audio.stopPlayback();
     const char* spokenId = g_aac.selectFocused();
+    if (!spokenId && wasPending && !g_aac.hasPendingConfirm()) g_audio.stopPlayback();  // cancel stops speech
     g_lastAutoScanTickMs = nowMs;
     if (spokenId != nullptr) {
       g_haptics.trigger(HAPTIC_CONFIRM);
@@ -564,7 +573,10 @@ void loop() {
     g_lastAutoScanTickMs = nowMs;
   }
   if (M5.BtnB.wasPressed()) {
+    const bool wasPending = g_aac.hasPendingConfirm();
+    if (focusedIsUndo()) g_audio.stopPlayback();
     const char* spokenId = g_aac.selectFocused();
+    if (!spokenId && wasPending && !g_aac.hasPendingConfirm()) g_audio.stopPlayback();
     g_lastAutoScanTickMs = nowMs;
     if (spokenId) {
       emitSpokenOutput(spokenId);
@@ -587,6 +599,7 @@ void loop() {
       const TouchRect& r = g_touchRects[i];
       if (touch.x < r.x || touch.x >= r.x+r.w || touch.y < r.y || touch.y >= r.y+r.h) continue;
       const char* spokenId = nullptr;
+      const bool wasPending = g_aac.hasPendingConfirm();
       MtEarcon feedback = EARCON_SELECT;
       if (r.kind == TOUCH_CONFIRM && g_aac.hasPendingConfirm()) {
         const bool adjusting = g_aac.isConfirmAdjusting();
@@ -613,6 +626,7 @@ void loop() {
         }
         spokenId = g_aac.activateTargetAt(r.targetIdx);
       }
+      if (!spokenId && wasPending && !g_aac.hasPendingConfirm()) g_audio.stopPlayback();  // confirmation cancelled
       if (spokenId) emitSpokenOutput(spokenId);
       else g_audio.playEarcon(feedback);
       g_lastAutoScanTickMs = nowMs;
@@ -623,8 +637,7 @@ void loop() {
   if (prof.controlMode == MODE_BINARY_SCAN && !g_aac.isPausedDisconnected()) {
     if ((nowMs - g_lastAutoScanTickMs) >= prof.scanIntervalMs) {
       g_lastAutoScanTickMs = nowMs;
-      g_aac.stepNext();
-      g_audio.playEarcon(EARCON_NEXT);
+      g_aac.stepNext();  // silent: scanning must never beep or speak
     }
   }
 

@@ -67,7 +67,7 @@ void MtOfflineAudio::stopPlayback() {
 void MtOfflineAudio::playEarcon(MtEarcon earcon) {
   if (muted_ || !M5.Speaker.isEnabled()) return;
   // Navigation / selection / undo / reject tones are optional (Settings > Navigation sounds); only the speech-fallback chime always plays.
-  if (!navSounds_ && earcon != EARCON_SPEAK) return;
+  if (!navSounds_) return;
 
   switch (earcon) {
     case EARCON_NEXT:
@@ -103,7 +103,7 @@ bool MtOfflineAudio::speakPhraseClip(const char* phraseId,
     char key[64];
     snprintf(key, sizeof(key), "%s|%u|%u|%u|%u", phraseId ? phraseId : "", unsigned(locale), unsigned(mood), unsigned(intensity), unsigned(voiceId));
     const uint32_t now = millis();
-    if (strcmp(key, lastSpeakKey_) == 0 && now - lastSpeakMs_ < 700) return true;
+    if (strcmp(key, lastSpeakKey_) == 0 && (now - lastSpeakMs_ < 700 || M5.Speaker.isPlaying())) return true;
     snprintf(lastSpeakKey_, sizeof(lastSpeakKey_), "%s", key);
     lastSpeakMs_ = now;
   }
@@ -181,6 +181,7 @@ bool MtOfflineAudio::speakPhraseClip(const char* phraseId,
     return false;
   }
 
+  stopPlayback();  // the speaker reads wavBuffer_ asynchronously: stop before it is overwritten
   const size_t bytesRead = file.read(wavBuffer_, fileSize);
   file.close();
   if (bytesRead != fileSize ||
