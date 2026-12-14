@@ -77,3 +77,6 @@ Muscle signals and navigation commands are strictly decoupled via per-profile bi
 - **Three Native `320×240` Layouts**: Focus-Centred `CAROUSEL` (Prev / Hero / Next), `SINGLE_FOCUS`, and paged `GRID_2X2`, implemented identically on Web and CoreS3 `M5GFX`.
 - **Honest Connection Badges**: Clearly distinguish `SIM` (`Simulated Input — No BLE Hardware`) from `BLE` (paired hardware link) and `PAUSED` (disconnected).
 - **Memory Bounds**: Keep L1–L3 tables in Flash (`static const`), avoid dynamic heap allocation in `MtAacStateMachine`, and enforce `MAX_TARGETS = 24` capacity bounds.
+
+## RMMS collaboration
+Read [.handoff/OPERATIONS.md](.handoff/OPERATIONS.md) and [.handoff/task.json](.handoff/task.json) at session start. Preserve the limits above. Update the task and evidence log in each authorised work PR. The historical roadmap is background only.
