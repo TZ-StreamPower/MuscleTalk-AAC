@@ -32,3 +32,9 @@ MuscleTalk 探索怎样让表达困难且上肢操作受限的卒中后失语成
 首次回复直接给出任务 ID、核对的 SHA、验收表、未实测部分、待交接事项与下一步。遇到缺失证据明确标记。未经授权不提交、不推送、不访问私人实验目录。获得工作 PR 授权后，按协作规则更新任务和日志，附可复核的提交或测试链接。不要把安装 PR 或机器人草稿当作实验记录。
 
 [研究目录](README.md) · [本仓安装 PR](https://github.com/TZ-StreamPower/MuscleTalk-AAC/pull/1)
+
+## 论文协作
+
+[论文迭代档案](https://github.com/TZ-StreamPower/EMG-MCI-AAC-RMMS-Individual-Project/tree/91d5810b608121ef7a7988f750166bd1ef3904f8/report) · [PAPER-001](https://github.com/TZ-StreamPower/EMG-MCI-AAC-RMMS-Individual-Project/blob/91d5810b608121ef7a7988f750166bd1ef3904f8/report/06-handoff.md) · [最新论文 PR](https://github.com/TZ-StreamPower/EMG-MCI-AAC-RMMS-Individual-Project/pull/1)
+
+论文工作以原研究仓 report/ 为入口。每轮提交注明实际版本、预期与实测差异、可公开证据、局限和对应图号。关注图 4–6 的确认、撤回与实际输出。 两端都以 SYNTHETIC-MT-001 标识同一用例。--live 会额外查询论文 PR 的当前 head 和状态，查询失败时按上述链接人工复核。独立的论文改动不会触发本仓 push 工作流。

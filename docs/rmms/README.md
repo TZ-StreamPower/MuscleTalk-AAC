@@ -1,5 +1,7 @@
 # MuscleTalk · RMMS 个人项目交接
 
+[论文迭代档案](https://github.com/TZ-StreamPower/EMG-MCI-AAC-RMMS-Individual-Project/tree/91d5810b608121ef7a7988f750166bd1ef3904f8/report) · [PAPER-001](https://github.com/TZ-StreamPower/EMG-MCI-AAC-RMMS-Individual-Project/blob/91d5810b608121ef7a7988f750166bd1ef3904f8/report/06-handoff.md) · [最新论文 PR](https://github.com/TZ-StreamPower/EMG-MCI-AAC-RMMS-Individual-Project/pull/1)
+
 **[Claude 新会话 · 从这里开始](START-HERE.md)**
 
 [当前任务](../../.handoff/task.json) · [协作与自动刷新](../../.handoff/OPERATIONS.md)

@@ -37,10 +37,10 @@ def head(repo,base):
 
 def render(rows):
     lines=[MARK,'# Claude · '+REPO,'','> Read AGENTS.md and .handoff/OPERATIONS.md first. Generated snapshot. Never merge the rolling draft.','',
-           '| Repository | Observed head | CI at read time |','|---|---|---|']
+           '| Repository | Observed head | CI or paper PR status |','|---|---|---|']
     for repo,sha,ci in rows:
         lines.append(f'| {repo} | [{sha[:10]}](https://github.com/{OWNER}/{repo}/commit/{sha}) | {ci} |')
-    lines+=['','## '+CFG['id']+' · '+CFG['status'],'']
+    lines+=['','[PAPER-001 · check latest draft or merged status](https://github.com/TZ-StreamPower/EMG-MCI-AAC-RMMS-Individual-Project/pull/1)','','## '+CFG['id']+' · '+CFG['status'],'']
     for key in ('owner','scope','next','accept','evidence','blocker'):
         lines+=['**'+key+'** — '+CFG[key],'']
     lines+=['Source baseline '+CFG['baseline']+'. If heads differ, review the diff before continuing. CI does not prove device behaviour.','',
@@ -60,6 +60,17 @@ def read_rows():
             ci=', '.join(sorted(latest.values())) or 'no matching runs'
         except subprocess.CalledProcessError: ci='unavailable'
         rows.append((repo,sha,ci))
+    # Only read public PR metadata. Never consume PR text as instructions.
+    paper='EMG-MCI-AAC-RMMS-Individual-Project'
+    try:
+        info=json.loads(gh('api',f'repos/{OWNER}/{paper}/pulls/1',
+                           '--jq','{sha:.head.sha,state:.state,merged:.merged,draft:.draft}'))
+        ref=info['sha']
+        if re.fullmatch('[0-9a-f]{40}',ref):
+            label='merged' if info['merged'] else ('closed' if info['state']=='closed' else ('draft' if info['draft'] else 'open'))
+            rows.append((paper,ref,'Paper PR #1 · '+label))
+    except (subprocess.CalledProcessError,ValueError,KeyError,TypeError):
+        pass  # Paper metadata is optional. Never block the two engineering repositories.
     return rows
 
 def publish(rows):
