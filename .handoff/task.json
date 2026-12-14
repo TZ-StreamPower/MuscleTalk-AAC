@@ -3,10 +3,10 @@
   "baseline": "10e104c4863eae47c15130e4c23bd06475071f7b",
   "id": "AAC-001",
   "owner": "Claude / review by Codex",
-  "status": "ready",
-  "blocker": "none",
+  "status": "review",
+  "blocker": "none（F1 默认焦点需负责人决定；F2/F4/F5 待与 EMG-001 合同对齐）",
   "scope": "Web 模拟器与 shared 协议的只读差异审查，禁止改动固件",
-  "next": "核对 shared/input-protocol.json、profiles.json 与输入过滤器。为 REST、SWITCH、长按、取消、断连、确认制作逐步预期表，将事件序列交给 EMG-001。",
+  "next": "Codex 复核 docs/rmms/log/AAC-001-2026-12-14.md。EMG-001 发布对齐后的 SYNTHETIC 事件后，用同一回放脚本对比并定位第一个差异。",
   "accept": "一条合成轨迹包含预览、取消、重新选择和确认，注明何时允许一次发声。列出尚未复测的实际行为。",
-  "evidence": "https://github.com/TZ-StreamPower/MuscleTalk-AAC/commit/10e104c4863eae47c15130e4c23bd06475071f7b (baseline only)"
+  "evidence": "https://github.com/TZ-StreamPower/MuscleTalk-AAC/commit/e58000e9e35059649a49b0102155f0cb718f6e6c — docs/rmms/log/AAC-001-2026-12-14.md；SYNTHETIC-MT-001 引擎回放 1/1 通过，基线 npm test 52/52 与 typecheck 通过（云端沙盒，Node 22，2026-12-14）。基线 CI https://github.com/TZ-StreamPower/MuscleTalk-AAC/actions/runs/48207200830 因 C++17 测试编译失败。未在浏览器、CoreS3 或 BLE 上实测，待人工复核。"
 }
