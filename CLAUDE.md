@@ -5,6 +5,7 @@ Read [AGENTS.md](AGENTS.md) first. For the RMMS research context, start with [th
 Keep physiological recordings, credentials and device backups outside AI context and Git. Use labelled synthetic fixtures. Separate observed behaviour, historical reports and proposed evaluation.
 
 ## Current assignment
+@docs/rmms/START-HERE.md
 @.handoff/OPERATIONS.md
 @.handoff/task.json
 

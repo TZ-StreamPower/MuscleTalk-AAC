@@ -1,5 +1,7 @@
 # MuscleTalk · RMMS 个人项目交接
 
+**[Claude 新会话 · 从这里开始](START-HERE.md)**
+
 [当前任务](../../.handoff/task.json) · [协作与自动刷新](../../.handoff/OPERATIONS.md)
 
 2026-12-14 · COMP0145 · 研究基线 v0.2.0 / 论文蓝图 v0.3.0 / AAC v0.5.5 开发中。三个版本号各管一件事。本文是开发记录与评估计划，不是完成研究的声明。
