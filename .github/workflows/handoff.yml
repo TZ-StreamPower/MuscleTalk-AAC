@@ -1,0 +1,25 @@
+name: MuscleTalk handoff
+on:
+  push:
+    branches: ['feature/v0.5.5-final-product-integration']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+concurrency:
+  group: muscletalk-handoff
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.repository == 'TZ-StreamPower/MuscleTalk-AAC' && github.ref == 'refs/heads/feature/v0.5.5-final-product-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Refresh bot-owned draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .handoff/sync.py --publish

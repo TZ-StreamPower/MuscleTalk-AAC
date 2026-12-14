@@ -1,0 +1,12 @@
+{
+  "repo": "MuscleTalk-AAC",
+  "baseline": "10e104c4863eae47c15130e4c23bd06475071f7b",
+  "id": "AAC-001",
+  "owner": "Claude / review by Codex",
+  "status": "ready",
+  "blocker": "none",
+  "scope": "Web 模拟器与 shared 协议的只读差异审查，禁止改动固件",
+  "next": "核对 shared/input-protocol.json、profiles.json 与输入过滤器。为 REST、SWITCH、长按、取消、断连、确认制作逐步预期表，将事件序列交给 EMG-001。",
+  "accept": "一条合成轨迹包含预览、取消、重新选择和确认，注明何时允许一次发声。列出尚未复测的实际行为。",
+  "evidence": "https://github.com/TZ-StreamPower/MuscleTalk-AAC/commit/10e104c4863eae47c15130e4c23bd06475071f7b (baseline only)"
+}

@@ -1,3 +1,7 @@
+> **RMMS · 2026-12-14** · [Handover](docs/rmms/README.md) · [Current task](.handoff/task.json) · [Agent workflow](.handoff/OPERATIONS.md) · [Live draft](https://github.com/TZ-StreamPower/MuscleTalk-AAC/pulls?q=is%3Apr+is%3Aopen+head%3Aautomation%2Fclaude-handoff)
+>
+> Development baseline v0.5.5 in progress (10e104c). The Kokoro report records 2,272 generated clips. Device playback and end-to-end EMG remain unverified. Version labels below describe an earlier snapshot.
+
 # MuscleTalk-AAC `v0.5.2` (`feature/v0.5.2-expressive-intelligence`)
 
 An embedded-first, surface-EMG and adaptive-switch Augmentative and Alternative Communication (AAC) research prototype for adults with post-stroke aphasia and motor impairments.
