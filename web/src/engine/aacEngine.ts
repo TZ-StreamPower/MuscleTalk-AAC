@@ -1133,7 +1133,7 @@ function buildPendingConfirm(
     reconfirmRequired: params.reconfirmRequired ?? false,
     latencyMs: params.latencyMs,
     deduplicated: params.deduplicated,
-    modalFocusIndex: params.modalFocusIndex ?? 0,
+    modalFocusIndex: params.modalFocusIndex ?? 1,
   };
 }
 
@@ -1589,7 +1589,7 @@ function activateTarget(
             l4Slot: target.l4Slot,
             preStyledMood: matchedL4Cand?.mood,
             preStyledIntensity: matchedL4Cand?.intensity,
-            modalFocusIndex: 0,
+            modalFocusIndex: 1,
           }),
           statusBanner: target.label,
         };
@@ -1669,6 +1669,7 @@ export function aacReducer(
   if (action.type === 'SET_CONNECTION') {
     return {
       ...state,
+      pendingConfirm: action.connected ? state.pendingConfirm : null,
       pausedDisconnected: !action.connected,
       statusBanner: action.connected
         ? 'Connected — Resumed'
@@ -1769,7 +1770,7 @@ export function aacReducer(
     };
   }
 
-  // Strict Confirmation Modal Gate (Speak Now = 0 [default], Cancel = 1, Optional Mood Adjust = 2)
+  // Strict Confirmation Modal Gate (Speak Now = 0, Cancel = 1 [default], Optional Mood Adjust = 2)
   if (state.pendingConfirm) {
     const pc = state.pendingConfirm;
     const personality = normalizeVoicePersonality(ctx.profile.voice);
@@ -2011,7 +2012,7 @@ export function aacReducer(
           },
         };
       }
-      const nextModalIdx = ((pc.modalFocusIndex + delta + 3) % 3) as 0 | 1 | 2;
+      const nextModalIdx = ((pc.modalFocusIndex - delta + 3) % 3) as 0 | 1 | 2;
       return {
         ...state,
         pendingConfirm: {

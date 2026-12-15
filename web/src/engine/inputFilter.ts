@@ -120,16 +120,16 @@ export function parseWirePayload(
   const trimmed = payload.trim();
   if (!trimmed) return null;
 
-  const parseToken = (raw: string): MuscleSignal | null => {
+  const parseToken = (raw: string): RawInputPacket['signal'] => {
     const up = raw.trim().toUpperCase();
-    if (up === 'REST' || up === 'IDLE') return 'REST';
+    if (up === 'REST') return 'REST';
     if (up === 'OPEN') return 'OPEN';
     if (up === 'CLENCH') return 'CLENCH';
     if (up === 'CLOSE') return 'CLOSE';
     if (up === 'SWITCH') return 'SWITCH';
     if (up === 'LEFT') return 'LEFT';
     if (up === 'RIGHT') return 'RIGHT';
-    return null;
+    return 'UNKNOWN';
   };
 
   if (trimmed.startsWith('{')) {
@@ -148,7 +148,7 @@ export function parseWirePayload(
       const confidence =
         typeof rawConf === 'number' && Number.isFinite(rawConf) ? rawConf : undefined;
       const seq =
-        typeof obj.seq === 'number' && Number.isInteger(obj.seq) && obj.seq >= 0
+        typeof obj.seq === 'number' && Number.isInteger(obj.seq) && obj.seq >= 0 && obj.seq <= 65535
           ? obj.seq
           : undefined;
       return { seq, signal: sig, confidence, timestampMs, source };
@@ -165,10 +165,10 @@ export function parseWirePayload(
     return { signal: sig, confidence: undefined, timestampMs, source };
   }
 
-  if (parts.length >= 2) {
+  if (parts.length === 2 || parts.length === 3) {
     const seqNum = Number(parts[0]);
     const sig = parseToken(parts[1]);
-    if (!Number.isInteger(seqNum) || seqNum < 0 || !sig) return null;
+    const seq = /^\d+$/.test(parts[0].trim()) && seqNum <= 65535 ? seqNum : undefined;
     let confidence: number | undefined = undefined;
     if (parts.length >= 3 && parts[2].trim() !== '') {
       const parsedConf = Number(parts[2]);
@@ -176,7 +176,7 @@ export function parseWirePayload(
         confidence = parsedConf;
       }
     }
-    return { seq: seqNum, signal: sig, confidence, timestampMs, source };
+    return { seq, signal: sig, confidence, timestampMs, source };
   }
 
   return null;
@@ -191,6 +191,10 @@ export function evaluateInputPacket(
   profile: UserProfile
 ): InputEvaluation {
   const isTouch = packet.source === 'TOUCH';
+  if (packet.signal === 'UNKNOWN') {
+    return { accepted: false, normalizedSignal: 'UNKNOWN', command: null,
+      reason: 'UNKNOWN_SIGNAL', nextArbiter: state };
+  }
   const normalized = normalizeSignal(packet.signal);
 
   if (!state.connected && !isTouch) {
@@ -201,6 +205,19 @@ export function evaluateInputPacket(
       reason: 'PAUSED_DISCONNECTED',
       nextArbiter: state,
     };
+  }
+
+  const research = profile.id === 'binary-autoscan' && !isTouch;
+  const seq = packet.seq;
+  if ((research && seq === undefined) ||
+      (seq !== undefined && (!Number.isInteger(seq) || seq < 0 || seq > 65535))) {
+    return { accepted: false, normalizedSignal: normalized, command: null,
+      reason: 'MISSING_SEQ', nextArbiter: state };
+  }
+  if (seq !== undefined && state.lastSeq !== null &&
+      seq < state.lastSeq && state.lastSeq - seq < 32768) {
+    return { accepted: false, normalizedSignal: normalized, command: null,
+      reason: 'STALE_SEQ', nextArbiter: state };
   }
 
   // Experimental wrist-deviation signals (LEFT/RIGHT) are strictly simulated-only in v0.2.0
@@ -251,6 +268,19 @@ export function evaluateInputPacket(
     };
   }
 
+  if (!isTouch && (packet.confidence as number) < profile.minConfidence) {
+    return {
+      accepted: false,
+      normalizedSignal: normalized,
+      command: null,
+      reason: 'LOW_CONFIDENCE',
+      nextArbiter: {
+        ...state,
+        lastSeq: packet.seq ?? state.lastSeq,
+      },
+    };
+  }
+
   if (normalized === 'REST') {
     return {
       accepted: true,
@@ -265,19 +295,10 @@ export function evaluateInputPacket(
     };
   }
 
-  if (!isTouch && (packet.confidence as number) < profile.minConfidence) {
-    return {
-      accepted: false,
-      normalizedSignal: normalized,
-      command: null,
-      reason: 'LOW_CONFIDENCE',
-      nextArbiter: {
-        ...state,
-        lastSeq: packet.seq ?? state.lastSeq,
-      },
-    };
+  if (research && packet.source !== 'SIMULATED' && normalized !== 'SWITCH') {
+    return { accepted: false, normalizedSignal: normalized, command: null,
+      reason: 'UNMAPPED_SIGNAL', nextArbiter: { ...state, lastSeq: seq ?? state.lastSeq } };
   }
-
   const command = isTouch ? 'SELECT' : resolveNavCommand(packet.signal, profile);
   if (!command) {
     return {

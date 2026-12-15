@@ -212,6 +212,7 @@ export const App: React.FC = () => {
   const [completedRuns, setCompletedRuns] = useState<ResearchTaskRun[]>([]);
   const [researchEvents, setResearchEvents] = useState<ResearchEventRecord[]>([]);
 
+  const linkEpoch = useRef(0);
   const seqCounterRef = useRef<number>(1);
   const researchSeqRef = useRef<number>(1);
   const lastInputSourceRef = useRef<InputSource | 'SYSTEM'>('SIMULATED');
@@ -1101,8 +1102,8 @@ export const App: React.FC = () => {
     ) => {
       const now = Date.now();
       const seq = options?.forceDuplicateSeq
-        ? Math.max(1, seqCounterRef.current - 1)
-        : seqCounterRef.current++;
+        ? (seqCounterRef.current - 1) & 0xffff
+        : seqCounterRef.current++ & 0xffff;
       const pktSource: InputSource = options?.sourceOverride ?? 'SIMULATED';
       const prov = getDataProvenance(pktSource);
       lastInputSourceRef.current = pktSource;
@@ -1211,14 +1212,16 @@ export const App: React.FC = () => {
         }
 
         if (options?.autoRestAfterMs && signal !== 'REST') {
+          const epoch = linkEpoch.current;
           window.setTimeout(() => {
+            if (epoch !== linkEpoch.current) return;
             setArbiter((laterArb) => {
               const restEval = evaluateInputPacket(
                 laterArb,
                 {
                   signal: 'REST',
                   confidence: 0.99,
-                  seq: seqCounterRef.current++,
+                  seq: seqCounterRef.current++ & 0xffff,
                   timestampMs: Date.now(),
                   source: 'SIMULATED',
                 },
@@ -1275,6 +1278,7 @@ export const App: React.FC = () => {
   }, [activeProfile.controlMode, activeProfile.audioEarcons, dataCtx, handleSendPacket]);
 
   const handleToggleConnection = () => {
+    ++linkEpoch.current;
     const nextConnected = !arbiter.connected;
     setArbiter((prev) => setArbiterConnection(prev, nextConnected, activeProfile));
     setAacState((prev) =>

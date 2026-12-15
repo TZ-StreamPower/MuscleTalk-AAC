@@ -98,7 +98,7 @@ describe('v0.5.1 Expressive Voice & Personality Control, Intent Safety & 3-Mode 
     }
   });
 
-  it('supports optional mood/intensity selection in Confirm Speech across BINARY_SCAN, TWO_COMMAND & DIRECTIONAL for L3 and L4, keeping Speak Now as default focus and resetting temporary mood after speech', () => {
+  it('supports optional mood/intensity selection in Confirm Speech across BINARY_SCAN, TWO_COMMAND & DIRECTIONAL for L3 and L4, starting on Cancel and resetting temporary mood after speech', () => {
     const modes: ControlMode[] = ['BINARY_SCAN', 'TWO_COMMAND', 'DIRECTIONAL'];
     const offlineAdapter = new OfflineStubLlmAdapter(
       rawVocab.l4Extension.offlineStubTemplates as L4StubTemplate[]
@@ -124,7 +124,7 @@ describe('v0.5.1 Expressive Voice & Personality Control, Intent Safety & 3-Mode 
         llmAdapter: offlineAdapter,
       };
 
-      // A) L3 Confirmation: Speak Now (0) is default focus; navigate to Mood (2), adjust to POLITE + STRONG, preview before confirming!
+      // A) L3 Confirmation: Cancel (1) is default focus; navigate to Mood (2), adjust to POLITE + STRONG, preview before confirming!
       let state: AacState = {
         ...createInitialAacState(),
         screen: 'L3_EXPRESSIONS',
@@ -140,12 +140,12 @@ describe('v0.5.1 Expressive Voice & Personality Control, Intent Safety & 3-Mode 
         ctx
       );
 
-      // Default focus MUST be Speak Now (0) with default NEUTRAL mood
-      expect(state.pendingConfirm?.modalFocusIndex).toBe(0);
+      // Default focus MUST be Cancel (1) with default NEUTRAL mood
+      expect(state.pendingConfirm?.modalFocusIndex).toBe(1);
       expect(state.pendingConfirm?.mood).toBe('NEUTRAL');
       expect(state.pendingConfirm?.speech).toBe(waterPhrase.speech);
 
-      // Navigate to Mood button (PREVIOUS wraps 0 -> 2 in DIRECTIONAL, or NEXT x2 in BINARY_SCAN / TWO_COMMAND)
+      // Navigate to Mood button (PREVIOUS moves 1 -> 2 in DIRECTIONAL, or NEXT x2 in BINARY_SCAN / TWO_COMMAND)
       if (controlMode === 'DIRECTIONAL') {
         state = aacReducer(state, { type: 'PREVIOUS' }, ctx);
       } else {
@@ -183,11 +183,11 @@ describe('v0.5.1 Expressive Voice & Personality Control, Intent Safety & 3-Mode 
       // Temporary mood MUST reset after speech by default!
       expect(state.voiceSession).toBeNull();
 
-      // B) L4 Confirmation also supports optional mood adjustment & Speak Now default focus
+      // B) L4 Confirmation also supports optional mood adjustment & Cancel default focus
       state = { ...state, screen: 'L4_EXTENDED', activePhrase: painPhrase };
       state = aacReducer(state, { type: 'SELECT', timestampMs: 2000 }, ctx);
       expect(state.pendingConfirm?.level).toBe('L4');
-      expect(state.pendingConfirm?.modalFocusIndex).toBe(0);
+      expect(state.pendingConfirm?.modalFocusIndex).toBe(1);
       expect(state.pendingConfirm?.mood).toBe('NEUTRAL'); // reset worked!
     }
   });

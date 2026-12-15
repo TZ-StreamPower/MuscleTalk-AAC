@@ -13,7 +13,7 @@ const twoCmdProfile = rawProfiles[1] as UserProfile;
 const directionalProfile = rawProfiles[2] as UserProfile;
 
 describe('v0.2.0 Decoupled Input Architecture & Reliability Fixes', () => {
-  it('supports Binary mode (CLENCH -> SELECT, REST -> IDLE) and ignores unmapped directional/secondary signals', () => {
+  it('supports Binary mode (SWITCH -> SELECT, REST -> IDLE) and ignores unmapped directional/secondary signals', () => {
     let arb = createInitialArbiterState(true, true);
 
     const unmappedOpen = evaluateInputPacket(
@@ -27,7 +27,7 @@ describe('v0.2.0 Decoupled Input Architecture & Reliability Fixes', () => {
 
     const clench = evaluateInputPacket(
       arb,
-      { signal: 'CLENCH', confidence: 0.89, seq: 2, timestampMs: 1500, source: 'EMG_BLE' },
+      { signal: 'SWITCH', confidence: 0.89, seq: 2, timestampMs: 1500, source: 'EMG_BLE' },
       binaryProfile
     );
     expect(clench.accepted).toBe(true);

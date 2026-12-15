@@ -92,6 +92,8 @@ static void testL1ToL4AndResearchConfirmationLock() {
   assert(sm.hasPendingConfirm());
 
   // Confirm phrase -> speaks and opens SCR_FOLLOWUP_VIEW
+  assert(sm.confirmFocusIndex() == 1);
+  sm.stepNext();
   const char* spoken = sm.selectFocused();
   assert(spoken != nullptr && strcmp(spoken, "l3-hc-pain") == 0);
   assert(sm.screen() == SCR_FOLLOWUP_VIEW);
@@ -165,14 +167,14 @@ static void testL1ToL4AndResearchConfirmationLock() {
   smV51.jumpQuickTalk();     // l3-qt-yes ("Yes, that sounds right.")
   assert(smV51.activateTargetAt(0) == nullptr);  // Opens Confirm Speech
   assert(smV51.hasPendingConfirm());
-  assert(smV51.confirmFocusIndex() == 0);  // Speak is default focus!
+  assert(smV51.confirmFocusIndex() == 1);  // Cancel is default focus
 
   // Intent-safety guard: MOOD_REFUSAL on affirmative phrase MUST hold affirmative wording verbatim
   smV51.setConfirmMood(MOOD_REFUSAL, INTENSITY_STRONG);
   assert(strstr(smV51.pendingConfirmSpeech(), "Yes") != nullptr);
   assert(strstr(smV51.pendingConfirmSpeech(), "firm") == nullptr);
 
-  // Navigate to Mood (0 -> 1 -> 2), adjust to POLITE + STRONG, Done -> focus back to 0 (Speak)
+  // Navigate to Mood (1 -> 0 -> 2), adjust to POLITE + STRONG, Done -> focus back to 0 (Speak)
   smV51.stepNext();
   smV51.stepNext();
   assert(smV51.confirmFocusIndex() == 2);
@@ -205,7 +207,7 @@ static void testL1ToL4AndResearchConfirmationLock() {
   const char initialCoreSpeech[160] = "Yes, that sounds right.";
   assert(strcmp(smV51.pendingConfirmSpeech(), initialCoreSpeech) == 0);
   // Open adjust tray (focus 2 -> select) -> step to Regen (adjustFocus 3) -> select -> requires explicit reconfirmation!
-  smV51.stepPrevious();  // 0 -> 2 (Mood)
+  smV51.stepPrevious();  // 1 -> 2 (Mood)
   assert(smV51.selectFocused() == nullptr);
   assert(smV51.isConfirmAdjusting());
   smV51.stepPrevious();  // 0 -> 3 (Regen)
@@ -315,7 +317,87 @@ void testNativeSettings() {
   assert(sm.screen() == SCR_L1_CATEGORIES);
 }
 
+#ifdef MT_PARSER_HOST_TEST
+#include "ble_input_adapter.h"
+
+static void testWireContract() {
+  MtInputArbiter arb;
+  MtInputPacket pkt{};
+  const auto& profile = MT_PROFILES[0];
+  const uint8_t binary[] = {255, 255, SIG_SWITCH, 90};
+  assert(MtBleInputAdapter::parsePayload(binary, sizeof(binary), 0, SRC_EMG_BLE, pkt));
+  assert(pkt.seq == 65535 && arb.evaluate(pkt, profile).command == CMD_SELECT);
+  auto check = [&](const char* wire, MtRejectReason expected) {
+    assert(MtBleInputAdapter::parsePayload(reinterpret_cast<const uint8_t*>(wire),
+                                          strlen(wire), 600, SRC_EMG_BLE, pkt));
+    const auto r = arb.evaluate(pkt, profile);
+    assert(r.rejectReason == expected);
+    assert(r.accepted == (expected == REJ_NONE));
+  };
+  check("65536,REST,1", REJ_MISSING_SEQ);
+  check(",REST,1", REJ_MISSING_SEQ);
+  check("0,RESTORE,1", REJ_UNKNOWN_SIGNAL);
+  check("NEXT", REJ_UNKNOWN_SIGNAL);
+  check(R"({"seq":0,"g":"IDLE","c":1})", REJ_UNKNOWN_SIGNAL);
+  assert(!arb.isArmedByRest());
+  check(R"({"seq":0,"g":"REST","c":0.7})", REJ_NONE);
+  assert(arb.isArmedByRest());
+  check("1,CLENCH,1", REJ_UNMAPPED_SIGNAL);
+}
+
+static void replayContract() {
+  MtInputArbiter arb;
+  MtAacStateMachine sm;
+  sm.setProfileIndex(0);
+  sm.jumpQuickTalk();
+  const auto& profile = sm.activeProfile();
+  unsigned t, speech = 0;
+  char wire[96];
+  while (scanf("%u %95s", &t, wire) == 2) {
+    const char* result = wire;
+    if (!strcmp(wire, "LINK_UP") || !strcmp(wire, "LINK_DOWN")) {
+      const bool up = !strcmp(wire, "LINK_UP");
+      arb.setConnected(up, profile.requireRestBetweenActions);
+      sm.setPausedDisconnected(!up);
+    } else if (!strcmp(wire, "SCAN_TICK")) {
+      sm.stepNext();
+    } else {
+      MtInputPacket pkt{};
+      assert(MtBleInputAdapter::parsePayload(reinterpret_cast<const uint8_t*>(wire),
+                                            strlen(wire), t, SRC_SERIAL_SIM, pkt));
+      const auto r = arb.evaluate(pkt, profile);
+      if (r.accepted) {
+        assert(r.command == CMD_SELECT || r.command == CMD_IDLE);
+        result = r.command == CMD_SELECT ? "SELECT" : "IDLE";
+        if (r.command == CMD_SELECT && sm.selectFocused()) ++speech;
+      } else {
+        switch (r.rejectReason) {
+          case REJ_DISCONNECTED: result = "PAUSED_DISCONNECTED"; break;
+          case REJ_MISSING_CONFIDENCE: result = "MISSING_CONFIDENCE"; break;
+          case REJ_DUPLICATE_SEQ: result = "DUPLICATE_SEQ"; break;
+          case REJ_STALE_SEQ: result = "STALE_SEQ"; break;
+          case REJ_MISSING_SEQ: result = "MISSING_SEQ"; break;
+          case REJ_UNKNOWN_SIGNAL: result = "UNKNOWN_SIGNAL"; break;
+          case REJ_LOW_CONFIDENCE: result = "LOW_CONFIDENCE"; break;
+          case REJ_NEEDS_REST: result = "NEEDS_REST_REARM"; break;
+          case REJ_REFRACTORY: result = "REFRACTORY_WINDOW"; break;
+          case REJ_UNMAPPED_SIGNAL: result = "UNMAPPED_SIGNAL"; break;
+          default: assert(false);
+        }
+      }
+    }
+    printf("%s %d %d %d %u %u\n", result, arb.isArmedByRest(), sm.isPausedDisconnected(),
+           sm.hasPendingConfirm() ? int(sm.confirmFocusIndex()) : -1, sm.focusIndex(), speech);
+  }
+}
+#endif
+
 int main() {
+#ifdef MT_PARSER_HOST_TEST
+  testWireContract();
+  replayContract();
+  return 0;
+#endif
   testNativeSettings();
   testMissingConfidenceAndExperimentalGuardrails();
   testReconnectRearming();

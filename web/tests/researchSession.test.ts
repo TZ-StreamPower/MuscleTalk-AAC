@@ -65,11 +65,9 @@ describe('v0.4.1 Research Error Taxonomy & Synthetic CSV Replay-to-Export Valida
       // 6) Ground-truth SELECTION_ERROR: timing slip annotated explicitly (moves focus to idx 3)
       '5900,OPEN,0.91,0.430,SYNTHETIC_TEST,OPEN,SELECTION_ERROR',
       '6300,REST,0.99,0.020,SYNTHETIC_TEST,REST,',
-      // 7) Open confirm modal on current item, then INTENTIONALLY CANCEL modal (OPEN -> focus Cancel, CLENCH -> Cancel)
+      // 7) Open confirm modal on current item, then INTENTIONALLY CANCEL modal (CLENCH on default Cancel)
       '6800,CLENCH,0.92,0.660,SYNTHETIC_TEST,CLENCH,',
       '7200,REST,0.99,0.020,SYNTHETIC_TEST,REST,',
-      '7700,OPEN,0.91,0.430,SYNTHETIC_TEST,OPEN,',
-      '8100,REST,0.99,0.020,SYNTHETIC_TEST,REST,',
       '8600,CLENCH,0.93,0.670,SYNTHETIC_TEST,CLENCH,',
       '9000,REST,0.99,0.021,SYNTHETIC_TEST,REST,',
       // 8) Step around back to idx 0 ("I have pain", 10 L3 + 1 L4 + 5 dock = 16 targets; from idx 3, 13 NEXT steps -> idx 0)
@@ -81,11 +79,13 @@ describe('v0.4.1 Research Error Taxonomy & Synthetic CSV Replay-to-Export Valida
           `${tRest},REST,0.99,0.020,SYNTHETIC_TEST,REST,`,
         ].join('\n');
       }),
-      // 9) SELECT "I have pain" (opens confirm modal) & SELECT again (confirms -> speaks l3-hc-pain & completes Task 1!)
+      // 9) SELECT "I have pain" (opens confirm modal) then OPEN to Speak and SELECT (confirms -> speaks l3-hc-pain & completes Task 1!)
       '21500,CLENCH,0.95,0.720,SYNTHETIC_TEST,CLENCH,',
       '21900,REST,0.99,0.020,SYNTHETIC_TEST,REST,',
-      '22400,CLENCH,0.95,0.730,SYNTHETIC_TEST,CLENCH,',
+      '22400,OPEN,0.91,0.430,SYNTHETIC_TEST,OPEN,',
       '22800,REST,0.99,0.020,SYNTHETIC_TEST,REST,',
+      '23300,CLENCH,0.95,0.730,SYNTHETIC_TEST,CLENCH,',
+      '23700,REST,0.99,0.020,SYNTHETIC_TEST,REST,',
     ].join('\n');
 
     const frames = parseEmgCsv(syntheticBenchmarkCsv, DEFAULT_EMG_CALIBRATION);
@@ -97,9 +97,9 @@ describe('v0.4.1 Research Error Taxonomy & Synthetic CSV Replay-to-Export Valida
       triggerUndoAtEnd: true,
     });
 
-    // Task completed deterministically at 22,400 ms
+    // Task completed deterministically at 23,300 ms
     expect(run.completed).toBe(true);
-    expect(run.completionTimeMs).toBe(22400);
+    expect(run.completionTimeMs).toBe(23300);
     expect(run.utteranceCount).toBe(1);
     expect(run.datasetLabel).toBe('SYNTHETIC_VALIDATION_SUITE_V041');
     expect(run.measuredCount).toBe(0);
@@ -127,6 +127,6 @@ describe('v0.4.1 Research Error Taxonomy & Synthetic CSV Replay-to-Export Valida
       'false_activation_count,classification_error_count,selection_error_count,rejected_input_count,intentional_cancel_count'
     );
     expect(summaryCsv).toContain('P-SYN-01,SYNTHETIC_VALIDATION_SUITE_V041,task-pain');
-    expect(summaryCsv).toContain(',22400,24,1,1,1,1,2,1,51,0,0');
+    expect(summaryCsv).toContain(',23300,24,1,1,1,1,2,1,51,0,0');
   });
 });

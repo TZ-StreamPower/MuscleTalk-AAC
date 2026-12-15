@@ -59,6 +59,8 @@ describe('v0.2.0 L1-L4 Hierarchical Conversation & Reliability Engine', () => {
     // SELECT first L3 ("I have pain") -> opens confirmation modal, then confirm
     state = aacReducer(state, { type: 'SELECT', timestampMs: 1600 }, ctx);
     expect(state.pendingConfirm?.phraseId).toBe('l3-hc-pain');
+    expect(state.pendingConfirm?.modalFocusIndex).toBe(1);
+    state = aacReducer(state, { type: 'NEXT' }, ctx);
     state = aacReducer(state, { type: 'SELECT', timestampMs: 2000 }, ctx);
     expect(state.screen).toBe('FOLLOWUP_VIEW');
     expect(state.utteranceHistory).toHaveLength(1);

@@ -1,12 +1,13 @@
 {
   "repo": "MuscleTalk-AAC",
   "baseline": "10e104c4863eae47c15130e4c23bd06475071f7b",
-  "id": "AAC-001",
-  "owner": "Claude / review by Codex",
-  "status": "ready",
+  "id": "AAC-003",
+  "owner": "Codex / Claude review",
+  "status": "review",
   "blocker": "none",
-  "scope": "Web 模拟器与 shared 协议的只读差异审查，禁止改动固件",
-  "next": "核对 shared/input-protocol.json、profiles.json 与输入过滤器。为 REST、SWITCH、长按、取消、断连、确认制作逐步预期表，将事件序列交给 EMG-001。",
-  "accept": "一条合成轨迹包含预览、取消、重新选择和确认，注明何时允许一次发声。列出尚未复测的实际行为。",
-  "evidence": "https://github.com/TZ-StreamPower/MuscleTalk-AAC/commit/10e104c4863eae47c15130e4c23bd06475071f7b (baseline only)"
+  "scope": "v0.3 事件合同、Web 与 CoreS3 输入链、确认状态及主机回放。禁止刷机。",
+  "next": "Claude 先读 docs/rmms/log/AAC-003-2026-12-15.md，复跑对照并核对 EMG-002 事件来源。确认 #4 的 CI 后再推进 AAC-004。",
+  "accept": "四组 SYNTHETIC 共 40 步逐步一致，发声请求 1/0/0/0。独立复核后才能标 done。",
+  "evidence": "https://github.com/TZ-StreamPower/MuscleTalk-AAC/commit/4e1a21b0a54d9d66c2359eff039fb95b96c030eb",
+  "branch": "codex/aac-003-contract-v03"
 }
