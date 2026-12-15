@@ -5,6 +5,7 @@
  */
 #include <assert.h>
 #include <math.h>
+#include <initializer_list>
 #include <stdio.h>
 #include <string.h>
 #include "shared_aac_data.h"
@@ -255,42 +256,54 @@ void testNativeSettings() {
   sm.openSettings();
   const size_t rootCount = sm.buildTargets(targets);
   assert(rootCount == GROUP_COUNT + MtAacStateMachine::MAX_DOCK_SLOTS);
-  sm.focusTargetAt(ACCESSIBILITY);
+  sm.focusTargetAt(GROUP_ACCESS);
   sm.selectFocused();
-  assert(strcmp(sm.screenTitle(), "Accessibility") == 0);
-  sm.activateTargetAt(0);
-  sm.activateTargetAt(1);
-  sm.activateTargetAt(2);
-  sm.activateTargetAt(3);
+  assert(strcmp(sm.screenTitle(), "Access & Interaction") == 0);
+  sm.goBack();
+  assert(sm.focusIndex() == GROUP_ACCESS);
+  sm.activateTargetAt(GROUP_DISPLAY);
+  auto option = [&](MtSettingItem key) {
+    const size_t n = sm.buildTargets(targets);
+    for (size_t i = 0; i < n; ++i) {
+      if (targets[i].kind == TGT_SETTING_ACTION && targets[i].refIndex == key) {
+        sm.activateTargetAt(i);
+        return;
+      }
+    }
+    assert(false && "missing setting");
+  };
+  option(SET_FONT);
+  assert(sm.textLevel() == 2);
+  option(SET_FONT);
+  option(SET_PICTOGRAMS);
+  option(SET_MOTION);
+  option(SET_FOCUS);
   assert(!sm.largeText() && !sm.pictograms() && !sm.reducedMotion() && !sm.boldFocus());
   const uint64_t packed = sm.packSettings();
   MtAacStateMachine restored;
   restored.restoreSettings(packed);
   assert(!restored.largeText() && !restored.boldFocus() && restored.silentMode());
-  restored.restoreSettings(packed & ~(3ull << 8) | (2ull << 8));  // grid code survives
+  restored.restoreSettings((packed & ~(3ull << 8)) | (2ull << 8));  // grid code survives
   assert(restored.activeLayout() == LAYOUT_GRID_2X2);
   restored.restoreSettings(0xdeadbeef00000000ull);  // unknown format ignored
   assert(restored.activeLayout() == LAYOUT_GRID_2X2);
-  sm.goBack();
-  assert(sm.focusIndex() == ACCESSIBILITY);
-  sm.activateTargetAt(LAYOUT);
-  for (MtUiLayout expected : {LAYOUT_CAROUSEL, LAYOUT_GRID_2X2, LAYOUT_INDUSTRIAL_LIST}) {
-    sm.activateTargetAt(0);
+  for (MtUiLayout expected : {LAYOUT_GRID_2X2, LAYOUT_INDUSTRIAL_LIST, LAYOUT_CAROUSEL}) {
+    option(SET_LAYOUT);
     assert(sm.activeLayout() == expected);
-    sm.goBack();
-    assert(sm.buildTargets(targets) == rootCount);
-    sm.activateTargetAt(LAYOUT);
   }
+  const auto original = sm.appearance();
+  option(SET_THEME);
+  assert(sm.appearance() != original);
+  option(SET_CONTRAST);
+  assert(sm.appearance() == HIGH_CONTRAST);
+  assert(sm.theme().ink != sm.theme().row);
+  assert(sm.theme().focusInk != sm.theme().focusBg);
+  option(SET_CONTRAST);
+  option(SET_THEME);
+  assert(sm.appearance() == original);
   sm.goBack();
-  sm.activateTargetAt(APPEARANCE);
-  for (MtAppearance expected : {LIGHT, MONOCHROME, GREYSCALE, HIGH_CONTRAST, DARK}) {
-    sm.activateTargetAt(0);
-    assert(sm.appearance() == expected);
-    assert(sm.theme().ink != sm.theme().row);
-    assert(sm.theme().focusInk != sm.theme().focusBg);
-  }
-  sm.goBack();
-  sm.activateTargetAt(VOICE);
+  assert(sm.buildTargets(targets) == rootCount);
+  sm.activateTargetAt(GROUP_VOICE_LIB);
   sm.activateTargetAt(0);
   assert(!sm.silentMode());
   sm.activateTargetAt(0);
