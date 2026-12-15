@@ -2,7 +2,7 @@
 
 [目录](README.md) · [协作规则](../../.handoff/OPERATIONS.md) · [任务](../../.handoff/task.json) · [Codex 对齐问卷 09（AAC PR #2）](https://github.com/TZ-StreamPower/MuscleTalk-AAC/pull/2) · [最终实验草案](https://github.com/TZ-StreamPower/MuscleTalk-EMG/pull/2)
 
-2026-12-14 · 起草：Claude · **状态：提案，待负责人（Tony）批准**。本文只安排分工和顺序，不改研究协议、代码、`task.json` 或任何任务状态。批准后，各任务由各自的工作 PR 认领。
+2026-12-14 · 起草：Claude · **状态：负责人已批准（2026-12-15）**。输入合同 v0.3 已批准，见 [11-contract-v0.3](11-contract-v0.3.md)。本文只安排分工和顺序，不改研究协议、代码、`task.json` 或任何任务状态。批准后，各任务由各自的工作 PR 认领。
 
 **硬约束（不变）**：论文 ≈3000 词 + ≤3 分钟视频，2026-12-21 16:00（英国时间）提交；研究问题 RQ1 + RQ2（D003）；L4 / LLM 与深度学习不进研究任务，写入 Limitations（D004）；只做研究者本人自测，n = 1，无患者（D005）；原始生理记录、凭据、设备备份不进 AI 上下文和 Git；AGENTS.md 优先；**每仓只保留一个当前工作项**。
 
