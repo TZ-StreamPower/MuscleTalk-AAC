@@ -1,6 +1,6 @@
 # 输入合同 v0.3 · EMG → AAC 事件（03-contract 增补）
 
-2026-12-15 · 起草：Claude · **状态：已批准（负责人 Tony，2026-12-15 01:04 UTC）：第 1–6 节整体通过；F1 选 A（默认焦点改为「取消」）；为 AAC-003 开放 AAC 固件改动。**批准后作为 AAC-003 的第一个提交写入 MuscleTalk-AAC `docs/rmms/03-contract.md`，EMG 仓的 EMG-002 引用同一份文本（不各自改写）。本草案只定规则，不改代码；代码改动在 AAC-003（Codex 执行）与 EMG-002（Claude 执行）中完成。
+2026-12-15 · 起草：Claude · **状态：已批准（负责人 Tony，2026-12-15 01:04 UTC）：第 1–6 节整体通过；F1 选 A（默认焦点改为「取消」）；为 AAC-003 开放 AAC 固件改动。**AAC-003 开工时把本文并入 MuscleTalk-AAC `docs/rmms/03-contract.md`，EMG 仓的 EMG-002 引用同一份文本（不各自改写）。本文只定规则，不改代码；代码改动在 AAC-003（Codex 执行）与 EMG-002（Claude 执行）中完成。
 
 依据：AAC-001 发现 F1–F6（[AAC PR #2](https://github.com/TZ-StreamPower/MuscleTalk-AAC/pull/2)）、EMG-001 待对齐项 P1–P6（[EMG PR #2](https://github.com/TZ-StreamPower/MuscleTalk-EMG/pull/2)）、最终实验草案 §3.2，以及本次新核对的 F7。协议文件 `shared/input-protocol.json` 目前为 0.2.0；本合同批准后升为 0.3.0，保持向后兼容 0.2.0 的三种线上格式。
 
