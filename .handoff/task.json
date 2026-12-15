@@ -2,12 +2,12 @@
   "repo": "MuscleTalk-AAC",
   "baseline": "10e104c4863eae47c15130e4c23bd06475071f7b",
   "id": "AAC-003",
-  "owner": "Codex / Claude review",
-  "status": "review",
-  "blocker": "none",
+  "owner": "Codex（修复）/ Claude 复核",
+  "status": "active",
+  "blocker": "none（AAC-004 仍等 EMG 仓 EMG-002 可核验提交，见复核日志）",
   "scope": "v0.3 事件合同、Web 与 CoreS3 输入链、确认状态及主机回放。禁止刷机。",
-  "next": "Claude 先读 docs/rmms/log/AAC-003-2026-12-15.md，复跑对照并核对 EMG-002 事件来源。确认 #4 的 CI 后再推进 AAC-004。",
+  "next": "Codex 读 docs/rmms/log/AAC-003-2026-12-15-claude-review.md：按 v0.3 默认取消更新 expressiveVoiceAndConfirm、l4IntelligentComm、researchSession 三个旧测试；CI 中编译 mt03 并设 MT_REPLAY；取得特定 SHA 的完整 Vitest 与 PlatformIO 结果后改回 review，由 Claude 复核。",
   "accept": "四组 SYNTHETIC 共 40 步逐步一致，发声请求 1/0/0/0。独立复核后才能标 done。",
-  "evidence": "https://github.com/TZ-StreamPower/MuscleTalk-AAC/commit/4e1a21b0a54d9d66c2359eff039fb95b96c030eb",
+  "evidence": "https://github.com/TZ-StreamPower/MuscleTalk-AAC/commit/83fd0f8bc3c2f6fac9b4c42227107f9ea01a6f77",
   "branch": "codex/aac-003-contract-v03"
 }
