@@ -67,7 +67,7 @@ Antigravity 在一个长对话里，从 12-04 22:26 到 12-07 12:41（UTC）连�
 
 |角色|长处（就本项目已观察到的）|本期主责|不做|
 |---|---|---|---|
-|**Antigravity**（Gemini，本机 Windows）|在负责人电脑上长时间自主运行；有浏览器代理和截图；视觉与交互设计能力强（v0.3–v0.5.3 全部 UI 出自它手）；本机已有 Kokoro 环境（E 盘）与 PlatformIO；掌握自己的完整开发史|本机核对与台架：scratch 工作区对账、Web/CoreS3 截图与录屏、实机验收、论文图 5/图 6 与视频画面；导出 v0.1–v0.5.4 的迭代史|不读 EMG 原始数据和私人实验目录；不加功能、不改设计；不经批准不刷机；不调用在线 LLM|
+|**Antigravity**（Gemini，本机 Windows；2026-12-15 起增加搭建任务 EMG-003、AAC-005，见 [12](12-antigravity-build-handoff.md)）|在负责人电脑上长时间自主运行；有浏览器代理和截图；视觉与交互设计能力强（v0.3–v0.5.3 全部 UI 出自它手）；本机已有 Kokoro 环境（E 盘）与 PlatformIO；掌握自己的完整开发史|本机核对与台架：scratch 工作区对账、Web/CoreS3 截图与录屏、实机验收、论文图 5/图 6 与视频画面；导出 v0.1–v0.5.4 的迭代史|不读 EMG 原始数据和私人实验目录；不加功能、不改设计；不经批准不刷机；不调用在线 LLM|
 |**Codex**|小而准的代码改动；TS ↔ C++ 一致性；测试与 CI 修复；严格复核|CI 恢复（AAC-002）、输入合同的代码落地（AAC-003）、复核 Claude 与 Antigravity 的每个 PR，逐项核对论文中的数字与提交|不替另一仓宣布完成；不改研究协议|
 |**Claude**|研究文档、合同与日志；跨仓协调；中英文写作；数据治理把关；已执行 AAC-001 / EMG-001|合同文本、EMG 合成事件（EMG-002）、AAC 回放（AAC-004）、版本冻结文档（AAC-006）、论文正文|不碰设备；不从 CI 绿灯推断真机效果|
 |**负责人 Tony**|唯一能批准、刷机、自测、提交论文|裁定、授权、n = 1 自测、最终提交|—|
@@ -88,7 +88,8 @@ Antigravity 在一个长对话里，从 12-04 22:26 到 12-07 12:41（UTC）连�
 |EMG|1|EMG-001 复核收尾|Codex / 负责人|—|同 AAC-001|
 |EMG|2|EMG-002 按合同 v0.3 生成 SYNTHETIC 事件|Claude / Codex|合同文本已冻结|事件文件 + 测试；文件名与内容标 SYNTHETIC|
 |AAC|4|AAC-004 回放 EMG-002 事件，定位首个差异|Claude / Codex|AAC-003、EMG-002|对照表；首个差异写到层（L3–L7）|
-|AAC|5|AAC-005 CoreS3 台架验收与演示录制（V2 串口路径）|Antigravity（本机，负责人在场）/ Codex 复核证据|AAC-004；负责人批准刷写的固件 SHA|04 验收表逐行填实测；`[SPEAK]` 串口日志；每段视频注明模式、版本、SIM / 实测|
+|EMG|3|EMG-003 PC → CoreS3 串口桥（V2 路径，**搭建**，见 [12](12-antigravity-build-handoff.md)）|Antigravity / Codex|EMG-002 done；负责人批准 pyserial|dry-run 测试通过；一次 MT-001 真机回放摘要|
+|AAC|5|AAC-005 CoreS3 结构化事件日志 `[EVT]`/`[PLAY]`（**搭建**）+ 台架验收与演示录制（见 [12](12-antigravity-build-handoff.md)）|Antigravity（本机，负责人在场）/ Codex 复核|AAC-004；负责人批准刷写的固件 SHA|Actions 全绿；04 验收表逐行填实测；每段视频注明模式、版本、SIM / 实测|
 |AAC|6|AAC-006 冻结论文版本：tag、`docs/versions/v0.5.3–v0.5.5`、发布说明|Claude / Codex|AAC-005；AG-1 导出|tag + Release；论文只引用该 tag 的 SHA|
 |论文仓|—|PAPER-002 正文、图表、AI 声明|Claude 起草 / Codex 核对数字 / Antigravity 出图|见第 4 节|3000 词以内；每个数字能追到提交或日志|
 |本机（不占仓）|随时|AG-0 scratch 工作区对账；AG-1 导出 v0.1–v0.5.4 迭代史与 AI 使用记录|Antigravity / Claude 整理|无|写到 `E:\A. UCL\RMMS_ Individual Project` 之外的独立导出目录，或直接交负责人；不含个人数据|
