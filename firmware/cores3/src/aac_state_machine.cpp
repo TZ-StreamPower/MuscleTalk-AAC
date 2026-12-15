@@ -232,6 +232,7 @@ void MtAacStateMachine::cycleLayout() {
 }
 
 void MtAacStateMachine::setPausedDisconnected(bool paused) {
+  if (paused && confirmPending_) confirmModalDirect(false);
   pausedDisconnected_ = paused;
   statusMsg_ = paused ? "Disconnected - Paused" : "Connected - Send REST";
 }
@@ -949,7 +950,7 @@ void MtAacStateMachine::stepNext() {
     if (confirmAdjusting_) {
       confirmAdjustFocus_ = static_cast<uint8_t>((confirmAdjustFocus_ + 1) % 4);
     } else {
-      confirmFocusIndex_ = static_cast<uint8_t>((confirmFocusIndex_ + 1) % 3);
+      confirmFocusIndex_ = static_cast<uint8_t>((confirmFocusIndex_ + 2) % 3);
     }
     return;
   }
@@ -968,7 +969,7 @@ void MtAacStateMachine::stepPrevious() {
     if (confirmAdjusting_) {
       confirmAdjustFocus_ = static_cast<uint8_t>((confirmAdjustFocus_ + 3) % 4);
     } else {
-      confirmFocusIndex_ = static_cast<uint8_t>((confirmFocusIndex_ + 2) % 3);
+      confirmFocusIndex_ = static_cast<uint8_t>((confirmFocusIndex_ + 1) % 3);
     }
     return;
   }
@@ -1285,7 +1286,7 @@ const char* MtAacStateMachine::activateTarget(const MtScanTarget& tgt) {
         confirmAdjustFocus_ = 0;
         confirmRegenIndex_ = 0;
         reconfirmRequired_ = false;
-        confirmFocusIndex_ = 0;
+        confirmFocusIndex_ = 1;  // Cancel -> Speak -> Adjust
         pendingId_ = tgt.id;
         pendingLabel_ = tgt.label;
         snprintf(pendingBaseSpeechBuf_, sizeof(pendingBaseSpeechBuf_), "%s",

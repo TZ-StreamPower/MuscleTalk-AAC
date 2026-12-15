@@ -37,8 +37,15 @@ MtArbiterResult MtInputArbiter::evaluate(const MtInputPacket& pkt,
                                          const MtProfilePreset& profile) {
   const bool isTouch = (pkt.source == SRC_TOUCH);
 
+  if (pkt.signal >= SIG_COUNT) return {false, CMD_NONE, REJ_UNKNOWN_SIGNAL};
   if (!connected_ && !isTouch) {
     return {false, CMD_NONE, REJ_DISCONNECTED};
+  }
+
+  const bool research = !isTouch && profile.controlMode == MODE_BINARY_SCAN;
+  if (research && !pkt.hasSeq) return {false, CMD_NONE, REJ_MISSING_SEQ};
+  if (pkt.hasSeq && hasLastSeq_ && pkt.seq < lastSeq_ && lastSeq_ - pkt.seq < 32768) {
+    return {false, CMD_NONE, REJ_STALE_SEQ};
   }
 
   // Experimental wrist-deviation signals (LEFT/RIGHT) are strictly simulated-only in v0.2.0
@@ -66,6 +73,14 @@ MtArbiterResult MtInputArbiter::evaluate(const MtInputPacket& pkt,
     return {false, CMD_NONE, REJ_MISSING_CONFIDENCE};
   }
 
+  if (!isTouch && pkt.confidence < profile.minConfidence) {
+    if (pkt.hasSeq) {
+      hasLastSeq_ = true;
+      lastSeq_ = pkt.seq;
+    }
+    return {false, CMD_NONE, REJ_LOW_CONFIDENCE};
+  }
+
   if (pkt.signal == SIG_REST) {
     if (pkt.hasSeq) {
       hasLastSeq_ = true;
@@ -75,16 +90,8 @@ MtArbiterResult MtInputArbiter::evaluate(const MtInputPacket& pkt,
     return {true, CMD_IDLE, REJ_NONE};
   }
 
-  if (!isTouch && pkt.confidence < profile.minConfidence) {
-    if (pkt.hasSeq) {
-      hasLastSeq_ = true;
-      lastSeq_ = pkt.seq;
-    }
-    return {false, CMD_NONE, REJ_LOW_CONFIDENCE};
-  }
-
   const MtNavCommand cmd = isTouch ? CMD_SELECT : resolveCommand(pkt.signal, profile);
-  if (cmd == CMD_NONE) {
+  if ((research && pkt.signal != SIG_SWITCH) || cmd == CMD_NONE) {
     if (pkt.hasSeq) {
       hasLastSeq_ = true;
       lastSeq_ = pkt.seq;

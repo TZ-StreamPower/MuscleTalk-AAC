@@ -103,6 +103,9 @@ export interface EmgCalibrationConfig {
 export type RejectionReason =
   | 'PAUSED_DISCONNECTED'
   | 'MISSING_CONFIDENCE'
+  | 'UNKNOWN_SIGNAL'
+  | 'STALE_SEQ'
+  | 'MISSING_SEQ'
   | 'DUPLICATE_SEQ'
   | 'LOW_CONFIDENCE'
   | 'EXPERIMENTAL_BLE_BLOCKED'
@@ -294,7 +297,7 @@ export interface UserProfile {
 }
 
 export interface RawInputPacket {
-  signal: MuscleSignal;
+  signal: MuscleSignal | 'UNKNOWN';
   confidence?: number;
   seq?: number;
   timestampMs: number;
@@ -311,7 +314,7 @@ export interface InputArbiterState {
 
 export interface InputEvaluation {
   accepted: boolean;
-  normalizedSignal: CanonicalSignal;
+  normalizedSignal: CanonicalSignal | 'UNKNOWN';
   command: NavCommand | null;
   reason?: RejectionReason;
   nextArbiter: InputArbiterState;

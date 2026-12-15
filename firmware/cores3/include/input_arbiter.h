@@ -17,7 +17,10 @@ enum MtRejectReason : uint8_t {
   REJ_EXPERIMENTAL_BLE = 5,
   REJ_UNMAPPED_SIGNAL = 6,
   REJ_NEEDS_REST = 7,
-  REJ_REFRACTORY = 8
+  REJ_REFRACTORY = 8,
+  REJ_MISSING_SEQ = 9,
+  REJ_STALE_SEQ = 10,
+  REJ_UNKNOWN_SIGNAL = 11
 };
 
 struct MtInputPacket {

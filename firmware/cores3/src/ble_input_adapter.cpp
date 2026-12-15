@@ -1,8 +1,12 @@
 #include "ble_input_adapter.h"
-#include <Arduino.h>
-#include <NimBLEDevice.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
+#include <ctype.h>
+
+#ifndef MT_PARSER_HOST_TEST
+#include <Arduino.h>
+#include <NimBLEDevice.h>
 
 namespace {
 MtBleInputAdapter* g_adapterInstance = nullptr;
@@ -57,35 +61,38 @@ class EmgScanCallbacks : public NimBLEAdvertisedDeviceCallbacks {
 EmgClientCallbacks g_clientCallbacks;
 EmgScanCallbacks g_scanCallbacks;
 
-bool parseSignalToken(const char* tok, MtMuscleSignal& outSignal) {
-  if (strncasecmp(tok, "CLENCH", 6) == 0 || strncasecmp(tok, "CLOSE", 5) == 0) {
-    outSignal = SIG_CLENCH;
-    return true;
-  }
-  if (strncasecmp(tok, "OPEN", 4) == 0) {
-    outSignal = SIG_OPEN;
-    return true;
-  }
-  if (strncasecmp(tok, "REST", 4) == 0 || strncasecmp(tok, "IDLE", 4) == 0) {
-    outSignal = SIG_REST;
-    return true;
-  }
-  if (strncasecmp(tok, "SWITCH", 6) == 0) {
-    outSignal = SIG_SWITCH;
-    return true;
-  }
-  if (strncasecmp(tok, "LEFT", 4) == 0) {
-    outSignal = SIG_LEFT;
-    return true;
-  }
-  if (strncasecmp(tok, "RIGHT", 5) == 0) {
-    outSignal = SIG_RIGHT;
-    return true;
-  }
-  return false;
+}  // namespace
+#endif
+
+namespace {
+// Preserve invalid tokens for explicit UNKNOWN_SIGNAL rejection by the arbiter.
+MtMuscleSignal parseSignalToken(const char* tok) {
+  if (!strcasecmp(tok, "CLENCH") || !strcasecmp(tok, "CLOSE")) return SIG_CLENCH;
+  if (!strcasecmp(tok, "OPEN")) return SIG_OPEN;
+  if (!strcasecmp(tok, "REST")) return SIG_REST;
+  if (!strcasecmp(tok, "SWITCH")) return SIG_SWITCH;
+  if (!strcasecmp(tok, "LEFT")) return SIG_LEFT;
+  if (!strcasecmp(tok, "RIGHT")) return SIG_RIGHT;
+  return SIG_COUNT;
+}
+
+bool endOfNumber(const char* end, bool json) {
+  while (isspace(static_cast<unsigned char>(*end))) ++end;
+  return json ? (*end == ',' || *end == '}') : !*end;
+}
+
+bool parseSeq(const char* start, bool json, uint16_t& seq) {
+  while (isspace(static_cast<unsigned char>(*start))) ++start;
+  if (!isdigit(static_cast<unsigned char>(*start))) return false;
+  char* end = nullptr;
+  const unsigned long n = strtoul(start, &end, 10);
+  if (n > 65535 || !endOfNumber(end, json)) return false;
+  seq = static_cast<uint16_t>(n);
+  return true;
 }
 }  // namespace
 
+#ifndef MT_PARSER_HOST_TEST
 MtBleInputAdapter::MtBleInputAdapter()
     : head_(0),
       tail_(0),
@@ -112,6 +119,7 @@ void MtBleInputAdapter::begin() {
 }
 
 void MtBleInputAdapter::onLinkStateChanged(bool connected) {
+  if (!connected) tail_ = head_;  // Discard queued packets from the old session.
   linkActive_ = connected;
   if (connected) {
     everConnected_ = true;
@@ -122,9 +130,10 @@ void MtBleInputAdapter::onLinkStateChanged(bool connected) {
 void MtBleInputAdapter::onRawNotification(const uint8_t* data,
                                           size_t len,
                                           bool isHeartbeat) {
+  if (!linkActive_) return;
   const uint32_t now = millis();
-  lastRxMs_ = now;
   if (isHeartbeat) {
+    lastRxMs_ = now;
     return;
   }
 
@@ -179,11 +188,11 @@ void MtBleInputAdapter::poll(uint32_t nowMs) {
     delete target;
   }
 
-  if (linkActive_ && (nowMs - lastRxMs_) > MT_DISCONNECT_TIMEOUT_MS) {
+  if (linkActive_ && static_cast<int32_t>(nowMs - lastRxMs_) >= static_cast<int32_t>(MT_DISCONNECT_TIMEOUT_MS)) {
     if (g_bleClient && g_bleClient->isConnected()) {
       g_bleClient->disconnect();
     }
-    linkActive_ = false;
+    onLinkStateChanged(false);
   }
 
   if (!linkActive_ && (nowMs - lastScanAttemptMs_) > 8000) {
@@ -194,6 +203,8 @@ void MtBleInputAdapter::poll(uint32_t nowMs) {
     lastScanAttemptMs_ = nowMs;
   }
 }
+
+#endif
 
 bool MtBleInputAdapter::parsePayload(const uint8_t* data,
                                      size_t len,
@@ -215,7 +226,8 @@ bool MtBleInputAdapter::parsePayload(const uint8_t* data,
   }
 
   char buf[96];
-  const size_t copyLen = (len < sizeof(buf) - 1) ? len : (sizeof(buf) - 1);
+  if (len >= sizeof(buf) || memchr(data, 0, len)) return false;
+  const size_t copyLen = len;
   memcpy(buf, data, copyLen);
   buf[copyLen] = '\0';
 
@@ -229,15 +241,14 @@ bool MtBleInputAdapter::parsePayload(const uint8_t* data,
 
   // Explicit serial simulator shorthand "SIM:CLENCH" / "SIM:LEFT" / "SIM:RIGHT" / "SIM:REST"
   if (source == SRC_SERIAL_SIM && strncasecmp(buf, "SIM:", 4) == 0) {
-    MtMuscleSignal simSig;
-    if (!parseSignalToken(buf + 4, simSig)) return false;
+    const auto simSig = parseSignalToken(buf + 4);
     outPkt = {0, false, simSig, 0.90f, true, nowMs, source};
     return true;
   }
 
   // Format 2: Compact JSON {"seq":104,"g":"CLENCH","c":0.88}
   if (buf[0] == '{') {
-    MtMuscleSignal sig = SIG_REST;
+    if (buf[strlen(buf) - 1] != '}') return false;
     const char* gPos = strstr(buf, "\"g\"");
     if (!gPos) gPos = strstr(buf, "\"signal\"");
     if (!gPos) return false;
@@ -245,7 +256,11 @@ bool MtBleInputAdapter::parsePayload(const uint8_t* data,
     if (!colonG) return false;
     const char* q1 = strchr(colonG, '"');
     if (!q1) return false;
-    if (!parseSignalToken(q1 + 1, sig)) return false;
+    char* q2 = strchr(buf + (q1 - buf) + 1, '"');
+    if (!q2) return false;
+    *q2 = 0;
+    const auto sig = parseSignalToken(q1 + 1);
+    *q2 = '"';
 
     float conf = 0.0f;
     bool hasConf = false;
@@ -256,7 +271,7 @@ bool MtBleInputAdapter::parsePayload(const uint8_t* data,
       if (colon) {
         char* endPtr = nullptr;
         const float parsed = strtof(colon + 1, &endPtr);
-        if (endPtr != colon + 1) {
+        if (endPtr != colon + 1 && endOfNumber(endPtr, true)) {
           conf = parsed;
           hasConf = true;
         }
@@ -268,14 +283,7 @@ bool MtBleInputAdapter::parsePayload(const uint8_t* data,
     const char* sPos = strstr(buf, "\"seq\"");
     if (sPos) {
       const char* colon = strchr(sPos, ':');
-      if (colon) {
-        char* endPtr = nullptr;
-        const unsigned long parsedSeq = strtoul(colon + 1, &endPtr, 10);
-        if (endPtr != colon + 1) {
-          seq = static_cast<uint16_t>(parsedSeq);
-          hasSeq = true;
-        }
-      }
+      if (colon) hasSeq = parseSeq(colon + 1, true, seq);
     }
 
     outPkt = {seq, hasSeq, sig, conf, hasConf, nowMs, source};
@@ -283,37 +291,25 @@ bool MtBleInputAdapter::parsePayload(const uint8_t* data,
   }
 
   // Bare token without confidence -> hasConfidence = false (rejected by arbiter!)
-  MtMuscleSignal bareSig;
-  if (strchr(buf, ',') == nullptr && parseSignalToken(buf, bareSig)) {
-    outPkt = {0, false, bareSig, 0.0f, false, nowMs, source};
+  char* comma = strchr(buf, ',');
+  if (!comma) {
+    outPkt = {0, false, parseSignalToken(buf), 0.0f, false, nowMs, source};
     return true;
   }
 
-  // Format 1: ASCII CSV "SEQ,SIGNAL,CONFIDENCE"
-  char* savePtr = nullptr;
-  char* tokSeq = strtok_r(buf, ",", &savePtr);
-  char* tokSig = strtok_r(nullptr, ",", &savePtr);
-  char* tokConf = strtok_r(nullptr, ",", &savePtr);
-  if (!tokSeq || !tokSig) return false;
-
-  MtMuscleSignal csvSig;
-  if (!parseSignalToken(tokSig, csvSig)) return false;
-
-  char* seqEnd = nullptr;
-  const unsigned long parsedSeq = strtoul(tokSeq, &seqEnd, 10);
-  if (seqEnd == tokSeq) return false;
-
-  float conf = 0.0f;
-  bool hasConf = false;
-  if (tokConf && tokConf[0] != '\0') {
-    char* confEnd = nullptr;
-    const float parsedConf = strtof(tokConf, &confEnd);
-    if (confEnd != tokConf) {
-      conf = parsedConf;
-      hasConf = true;
-    }
+  // Preserve empty CSV fields. A missing sequence must never become zero.
+  *comma = 0;
+  char* signal = comma + 1;
+  char* conf = strchr(signal, ',');
+  if (conf) {
+    *conf++ = 0;
+    if (strchr(conf, ',')) return false;
   }
-
-  outPkt = {static_cast<uint16_t>(parsedSeq), true, csvSig, conf, hasConf, nowMs, source};
+  uint16_t seq = 0;
+  const bool hasSeq = parseSeq(buf, false, seq);
+  char* end = nullptr;
+  const float confidence = conf ? strtof(conf, &end) : 0.0f;
+  const bool hasConfidence = conf && end != conf && endOfNumber(end, false);
+  outPkt = {seq, hasSeq, parseSignalToken(signal), confidence, hasConfidence, nowMs, source};
   return true;
 }

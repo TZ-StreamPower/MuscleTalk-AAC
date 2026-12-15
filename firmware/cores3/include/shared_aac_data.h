@@ -5,7 +5,7 @@
 #include <stddef.h>
 
 #define MT_SPEC_VERSION "0.5.4"
-#define MT_PROTOCOL_VERSION "0.2.0"
+#define MT_PROTOCOL_VERSION "0.3.0"
 #define MT_BLE_DEVICE_PREFIX "MuscleTalk-EMG"
 #define MT_BLE_SERVICE_UUID "4d540001-8a42-4e7b-9c10-aac000100001"
 #define MT_BLE_GESTURE_CHAR_UUID "4d540002-8a42-4e7b-9c10-aac000100001"

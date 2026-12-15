@@ -1,6 +1,14 @@
 {
-  "version": "0.2.0",
-  "backwardCompatibleWith": ["0.1.0"],
+  "version": "0.3.0",
+  "research": {
+    "profile": "binary-autoscan",
+    "wireSignals": ["SWITCH", "REST"],
+    "sequence": "Required uint16. Reject duplicates and backward gaps below 32768. Reset on reconnect.",
+    "rest": "Require profile.minConfidence to rearm, including after reconnect.",
+    "confirmation": "Cancel -> Speak -> Adjust. Disconnect clears pending selection.",
+    "contract": "docs/rmms/03-contract.md"
+  },
+  "backwardCompatibleWith": ["0.1.0", "0.2.0"],
   "name": "MuscleTalk-Decoupled-Input-Protocol",
   "signals": {
     "REST": { "code": 0, "validatedEmg": true, "simulatedOnly": false, "description": "Baseline muscle relaxation; re-arms contraction gate" },
@@ -60,6 +68,9 @@
       "PAUSED_DISCONNECTED",
       "MISSING_CONFIDENCE",
       "DUPLICATE_SEQ",
+      "MISSING_SEQ",
+      "STALE_SEQ",
+      "UNKNOWN_SIGNAL",
       "LOW_CONFIDENCE",
       "EXPERIMENTAL_BLE_BLOCKED",
       "UNMAPPED_SIGNAL",
@@ -68,7 +79,7 @@
     ]
   },
   "ble": {
-    "protocolRevision": "0.2.0",
+    "protocolRevision": "0.3.0",
     "deviceNamePrefix": "MuscleTalk-EMG",
     "serviceUuid": "4d540001-8a42-4e7b-9c10-aac000100001",
     "gestureNotifyCharUuid": "4d540002-8a42-4e7b-9c10-aac000100001",

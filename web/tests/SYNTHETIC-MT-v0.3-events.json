@@ -1,0 +1,354 @@
+{
+ "label": "SYNTHETIC — 合成事件，非设备或参与者数据",
+ "protocol_rev": "0.3.0",
+ "contract": "docs/rmms/11-contract-v0.3.md (AAC PR #3)",
+ "profile": "binary-autoscan",
+ "f1": "A（确认弹窗默认焦点为「取消」）",
+ "cases": {
+  "SYNTHETIC-MT-001": {
+   "expect_total_speech": 1,
+   "events": [
+    {
+     "t": 0,
+     "seq": 1,
+     "signal": "REST",
+     "c": 0.95,
+     "expect": "ACCEPT→IDLE",
+     "note": "A1 有效静息"
+    },
+    {
+     "t": 1800,
+     "seq": null,
+     "signal": "SCAN_TICK",
+     "c": null,
+     "expect": "NEXT → l3-qt-no",
+     "note": "自动扫描"
+    },
+    {
+     "t": 2000,
+     "seq": 2,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "ACCEPT→SELECT；弹窗打开，焦点「取消」；speech 0",
+     "note": "A2"
+    },
+    {
+     "t": 2100,
+     "seq": 3,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "REJECT NEEDS_REST_REARM",
+     "note": "B1 持续激活"
+    },
+    {
+     "t": 2150,
+     "seq": 3,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "REJECT DUPLICATE_SEQ",
+     "note": "B2 重复序号"
+    },
+    {
+     "t": 2200,
+     "seq": 4,
+     "signal": "SWITCH",
+     "c": 0.55,
+     "expect": "REJECT LOW_CONFIDENCE",
+     "note": "B3"
+    },
+    {
+     "t": 2250,
+     "seq": 5,
+     "signal": "SWITCH",
+     "c": null,
+     "expect": "REJECT MISSING_CONFIDENCE",
+     "note": "B4"
+    },
+    {
+     "t": 2400,
+     "seq": 6,
+     "signal": "REST",
+     "c": 0.95,
+     "expect": "ACCEPT→IDLE（重新允许）",
+     "note": "C1"
+    },
+    {
+     "t": 2450,
+     "seq": 7,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "REJECT REFRACTORY_WINDOW",
+     "note": "C2 距 A2 450 ms"
+    },
+    {
+     "t": 2600,
+     "seq": 8,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "ACCEPT→SELECT 「取消」；回到 l3-qt-no，speech 0",
+     "note": "C3 取消（F1-A 后无需等扫描）"
+    },
+    {
+     "t": 2800,
+     "seq": 9,
+     "signal": "REST",
+     "c": 0.95,
+     "expect": "ACCEPT→IDLE",
+     "note": "D1"
+    },
+    {
+     "t": 3400,
+     "seq": 10,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "ACCEPT→SELECT；弹窗打开，焦点「取消」",
+     "note": "D2 重新选择"
+    },
+    {
+     "t": 3600,
+     "seq": 11,
+     "signal": "REST",
+     "c": 0.95,
+     "expect": "ACCEPT→IDLE",
+     "note": "D3"
+    },
+    {
+     "t": null,
+     "seq": null,
+     "signal": "SCAN_UNTIL_SPEAK",
+     "c": null,
+     "expect": "扫描若干步直到焦点「播报」；步数取决于 AAC-003 的焦点顺序",
+     "note": "见 open_questions[0]"
+    },
+    {
+     "t": "+200",
+     "seq": 12,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "ACCEPT→SELECT「播报」；speech 0→1",
+     "note": "D4 明确确认"
+    },
+    {
+     "t": "+300",
+     "seq": 13,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "REJECT NEEDS_REST_REARM；speech 仍 1",
+     "note": "D5"
+    },
+    {
+     "t": "+700",
+     "seq": null,
+     "signal": "LINK_DOWN",
+     "c": null,
+     "expect": "暂停，扫描停止",
+     "note": "E1"
+    },
+    {
+     "t": "+900",
+     "seq": 14,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "REJECT PAUSED_DISCONNECTED",
+     "note": "E2"
+    },
+    {
+     "t": "+1700",
+     "seq": null,
+     "signal": "LINK_UP",
+     "c": null,
+     "expect": "恢复；lastSeq 清空，仍需静息",
+     "note": "E3"
+    },
+    {
+     "t": "+1800",
+     "seq": 1,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "REJECT NEEDS_REST_REARM",
+     "note": "E4"
+    },
+    {
+     "t": "+2000",
+     "seq": 2,
+     "signal": "REST",
+     "c": 0.2,
+     "expect": "REJECT LOW_CONFIDENCE（v0.3 起不解锁）",
+     "note": "E5 —— 与 v0.2 行为不同"
+    },
+    {
+     "t": "+2300",
+     "seq": 3,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "REJECT NEEDS_REST_REARM",
+     "note": "E6 —— 与 v0.2 行为不同"
+    },
+    {
+     "t": "+2500",
+     "seq": 4,
+     "signal": "REST",
+     "c": 0.95,
+     "expect": "ACCEPT→IDLE",
+     "note": "E7"
+    },
+    {
+     "t": "+3100",
+     "seq": 5,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "ACCEPT→SELECT；弹窗打开，焦点「取消」；speech 仍 1",
+     "note": "E8"
+    }
+   ]
+  },
+  "SYNTHETIC-MT-002": {
+   "expect_total_speech": 0,
+   "events": [
+    {
+     "t": 0,
+     "seq": 1,
+     "signal": "REST",
+     "c": 0.95,
+     "expect": "ACCEPT→IDLE",
+     "note": ""
+    },
+    {
+     "t": 1800,
+     "seq": null,
+     "signal": "SCAN_TICK",
+     "c": null,
+     "expect": "NEXT → l3-qt-no",
+     "note": ""
+    },
+    {
+     "t": 2000,
+     "seq": 2,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "弹窗打开（pending=true）",
+     "note": ""
+    },
+    {
+     "t": 2500,
+     "seq": null,
+     "signal": "LINK_DOWN",
+     "c": null,
+     "expect": "暂停；pending=false，焦点回到 l3-qt-no（F7）",
+     "note": "核心断言"
+    },
+    {
+     "t": 3500,
+     "seq": null,
+     "signal": "LINK_UP",
+     "c": null,
+     "expect": "恢复；无弹窗；需静息",
+     "note": ""
+    },
+    {
+     "t": 3600,
+     "seq": 1,
+     "signal": "REST",
+     "c": 0.95,
+     "expect": "ACCEPT→IDLE",
+     "note": ""
+    },
+    {
+     "t": 4200,
+     "seq": 2,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "ACCEPT→SELECT 作用于普通焦点 l3-qt-no，打开新弹窗；不会确认断连前的旧弹窗",
+     "note": "新的待确认，不是旧的"
+    }
+   ]
+  },
+  "SYNTHETIC-MT-003": {
+   "events": [
+    {
+     "t": 0,
+     "seq": 10,
+     "signal": "REST",
+     "c": 0.95,
+     "expect": "ACCEPT→IDLE",
+     "note": ""
+    },
+    {
+     "t": 100,
+     "seq": 10,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "REJECT DUPLICATE_SEQ",
+     "note": ""
+    },
+    {
+     "t": 200,
+     "seq": 9,
+     "signal": "REST",
+     "c": 0.95,
+     "expect": "REJECT STALE_SEQ",
+     "note": "新拒绝原因"
+    },
+    {
+     "t": 300,
+     "seq": 65535,
+     "signal": "REST",
+     "c": 0.95,
+     "expect": "ACCEPT→IDLE",
+     "note": ""
+    },
+    {
+     "t": 900,
+     "seq": 0,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "ACCEPT→SELECT（回绕视为新事件）",
+     "note": ""
+    },
+    {
+     "t": 1000,
+     "seq": null,
+     "signal": "SWITCH",
+     "c": 0.9,
+     "expect": "REJECT MISSING_SEQ",
+     "note": "raw 无序号",
+     "raw": "SWITCH,0.90"
+    }
+   ]
+  },
+  "SYNTHETIC-MT-004": {
+   "events": [
+    {
+     "t": 0,
+     "seq": 1,
+     "signal": "REST",
+     "c": 0.95,
+     "expect": "ACCEPT→IDLE",
+     "note": ""
+    },
+    {
+     "t": 600,
+     "seq": 2,
+     "signal": "SELECT",
+     "c": 0.9,
+     "expect": "REJECT UNKNOWN_SIGNAL（不再静默丢弃）",
+     "note": "",
+     "raw": "2,SELECT,0.90"
+    },
+    {
+     "t": 700,
+     "seq": 3,
+     "signal": "IDLE",
+     "c": 0.95,
+     "expect": "REJECT UNKNOWN_SIGNAL（不再当作 REST）",
+     "note": "",
+     "raw": "3,IDLE,0.95"
+    }
+   ]
+  }
+ },
+ "open_questions": [
+  "F1-A 后弹窗三项的扫描顺序：现在 NEXT 按 播报(0)→取消(1)→调整(2) 循环，从「取消」到「播报」要两步（约 3.6 s）。AAC-003 可以把顺序改成 取消→播报→调整，让代价保持在一步（约 1.8 s）。请 Codex 实现时定下来，并在用例中写死步数。",
+  "拒绝原因名 STALE_SEQ / MISSING_SEQ / UNKNOWN_SIGNAL 为提案，AAC-003 实现时可改名，但两端必须一致。"
+ ]
+}
