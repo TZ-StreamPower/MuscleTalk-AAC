@@ -249,6 +249,9 @@ describe('v0.5.0 Intelligent L4 Extended Communication, Safety Guardrails & Priv
     );
     expect(state.pendingConfirm?.l4Slot).toBe('ORIGINAL_FALLBACK');
     expect(state.pendingConfirm?.speech).toBe(painEn.speech);
+    expect(state.pendingConfirm?.modalFocusIndex).toBe(1);
+    state = aacReducer(state, { type: 'NEXT' }, ctx);
+    expect(state.pendingConfirm?.modalFocusIndex).toBe(0);
     state = aacReducer(state, { type: 'SELECT', timestampMs: 1300 }, ctx);
     expect(state.lastSpoken?.speech).toBe(painEn.speech);
     expect(state.lastSpoken?.l4Slot).toBe('ORIGINAL_FALLBACK');

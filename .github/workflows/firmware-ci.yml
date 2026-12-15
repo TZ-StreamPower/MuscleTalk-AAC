@@ -36,8 +36,15 @@ jobs:
           npm run sync:firmware
           git diff --exit-code firmware/cores3/include/shared_aac_data.h
 
-      - name: Run deterministic AAC tests
-        run: npm test
+      - name: Run deterministic AAC tests with native v0.3 replay
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/cores3/include \
+            firmware/cores3/src/input_arbiter.cpp \
+            firmware/cores3/src/aac_state_machine.cpp \
+            firmware/cores3/src/l4_audio_bridge.cpp \
+            firmware/cores3/test/cross_platform_test.cpp -DMT_PARSER_HOST_TEST \
+            firmware/cores3/src/ble_input_adapter.cpp -o /tmp/mt03
+          MT_REPLAY=/tmp/mt03 npm test
 
       - name: Run C++17 cross-platform state machine & arbiter tests
         run: |
